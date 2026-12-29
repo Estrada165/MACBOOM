@@ -1,0 +1,16 @@
+import { useEffect, useState } from 'react'
+import { getCategories, getProducts } from './data'
+
+export function useCatalog() {
+  const [state, setState] = useState({ loading: true, error: null, products: [], categories: [] })
+  useEffect(() => {
+    let alive = true
+    Promise.all([getCategories(), getProducts()])
+      .then(([categories, products]) => alive && setState({ loading: false, error: null, categories, products }))
+      .catch((error) => alive && setState({ loading: false, error, products: [], categories: [] }))
+    return () => {
+      alive = false
+    }
+  }, [])
+  return state
+}
