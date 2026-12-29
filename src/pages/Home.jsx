@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import DeviceArt from '../components/DeviceArt'
+import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { ModalityBadge } from '../components/Badges'
 import { MODALITIES, wa } from '../config'
@@ -39,7 +39,7 @@ export default function Home() {
 
         {featured && (
           <Link to={`/producto/${featured.slug}`} className="hero-card glass" aria-label={`Destacado: ${featured.title}`}>
-            <DeviceArt kind={featured.category === 'ipad' ? 'tablet' : 'laptop'} seed={featured.title} />
+            <Photo src={featured.images[0]} alt={featured.title} thumb />
             <div>
               <ModalityBadge modality={featured.modality} />
               <h3>{featured.title}</h3>
@@ -54,7 +54,7 @@ export default function Home() {
         <div className="cat-grid">
           {categories.map((c) => (
             <Link key={c.slug} to={`/catalogo?categoria=${c.slug}`} className="cat glass">
-              <DeviceArt kind={c.kind} seed={c.name} />
+              {c.image_url && <img className="cat-img" src={c.image_url} alt="" loading="lazy" />}
               <strong>{c.name}</strong>
               <small>{counts[c.slug] ? `${counts[c.slug]} equipos` : 'Próximamente'}</small>
             </Link>

@@ -186,6 +186,8 @@ export const demoTracking = {
     { stage: 'listo_recojo', label: 'Listo para recoger', at: '2026-12-14T10:21:00' },
     { stage: 'entregado', label: 'Entregado', at: '2026-12-14T13:51:00' },
   ],
+  gift: { name: 'Funda + case protector', delivered: true },
+  pay_methods: [],
   shalom_order: '107710403',
   shalom_serial: 'V873',
   pickup_key: '4821',

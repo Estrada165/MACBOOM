@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getCategories, getProducts } from './data'
+import { getCategories, getProducts, getPaymentLogos } from './data'
 
 export function useCatalog() {
   const [state, setState] = useState({ loading: true, error: null, products: [], categories: [] })
@@ -13,4 +13,12 @@ export function useCatalog() {
     }
   }, [])
   return state
+}
+
+export function usePayments() {
+  const [list, setList] = useState([])
+  useEffect(() => {
+    getPaymentLogos().then(setList).catch(() => {})
+  }, [])
+  return list
 }

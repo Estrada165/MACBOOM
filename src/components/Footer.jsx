@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { wa } from '../config'
+import { usePayments } from '../lib/hooks'
 
 export default function Footer() {
+  const pays = usePayments()
   return (
     <footer className="footer">
       <div className="wrap foot-grid">
@@ -28,6 +30,14 @@ export default function Footer() {
           </a>
         </div>
       </div>
+      {pays.length > 0 && (
+        <div className="wrap pay-row" aria-label="Medios de pago">
+          <span>Medios de pago</span>
+          {pays.map((m) =>
+            m.logo_url ? <img key={m.id} src={m.logo_url} alt={m.label} title={m.label} loading="lazy" /> : <b key={m.id}>{m.label}</b>
+          )}
+        </div>
+      )}
       <div className="wrap legal">© 2026 MacBoom · Precios en soles</div>
     </footer>
   )

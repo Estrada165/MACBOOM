@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom'
-import DeviceArt from './DeviceArt'
+import Photo from './Photo'
 import { ModalityBadge, ConditionBadge } from './Badges'
 import { useCart } from '../lib/cart'
 import { money, dateShort } from '../lib/format'
-
-const kindOf = (cat) => (cat === 'ipad' ? 'tablet' : cat === 'accesorios' ? 'accessory' : 'laptop')
 
 export default function ProductCard({ p }) {
   const cart = useCart()
@@ -16,11 +14,7 @@ export default function ProductCard({ p }) {
   return (
     <article className={`card product ${sold ? 'is-sold' : ''}`}>
       <Link to={`/producto/${p.slug}`} className="card-media" aria-label={p.title}>
-        {p.images[0] ? (
-          <img src={p.images[0]} alt={p.title} loading="lazy" decoding="async" />
-        ) : (
-          <DeviceArt kind={kindOf(p.category)} seed={p.title} />
-        )}
+        <Photo src={p.images[0]} alt={p.title} thumb />
         <div className="card-badges">
           <ModalityBadge modality={p.modality} />
           <ConditionBadge condition={p.condition} />

@@ -1,5 +1,7 @@
 -- MacBoom · esquema de base de datos (Supabase / PostgreSQL)
 -- Ejecutar completo en: Supabase > SQL Editor. Es idempotente en lo posible.
+-- Orden: 1) este archivo  2) 002_admin.sql. No volver a ejecutar este después del 002
+-- sin repetir el 002 (reemplaza funciones y reglas de seguridad).
 -- Después: Authentication > Providers > Google (activar) y crear tu usuario admin
 -- (ver al final: "Primer administrador").
 
@@ -333,15 +335,8 @@ drop policy if exists profiles_update_self on profiles;
 create policy profiles_update_self on profiles for update using (id = auth.uid())
   with check (id = auth.uid() and role = (select role from profiles where id = auth.uid()));
 
--- Pedidos: el cliente ve los suyos; el admin ve todo
-drop policy if exists orders_read on orders;
-create policy orders_read on orders for select using (customer_id = auth.uid() or is_admin());
-drop policy if exists order_events_read on order_events;
-create policy order_events_read on order_events for select
-  using (is_admin() or exists (select 1 from orders o where o.id = order_id and o.customer_id = auth.uid()));
-drop policy if exists order_payments_read on order_payments;
-create policy order_payments_read on order_payments for select
-  using (is_admin() or exists (select 1 from orders o where o.id = order_id and o.customer_id = auth.uid()));
+-- Pedidos, pagos y etapas: solo el admin lee las tablas. El cliente entra por las funciones
+-- get_order_tracking / get_my_order_tracking / my_orders (ver 002_admin.sql).
 
 -- Solo el admin escribe
 do $$

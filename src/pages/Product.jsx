@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import DeviceArt from '../components/DeviceArt'
+import Photo from '../components/Photo'
 import ImageViewer from '../components/ImageViewer'
 import { ModalityBadge } from '../components/Badges'
 import ProductCard from '../components/ProductCard'
 import { CONDITIONS, MODALITIES, wa } from '../config'
 import { useCart } from '../lib/cart'
-import { useCatalog } from '../lib/hooks'
+import { useCatalog, usePayments } from '../lib/hooks'
 import { dateLong, money } from '../lib/format'
 
 const CHECKS = {
@@ -18,6 +18,7 @@ export default function Product() {
   const { slug } = useParams()
   const { loading, products } = useCatalog()
   const cart = useCart()
+  const pays = usePayments()
   const [idx, setIdx] = useState(0)
   const [viewer, setViewer] = useState(false)
 
@@ -37,7 +38,6 @@ export default function Product() {
   const related = products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 3)
   const msg = `Hola MacBoom, quiero ${p.modality === 'preventa' ? 'reservar' : 'comprar'}: ${p.title} (${money(p.price)}). Código ${p.code}.`
   const priceLabel = p.modality === 'preventa' ? 'Precio de preventa' : p.modality === 'a_pedido' ? 'Precio referencial' : 'Precio'
-  const art = <DeviceArt kind={kind} seed={p.title} />
 
   return (
     <div className="wrap section">
@@ -47,15 +47,15 @@ export default function Product() {
 
       <div className="product-top">
         <div className="gallery">
-          <button className="gallery-main glass" onClick={() => setViewer(true)} aria-label="Ampliar imagen">
-            {p.images[idx] ? <img src={p.images[idx]} alt={p.title} /> : art}
-            <span className="zoom-hint">🔍 Toca para ampliar</span>
+          <button className="gallery-main glass" onClick={() => p.images[idx] && setViewer(true)} aria-label={p.images[idx] ? 'Ampliar imagen' : 'Foto próximamente'}>
+            <Photo src={p.images[idx]} alt={p.title} />
+            {p.images[idx] && <span className="zoom-hint">🔍 Toca para ampliar</span>}
           </button>
           {p.images.length > 1 && (
             <div className="thumbs">
               {p.images.map((src, i) => (
                 <button key={src} className={i === idx ? 'on' : ''} onClick={() => setIdx(i)} aria-label={`Foto ${i + 1}`}>
-                  <img src={src} alt="" loading="lazy" />
+                  <Photo src={src} thumb />
                 </button>
               ))}
             </div>
@@ -131,7 +131,7 @@ export default function Product() {
               <tr><th>Ubicación</th><td>{p.location}</td></tr>
               <tr><th>Garantía</th><td>Garantía MacBoom + revisado y probado</td></tr>
               <tr><th>Comprobante</th><td>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</td></tr>
-              <tr><th>Pago</th><td>Yape, Plin, transferencia, tarjeta</td></tr>
+              <tr><th>Pago</th><td>{pays.length ? pays.map((m) => m.label).join(', ') : 'Yape, Plin, transferencia, tarjeta'}</td></tr>
             </tbody>
           </table>
 
@@ -156,9 +156,7 @@ export default function Product() {
       )}
 
       {viewer && (
-        <ImageViewer src={p.images[idx]} title={p.title} onClose={() => setViewer(false)}>
-          {art}
-        </ImageViewer>
+        <ImageViewer src={p.images[idx]} title={p.title} onClose={() => setViewer(false)} />
       )}
     </div>
   )

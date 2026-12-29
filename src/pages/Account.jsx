@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, isDemo } from '../lib/supabase'
 import { ORDER_STATUS } from '../config'
+import { getMyOrders } from '../lib/data'
+import { pushSupported, enablePush, pushEnabled } from '../lib/push'
 import { money } from '../lib/format'
 
 export default function Account() {
@@ -10,6 +12,8 @@ export default function Account() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [err, setErr] = useState('')
+  const [push, setPush] = useState(false)
+  const [pushMsg, setPushMsg] = useState('')
 
   useEffect(() => {
     if (isDemo) return
@@ -20,11 +24,8 @@ export default function Account() {
 
   useEffect(() => {
     if (!session) return
-    supabase
-      .from('orders')
-      .select('id,code,status,agreed_price,tracking_token,products(title)')
-      .order('created_at', { ascending: false })
-      .then(({ data }) => setOrders(data || []))
+    getMyOrders().then(setOrders).catch(() => setOrders([]))
+    pushEnabled().then(setPush)
   }, [session])
 
   const google = () =>
@@ -81,13 +82,36 @@ export default function Account() {
           <Link key={o.id} to={`/seguimiento?t=${o.tracking_token}`} className="glass panel row-between">
             <div>
               <small className="muted">{o.code}</small>
-              <h3>{o.products?.title}</h3>
+              <h3>{o.product_title}</h3>
               <small>{money(o.agreed_price)}</small>
             </div>
             <span className="badge m-inmediata">{ORDER_STATUS[o.status]}</span>
           </Link>
         ))}
       </div>
+      {pushSupported() && (
+        <div className="glass panel">
+          <h3 style={{ marginTop: 0 }}>Avisos en este dispositivo</h3>
+          {push ? (
+            <p className="ok">✓ Te avisaremos cuando tu pedido cambie de etapa.</p>
+          ) : (
+            <>
+              <p className="muted">Recibe una notificación cada vez que avancemos tu pedido, como en una app de compras.</p>
+              <button
+                className="btn primary"
+                onClick={async () => {
+                  const r = await enablePush()
+                  setPush(r.ok)
+                  setPushMsg(r.ok ? '' : r.reason)
+                }}
+              >
+                Activar avisos
+              </button>
+              {pushMsg && <p className="error">{pushMsg}</p>}
+            </>
+          )}
+        </div>
+      )}
       <button className="btn ghost" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
     </div>
   )

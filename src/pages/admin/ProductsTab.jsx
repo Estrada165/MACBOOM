@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { CONDITIONS, MODALITIES } from '../../config'
+import { money } from '../../lib/format'
+import { Field, Modal, PhotoList, StatusPill, friendly, num, ok, slugify, txt } from './ui'
+
+const STATUS = { disponible: 'Disponible', separado: 'Separado', vendido: 'Vendido', oculto: 'Oculto' }
+const SPEC_HINTS = ['Pantalla', 'Resolución', 'Procesador', 'Memoria', 'Almacenamiento', 'Puertos', 'Conectividad', 'Año']
+
+const blank = () => ({
+  title: '', code: 'EQ-' + Date.now().toString(36).toUpperCase(), slug: '', category_id: '', modality: 'inmediata', condition: 'excelente',
+  price: '', price_includes_igv: true, issues_receipt: true, description: '', specs: [['', '']], images: [],
+  battery_health: '', battery_cycles: '', eta_date: '', reserve_pct: 30, gift_id: '', status: 'disponible', location: 'Tienda física (Ica)',
+})
+
+const fromRow = (p) => ({
+  ...blank(), ...p,
+  category_id: p.category_id ?? '', gift_id: p.gift_id ?? '', condition: p.condition ?? '', price: p.price ?? '',
+  battery_health: p.battery_health ?? '', battery_cycles: p.battery_cycles ?? '', eta_date: p.eta_date ?? '', description: p.description ?? '',
+  specs: Object.entries(p.specs || {}).length ? Object.entries(p.specs) : [['', '']], images: p.images || [],
+})
+
+export default function ProductsTab({ flash, categories, gifts }) {
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [q, setQ] = useState('')
+  const [edit, setEdit] = useState(null)
+
+  const load = useCallback(async () => {
+    try {
+      setRows(ok(await supabase.from('products').select('*, categories(name)').order('created_at', { ascending: false })) || [])
+    } catch (e) {
+      flash(friendly(e))
+    }
+    setLoading(false)
+  }, [flash])
+  useEffect(() => { load() }, [load])
+
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    return rows.filter((p) => !t || [p.title, p.code].some((v) => String(v || '').toLowerCase().includes(t)))
+  }, [rows, q])
+
+  return (
+    <>
+      <div className="tools">
+        <input type="search" placeholder="Buscar por nombre o código" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn primary" onClick={() => setEdit(blank())}>+ Nuevo equipo</button>
+      </div>
+      <div className="glass panel table-wrap">
+        <table className="table">
+          <thead><tr><th>Equipo</th><th>Categoría</th><th>Modalidad</th><th>Precio</th><th>Fotos</th><th>Estado</th></tr></thead>
+          <tbody>
+            {list.map((p) => (
+              <tr key={p.id} className="click" onClick={() => setEdit(fromRow(p))}>
+                <td><b>{p.title}</b><small className="muted" style={{ display: 'block' }}>{p.code}</small></td>
+                <td>{p.categories?.name}</td>
+                <td>{MODALITIES[p.modality]?.short}</td>
+                <td>{money(p.price)}</td>
+                <td>{p.images?.length || <span className="muted">Sin fotos</span>}</td>
+                <td><StatusPill value={p.status} labels={STATUS} /></td>
+              </tr>
+            ))}
+            {!loading && list.length === 0 && <tr><td colSpan="6" className="muted">Todavía no hay equipos. Crea el primero con “Nuevo equipo”.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {edit && <ProductForm initial={edit} categories={categories} gifts={gifts} flash={flash} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load() }} />}
+    </>
+  )
+}
+
+function ProductForm({ initial, categories, gifts, flash, onClose, onSaved }) {
+  const [f, setF] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const isNew = !initial.id
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const setSpec = (i, j, v) => setF({ ...f, specs: f.specs.map((r, k) => (k === i ? (j === 0 ? [v, r[1]] : [r[0], v]) : r)) })
+
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    const specs = Object.fromEntries(f.specs.filter(([k, v]) => k.trim() && String(v).trim()).map(([k, v]) => [k.trim(), String(v).trim()]))
+    const row = {
+      title: f.title.trim(), code: f.code.trim(), category_id: num(f.category_id), modality: f.modality,
+      condition: f.condition || null, price: Number(f.price), price_includes_igv: f.price_includes_igv, issues_receipt: f.issues_receipt,
+      description: txt(f.description), specs, images: f.images, battery_health: num(f.battery_health), battery_cycles: num(f.battery_cycles),
+      eta_date: f.modality === 'preventa' && f.eta_date ? f.eta_date : null, reserve_pct: Number(f.reserve_pct) || 0,
+      gift_id: num(f.gift_id), status: f.status, location: f.location.trim() || 'Tienda física (Ica)',
+    }
+    try {
+      if (isNew) {
+        const slug = slugify(f.title) || 'equipo'
+        let res = await supabase.from('products').insert({ ...row, slug })
+        if (res.error?.code === '23505' && /slug/.test(res.error.message)) {
+          res = await supabase.from('products').insert({ ...row, slug: `${slug}-${Math.random().toString(36).slice(2, 6)}` })
+        }
+        ok(res)
+      } else {
+        ok(await supabase.from('products').update(row).eq('id', initial.id))
+      }
+      flash(isNew ? 'Equipo creado' : 'Equipo actualizado')
+      onSaved()
+    } catch (err) {
+      flash(friendly(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal wide title={isNew ? 'Nuevo equipo' : 'Editar equipo'} onClose={onClose}>
+      <form className="admin-modal-body" style={{ padding: 0 }} onSubmit={save}>
+        <div className="sect">
+          <Field label="Fotos" hint="La primera es la portada. Súbelas en buena resolución: se guarda el original para el zoom y una miniatura liviana para el catálogo.">
+            <PhotoList value={f.images} onChange={(images) => setF({ ...f, images })} />
+          </Field>
+        </div>
+
+        <div className="sect">
+          <Field label="Nombre del equipo"><input required value={f.title} onChange={set('title')} placeholder="MacBook Air M1 | 512GB | 16GB RAM | 13 pulgadas" /></Field>
+          <div className="cols">
+            <Field label="Categoría">
+              <select required value={f.category_id} onChange={set('category_id')}>
+                <option value="">Elige…</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Modalidad">
+              <select value={f.modality} onChange={set('modality')}>
+                {Object.entries(MODALITIES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Estado del equipo">
+              <select value={f.condition} onChange={set('condition')}>
+                <option value="">Sin indicar</option>
+                {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </Field>
+            <Field label="Visibilidad">
+              <select value={f.status} onChange={set('status')}>
+                {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </Field>
+          </div>
+          <div className="cols">
+            <Field label="Precio (S/)"><input required type="number" min="0" step="0.01" value={f.price} onChange={set('price')} /></Field>
+            <Field label="Código"><input required value={f.code} onChange={set('code')} /></Field>
+            <Field label="Ubicación"><input value={f.location} onChange={set('location')} /></Field>
+            <Field label="Regalo incluido" hint="Solo se anuncia si hay stock">
+              <select value={f.gift_id} onChange={set('gift_id')}>
+                <option value="">Sin regalo</option>
+                {gifts.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.stock})</option>)}
+              </select>
+            </Field>
+          </div>
+          <div className="row">
+            <label className="chk"><input type="checkbox" checked={f.issues_receipt} onChange={set('issues_receipt')} /> Incluye boleta o factura</label>
+            <label className="chk"><input type="checkbox" checked={f.price_includes_igv} onChange={set('price_includes_igv')} /> El precio incluye IGV</label>
+          </div>
+        </div>
+
+        {f.modality === 'preventa' && (
+          <div className="sect">
+            <h4>Preventa</h4>
+            <div className="cols">
+              <Field label="Llegada referencial"><input type="date" value={f.eta_date} onChange={set('eta_date')} /></Field>
+              <Field label="Reserva (%)"><input type="number" min="0" max="100" value={f.reserve_pct} onChange={set('reserve_pct')} /></Field>
+            </div>
+          </div>
+        )}
+
+        <div className="sect">
+          <h4>Batería</h4>
+          <div className="cols">
+            <Field label="Salud (%)"><input type="number" min="0" max="100" value={f.battery_health} onChange={set('battery_health')} /></Field>
+            <Field label="Ciclos"><input type="number" min="0" value={f.battery_cycles} onChange={set('battery_cycles')} /></Field>
+          </div>
+        </div>
+
+        <div className="sect">
+          <Field label="Descripción"><textarea value={f.description} onChange={set('description')} /></Field>
+        </div>
+
+        <div className="sect">
+          <h4>Especificaciones</h4>
+          <datalist id="spec-hints">{SPEC_HINTS.map((h) => <option key={h} value={h} />)}</datalist>
+          {f.specs.map(([k, v], i) => (
+            <div className="kv-edit" key={i}>
+              <input list="spec-hints" placeholder="Pantalla" value={k} onChange={(e) => setSpec(i, 0, e.target.value)} />
+              <input placeholder='13.3" Retina' value={v} onChange={(e) => setSpec(i, 1, e.target.value)} />
+              <button type="button" className="btn sm ghost" onClick={() => setF({ ...f, specs: f.specs.filter((_, n) => n !== i) })} aria-label="Quitar">✕</button>
+            </div>
+          ))}
+          <button type="button" className="btn sm" onClick={() => setF({ ...f, specs: [...f.specs, ['', '']] })}>+ Agregar dato</button>
+        </div>
+
+        <button className="btn primary big" disabled={busy}>{busy ? 'Guardando…' : isNew ? 'Crear equipo' : 'Guardar cambios'}</button>
+      </form>
+    </Modal>
+  )
+}
