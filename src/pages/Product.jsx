@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, ChevronRight, Clock, Gift, ShieldCheck, Store, Truck, ZoomIn } from 'lucide-react'
+import { BadgeCheck, Banknote, Check, ChevronRight, Clock, Cpu, FileText, Gift, MapPin, ShieldCheck, Store, Tag, Truck, ZoomIn, Zap } from 'lucide-react'
+import { payIcon } from '../components/ui/PayIcon'
+import { splitTitle } from '../components/ProductCard'
 import Photo from '../components/Photo'
 import ImageViewer from '../components/ImageViewer'
 import { ModalityBadge } from '../components/Badges'
 import Price from '../components/ui/Price'
 import { WhatsAppIcon } from '../components/ui/Brand'
 import ProductCard from '../components/ProductCard'
-import { CONDITIONS, MODALITIES, wa } from '../config'
+import { CATEGORY_LABEL, CONDITIONS, MODALITIES, wa } from '../config'
 import { useCart } from '../lib/cart'
 import { useCatalog, usePayments } from '../lib/hooks'
 import { dateLong, money } from '../lib/format'
@@ -41,12 +43,13 @@ export default function Product() {
   const specs = Object.entries(p.specs || {})
   const related = products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 3)
   const msg = `Hola MacBoom, quiero ${p.modality === 'preventa' ? 'reservar' : 'comprar'}: ${p.title} (${money(p.price)}). Código ${p.code}.`
+  const [name, spec] = splitTitle(p.title)
   const priceLabel = p.modality === 'preventa' ? 'Precio de preventa' : p.modality === 'a_pedido' ? 'Precio referencial' : 'Precio'
 
   return (
     <div className="wrap page-head section">
       <nav className="crumbs" aria-label="Ruta">
-        <Link to="/">Inicio</Link> <ChevronRight size={14} /> <Link to={`/catalogo?categoria=${p.category}`}>{p.category.replace('-', ' ')}</Link> <ChevronRight size={14} /> <span>{p.title}</span>
+        <Link to="/">Inicio</Link> <ChevronRight size={14} /> <Link to={`/catalogo?categoria=${p.category}`}>{CATEGORY_LABEL[p.category] || p.category}</Link> <ChevronRight size={14} /> <span>{splitTitle(p.title)[0]}</span>
       </nav>
 
       <div className="product-top">
@@ -68,7 +71,8 @@ export default function Product() {
 
         <div className="buybox">
           <ModalityBadge modality={p.modality} />
-          <h1>{p.title}</h1>
+          <h1>{name}</h1>
+          {spec && <p className="pdp-spec">{spec}</p>}
           {p.description && <p className="lead">{p.description}</p>}
 
           <div className="price-panel glass">
@@ -98,7 +102,7 @@ export default function Product() {
                 <button
                   className="btn big"
                   disabled={cart.has(p.id)}
-                  onClick={() => cart.add({ id: p.id, title: p.title, price: p.price, modality: MODALITIES[p.modality].short, category: p.category })}
+                  onClick={(e) => cart.add({ id: p.id, title: p.title, price: p.price, modality: MODALITIES[p.modality].short, category: p.category }, e.currentTarget)}
                 >
                   {cart.has(p.id) ? <><Check size={18} /> En tu pedido</> : 'Agregar al pedido'}
                 </button>
@@ -114,38 +118,47 @@ export default function Product() {
       </div>
 
       <div className="two">
-        <section>
-          <h2>Especificaciones</h2>
-          <table className="kv">
-            <tbody>
-              {specs.map(([k, v]) => (
-                <tr key={k}><th>{k}</th><td>{v}</td></tr>
-              ))}
-              {p.battery_health != null && (
-                <tr><th>Batería</th><td>{p.battery_health}%{p.battery_cycles != null ? `, ${p.battery_cycles} ciclos` : ''}</td></tr>
-              )}
-            </tbody>
-          </table>
+        <section className="box">
+          <h2><Cpu size={19} /> Especificaciones</h2>
+          <dl className="kv2">
+            {specs.map(([k, v]) => (
+              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+            {p.battery_health != null && (
+              <div><dt>Batería</dt><dd>{p.battery_health}%{p.battery_cycles != null ? `, ${p.battery_cycles} ciclos` : ''}</dd></div>
+            )}
+          </dl>
         </section>
 
-        <section>
-          <h2>Condiciones de compra</h2>
-          <table className="kv">
-            <tbody>
-              <tr><th>Modalidad</th><td>{MODALITIES[p.modality].label}</td></tr>
-              {p.condition && <tr><th>Estado</th><td>{CONDITIONS[p.condition]}</td></tr>}
-              <tr><th>Ubicación</th><td>{p.location}</td></tr>
-              <tr><th>Garantía</th><td>Garantía MacBoom + revisado y probado</td></tr>
-              <tr><th>Comprobante</th><td>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</td></tr>
-              <tr><th>Pago</th><td>{pays.length ? pays.map((m) => m.label).join(', ') : 'Yape, Plin, transferencia, tarjeta'}</td></tr>
-            </tbody>
-          </table>
+        <section className="box">
+          <h2><FileText size={19} /> Condiciones de compra</h2>
+          <dl className="kv2 with-ic">
+            <div><dt><Zap size={16} /> Modalidad</dt><dd>{MODALITIES[p.modality].label}</dd></div>
+            {p.condition && <div><dt><BadgeCheck size={16} /> Estado</dt><dd>{CONDITIONS[p.condition]}</dd></div>}
+            <div><dt><MapPin size={16} /> Ubicación</dt><dd>{p.location}</dd></div>
+            <div><dt><ShieldCheck size={16} /> Garantía</dt><dd>Garantía MacBoom, revisado y probado</dd></div>
+            <div><dt><Tag size={16} /> Comprobante</dt><dd>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</dd></div>
+            <div>
+              <dt><Banknote size={16} /> Pago</dt>
+              <dd>
+                <span className="pay-chips">
+                  {(pays.length ? pays : [{ id: 'y', kind: 'yape', label: 'Yape' }, { id: 'p', kind: 'plin', label: 'Plin' }, { id: 't', kind: 'transferencia', label: 'Transferencia' }, { id: 'c', kind: 'tarjeta', label: 'Tarjeta' }]).map((m) => {
+                    const Icon = payIcon(m.kind)
+                    return m.logo_url
+                      ? <span key={m.id} className="pay-chip"><img src={m.logo_url} alt="" /> {m.label}</span>
+                      : <span key={m.id} className="pay-chip"><Icon size={14} /> {m.label}</span>
+                  })}
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-          <h2>Qué revisamos antes de entregarlo</h2>
-          <ul className="checks">
-            {CHECKS[kind].map((c) => <li key={c}><Check size={18} /> {c}</li>)}
+        <section className="box wide">
+          <h2><BadgeCheck size={19} /> Qué revisamos antes de entregarlo</h2>
+          <ul className="checks grid2">
+            {CHECKS[kind].map((c) => <li key={c}><span className="ck"><Check size={14} /></span> {c}</li>)}
           </ul>
-
           {p.modality === 'preventa' && (
             <div className="notice">
               <strong>Condiciones de entrega en preventa.</strong> La fecha es referencial y puede adelantarse o retrasarse hasta 1 semana por reprogramación de vuelos, temporada alta o tiempos de aduana. Te mantenemos informado en cada etapa.

@@ -33,7 +33,7 @@ export default function Navbar() {
 
           <nav className="nav-links" aria-label="Principal">
             {links.map(([to, label, slug]) => (
-              <NavLink key={to} to={to} className={current === slug ? 'active' : ''} end>
+              <NavLink key={to} to={to} className={() => (current === slug ? 'active' : '')} end>
                 {label}
               </NavLink>
             ))}
@@ -67,18 +67,20 @@ export default function Navbar() {
 
       <AnimatePresence>
         {menu && (
-          <motion.div className="mnav" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+          <motion.div className="mnav-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
+          <motion.nav className="mnav" initial={{ opacity: 0, y: -12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}>
             {[...links.map(([to, label]) => [to, label]), ['/asesoria', 'Asesoría'], ['/como-comprar', 'Cómo comprar'], ['/seguimiento', 'Seguir mi pedido'], ['/cuenta', 'Mi cuenta']].map(([to, label], i) => (
-              <motion.div key={to} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i }}>
+              <motion.div key={to} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i }}>
                 <Link to={to} onClick={() => setMenu(false)}>
-                  {label} <ArrowUpRight size={22} />
+                  {label} <ArrowUpRight size={18} />
                 </Link>
               </motion.div>
             ))}
-            <button className="btn big" style={{ marginTop: '1.2rem' }} onClick={() => (setMenu(false), guide.setOpen(true))}>
+            <button className="btn" style={{ marginTop: '0.8rem', width: '100%' }} onClick={() => (setMenu(false), guide.setOpen(true))}>
               <CircleHelp size={18} /> Ver la guía de compra
             </button>
-          </motion.div>
+          </motion.nav>
+        </motion.div>
         )}
       </AnimatePresence>
     </>

@@ -1,19 +1,12 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUp, BadgeCheck, CircleHelp, Clock, CreditCard, Landmark, MapPin, PackageSearch, Receipt, ShieldCheck, Store, Truck, User } from 'lucide-react'
+import { ArrowRight, ArrowUp, CircleHelp, Clock, MapPin, PackageSearch, Store, Truck, User } from 'lucide-react'
 import { wa } from '../config'
 import { usePayments } from '../lib/hooks'
+import { payIcon } from './ui/PayIcon'
 import { useGuide } from '../lib/guide'
 import { useSite } from '../lib/site'
 import { FacebookIcon, InstagramIcon, TikTokIcon, WhatsAppIcon, Wordmark, YouTubeIcon } from './ui/Brand'
 
-const TRUST = [
-  [BadgeCheck, 'Revisado y probado', 'Equipo por equipo'],
-  [ShieldCheck, 'Garantía incluida', 'Con fecha a la vista'],
-  [Receipt, 'Boleta o factura', 'Según cada ficha'],
-  [Truck, 'Envíos con Shalom', 'A todo el Perú'],
-]
-
-const kindIcon = (k) => (k === 'tarjeta' ? CreditCard : Landmark)
 
 export default function Footer() {
   const pays = usePayments()
@@ -28,6 +21,7 @@ export default function Footer() {
 
   return (
     <footer className="footer">
+      <div className="foot-rule" aria-hidden="true" />
       <div className="wrap">
         <div className="foot-cta">
           <div>
@@ -76,17 +70,12 @@ export default function Footer() {
           </div>
         </div>
 
-        <ul className="foot-trust">
-          {TRUST.map(([Icon, t, d]) => (
-            <li key={t}><span className="ic"><Icon size={17} /></span><span>{t}<small>{d}</small></span></li>
-          ))}
-        </ul>
 
         {pays.length > 0 && (
           <div className="pay-row" aria-label="Medios de pago">
             <span>Medios de pago</span>
             {pays.map((m) => {
-              const Icon = kindIcon(m.kind)
+              const Icon = payIcon(m.kind)
               return m.logo_url ? <img key={m.id} src={m.logo_url} alt={m.label} title={m.label} loading="lazy" /> : <b key={m.id}><Icon size={15} />{m.label}</b>
             })}
           </div>

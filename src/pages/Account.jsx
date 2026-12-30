@@ -174,7 +174,7 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
 
   return (
     <div className="wrap auth">
-      <motion.aside className="auth-art" initial={{ opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7 }}>
+      <aside className="auth-art">
         <SiteImg
           className="auth-photo"
           src={photo}
@@ -192,7 +192,7 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
             ))}
           </ul>
         </div>
-      </motion.aside>
+      </aside>
 
       <div className="auth-form">
         <motion.div className="auth-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>

@@ -52,3 +52,11 @@ export const FALLBACK_CATEGORIES = [
 // Pedido de ejemplo que se carga con supabase/seed_catalogo.sql
 export const EXAMPLE_TOKEN = 'ejemplo-macboom'
 export const EXAMPLE_DNI = '12345678'
+
+export const CATEGORY_LABEL = {
+  'macbook-pro': 'MacBook Pro',
+  'macbook-air': 'MacBook Air',
+  'macbook-neo': 'MacBook Neo',
+  ipad: 'iPad',
+  accesorios: 'Accesorios',
+}

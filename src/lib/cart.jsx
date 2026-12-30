@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { money } from './format'
 import { wa } from '../config'
+import { flyToCart } from './fly'
 
 const CartCtx = createContext(null)
 const KEY = 'mb-pedido'
@@ -23,9 +24,11 @@ export function CartProvider({ children }) {
 
   const value = useMemo(() => {
     const has = (id) => items.some((i) => i.id === id)
-    const add = (item) => {
+    // Con un botón de origen: el avioncito viaja hasta el carrito. Sin él, se abre el pedido.
+    const add = (item, origin) => {
       setItems((cur) => (cur.some((i) => i.id === item.id) ? cur : [...cur, item]))
-      setOpen(true)
+      if (origin) flyToCart(origin)
+      else setOpen(true)
     }
     const remove = (id) => setItems((cur) => cur.filter((i) => i.id !== id))
     const clear = () => setItems([])
