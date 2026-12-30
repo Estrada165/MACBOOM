@@ -1,18 +1,38 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Receipt } from 'lucide-react'
 import Modal from './ui/Modal'
 import StepArt from './art/StepArt'
 import { GUIDE_KEY, useGuide } from '../lib/guide'
 import { EXAMPLE_TOKEN } from '../config'
 
 const STEPS = [
-  ['Elige tu equipo', 'Explora el catálogo por categoría. Cada equipo muestra su estado, la batería, la garantía y si está en stock, en preventa o a pedido.'],
-  ['Reserva por WhatsApp', 'Escribe desde el botón del equipo y conversa con una persona del equipo, no con un bot. Te confirmamos stock y envío.'],
-  ['Paga en etapas', 'Separas tu equipo con un adelanto y pagas el saldo después, por Yape, Plin, transferencia o tarjeta. Cada abono queda registrado.'],
-  ['Sigue tu pedido', 'Te enviamos un enlace privado con tus pagos y cada etapa: embalaje, envío con Shalom y llegada. Si entras con tu cuenta, te avisamos al celular.'],
-  ['Recoge con tu clave', 'Cuando el pago está completo se libera tu clave de recojo. La presentas con tu DNI en la agencia o en la tienda de Ica.'],
+  {
+    t: 'Elige tu equipo',
+    d: 'Explora el catálogo por categoría y compara con calma. Cada ficha te dice qué estás comprando, sin letra chica.',
+    pts: ['Estado, batería y garantía a la vista', 'Stock inmediato, preventa o a pedido', 'Fotos reales de cada unidad'],
+  },
+  {
+    t: 'Reserva por WhatsApp',
+    d: 'Escribe desde el botón del equipo y conversa con una persona del equipo, no con un bot.',
+    pts: ['Confirmamos stock y envío', 'Resolvemos tus dudas antes de pagar', 'Separas con un adelanto'],
+  },
+  {
+    t: 'Paga en etapas',
+    d: 'Separas tu equipo con un adelanto y pagas el saldo después. Cada abono queda registrado.',
+    pts: ['Adelanto, saldo y pagos parciales', 'Yape, Plin, transferencia o tarjeta', 'Comprobante de cada pago'],
+  },
+  {
+    t: 'Sigue tu pedido',
+    d: 'Te enviamos un enlace privado con tus pagos y cada etapa: embalaje, envío con Shalom y llegada.',
+    pts: ['Número de orden Shalom para rastrearlo', 'Línea de tiempo que se actualiza sola', 'Avisos en tu celular si entras con tu cuenta'],
+  },
+  {
+    t: 'Recoge con tu clave',
+    d: 'Cuando el pago está completo se libera tu clave de recojo en tu seguimiento.',
+    pts: ['Preséntala con tu DNI', 'Recoge en la agencia o en la tienda de Ica'],
+  },
 ]
 
 export default function Onboarding() {
@@ -33,9 +53,15 @@ export default function Onboarding() {
     setI(n)
   }
 
+  const st = STEPS[i]
   return (
     <Modal open={open} onClose={close} size="md" hideClose className="bare" label="Guía de compra">
       <div className="guide-art">
+        <div className="guide-prog" role="tablist" aria-label="Pasos de la guía">
+          {STEPS.map((x, n) => (
+            <button key={x.t} role="tab" aria-selected={n === i} aria-label={`Paso ${n + 1}: ${x.t}`} className={n === i ? 'on' : n < i ? 'done' : ''} onClick={() => go(n)} />
+          ))}
+        </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={i} initial={{ opacity: 0, x: 30 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 * dir }} transition={{ duration: 0.22 }}>
             <StepArt step={i} />
@@ -43,40 +69,40 @@ export default function Onboarding() {
         </AnimatePresence>
       </div>
       <div className="guide-copy">
-        <div className="eyebrow">Paso {i + 1} de {STEPS.length}</div>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} style={{ minHeight: 128 }}>
-            <h3>{STEPS[i][0]}</h3>
-            <p>{STEPS[i][1]}</p>
+          <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <div className="eyebrow">Paso {i + 1} de {STEPS.length}</div>
+            <h3>{st.t}</h3>
+            <p>{st.d}</p>
+            <ul className="points">
+              {st.pts.map((x) => (
+                <li key={x}><span className="tick"><Check size={12} strokeWidth={3} /></span>{x}</li>
+              ))}
+            </ul>
+            {last && (
+              <Link className="guide-example" to={`/seguimiento?t=${EXAMPLE_TOKEN}`} onClick={close}>
+                <span>
+                  <small>Mira cómo queda</small>
+                  Un pedido de ejemplo ya completado
+                </span>
+                <Receipt size={20} />
+              </Link>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
       <div className="guide-foot">
-        <div className="dots" role="tablist" aria-label="Pasos">
-          {STEPS.map((s, n) => (
-            <button key={s[0]} role="tab" aria-selected={n === i} aria-label={`Paso ${n + 1}: ${s[0]}`} className={n === i ? 'on' : ''} onClick={() => go(n)} />
-          ))}
-        </div>
-        <div className="row" style={{ margin: 0, flexWrap: 'nowrap' }}>
-          {i === 0 ? (
-            <button className="btn ghost" onClick={close}>Omitir</button>
-          ) : (
-            <button className="btn ghost icon" onClick={() => go(i - 1)} aria-label="Paso anterior"><ArrowLeft size={18} /></button>
-          )}
-          {last ? (
-            <button className="btn primary" onClick={close}>Empezar <Check size={17} /></button>
-          ) : (
-            <button className="btn primary" onClick={() => go(i + 1)}>Siguiente <ArrowRight size={17} /></button>
-          )}
-        </div>
+        {i === 0 ? (
+          <button className="btn ghost" onClick={close}>Omitir guía</button>
+        ) : (
+          <button className="btn ghost" onClick={() => go(i - 1)}><ArrowLeft size={17} /> Atrás</button>
+        )}
+        {last ? (
+          <button className="btn primary" onClick={close}>Empezar a explorar <Check size={17} /></button>
+        ) : (
+          <button className="btn primary" onClick={() => go(i + 1)}>Siguiente <ArrowRight size={17} /></button>
+        )}
       </div>
-      {last && (
-        <div style={{ padding: '0 1.5rem 1.3rem' }}>
-          <Link className="link" to={`/seguimiento?t=${EXAMPLE_TOKEN}`} onClick={close}>
-            Ver cómo se ve el seguimiento de un pedido completo <ArrowRight size={15} />
-          </Link>
-        </div>
-      )}
     </Modal>
   )
 }

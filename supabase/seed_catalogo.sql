@@ -1,5 +1,5 @@
 -- MacBoom · catálogo inicial (OPCIONAL, sin fotos)
--- 3 equipos por categoría + 1 pedido de ejemplo ya entregado para mostrar cómo se ve el seguimiento.
+-- 4 equipos por categoría + 1 pedido de ejemplo ya entregado para mostrar cómo se ve el seguimiento.
 -- Las fotos se suben después desde Panel > Equipos. Todos los precios son editables desde el panel.
 -- Ejecutar DESPUÉS de schema.sql y 002_admin.sql. Se puede correr más de una vez (no duplica).
 --
@@ -100,6 +100,31 @@ begin
    'Superficie Multi-Touch para desplazarte con un dedo. Batería recargable y emparejamiento automático con tu Mac.',
    'inmediata', 'excelente', 219, false, false,
    '{"Conexión":"Bluetooth","Carga":"USB-C","Color":"Blanco"}'::jsonb,
+   null, null, null, 30, null, 'disponible'),
+  ('MB-EJ-PRO-4', 'macbook-pro-13-m2-8gb-256gb', cat_pro, 'MacBook Pro 13" M2 | 8GB | 256GB',
+   'El Pro clásico con Touch Bar y ventilador activo: rinde parejo en tareas largas como programar, editar fotos o trabajar con documentos pesados.',
+   'inmediata', 'muy_bueno', 2899, true, true,
+   '{"Pantalla":"13.3\" Retina con Touch Bar","Procesador":"Apple M2, 8 núcleos","Memoria":"8 GB","Almacenamiento":"256 GB SSD","Puertos":"2 Thunderbolt / USB 4","Año":"2022"}'::jsonb,
+   92, 175, null, 30, gift, 'disponible'),
+  ('MB-EJ-AIR-4', 'macbook-air-13-m2-8gb-256gb', cat_air, 'MacBook Air 13" M2 | 8GB | 256GB',
+   'Diseño renovado, pantalla más grande y carga MagSafe. Un Air para el día a día, con batería que dura toda la jornada.',
+   'inmediata', 'excelente', 2599, true, true,
+   '{"Pantalla":"13.6\" Liquid Retina","Procesador":"Apple M2, 8 núcleos","Memoria":"8 GB","Almacenamiento":"256 GB SSD","Puertos":"2 Thunderbolt / USB 4, MagSafe 3","Año":"2022"}'::jsonb,
+   95, 74, null, 30, gift, 'disponible'),
+  ('MB-EJ-IPAD-4', 'ipad-10ma-gen-64gb-wifi', cat_ipad, 'iPad 10.ª gen | 64GB | Wi-Fi | 10.9"',
+   'Pantalla de 10,9 pulgadas, puerto USB-C y cámara frontal horizontal para videollamadas. Ideal para estudiar, dibujar y ver series.',
+   'inmediata', 'excelente', 1299, true, true,
+   '{"Pantalla":"10.9\" Liquid Retina","Procesador":"Apple A14 Bionic","Almacenamiento":"64 GB","Conectividad":"Wi-Fi","Año":"2022"}'::jsonb,
+   null, null, null, 30, null, 'disponible'),
+  ('MB-EJ-NEO-4', 'macbook-neo-13-256gb-citrico-preventa', cat_neo, 'MacBook Neo 13" | 8GB | 256GB | Cítrico',
+   'El acabado cítrico, ahora en preventa. Reservas con un adelanto y sigues cada etapa hasta que llega a Ica.',
+   'preventa', 'excelente', 2549, true, true,
+   '{"Pantalla":"13\" Liquid Retina","Procesador":"Apple A18 Pro, 6 núcleos","Memoria":"8 GB","Almacenamiento":"256 GB SSD","Acabado":"Cítrico","Año":"2026"}'::jsonb,
+   100, 3, current_date + 10, 30, gift, 'disponible'),
+  ('MB-EJ-ACC-4', 'airpods-pro-2-usb-c', cat_acc, 'AirPods Pro (2.ª gen) USB-C',
+   'Cancelación activa de ruido, modo ambiente y audio espacial. Estuche de carga con USB-C y estuche probado.',
+   'inmediata', 'excelente', 749, false, false,
+   '{"Chip":"Apple H2","Cancelación de ruido":"Activa","Estuche":"USB-C, MagSafe","Compatible":"iPhone, iPad y Mac"}'::jsonb,
    null, null, null, 30, null, 'disponible')
   on conflict (code) do nothing;
 

@@ -89,12 +89,13 @@ export default function Home() {
         <div className="bento">
           {cats.slice(0, 5).map((c, i) => (
             <Reveal key={c.slug} delay={i * 0.06} y={28} className={`cell c${i + 1}`}>
-              <Link to={`/catalogo?categoria=${c.slug}`} className="tile">
+              <Link to={`/catalogo?categoria=${c.slug}`} className={`tile ${c.image_url ? 'photo' : ''}`}>
+                {c.image_url && <img className="tile-photo" src={c.image_url} alt="" loading="lazy" />}
                 <div>
                   <small>{counts[c.slug] ? `${counts[c.slug]} disponibles` : 'Próximamente'}</small>
                   <h3>{c.name}</h3>
                 </div>
-                <CategoryArt slug={c.slug} />
+                {!c.image_url && <CategoryArt slug={c.slug} />}
                 <span className="go"><ArrowRight size={18} /></span>
               </Link>
             </Reveal>

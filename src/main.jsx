@@ -5,17 +5,20 @@ import { MotionConfig } from 'motion/react'
 import App from './App'
 import { CartProvider } from './lib/cart'
 import { GuideProvider } from './lib/guide'
+import { SiteProvider } from './lib/site'
 import './styles.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
-        <GuideProvider>
-          <CartProvider>
-            <App />
-          </CartProvider>
-        </GuideProvider>
+        <SiteProvider>
+          <GuideProvider>
+            <CartProvider>
+              <App />
+            </CartProvider>
+          </GuideProvider>
+        </SiteProvider>
       </BrowserRouter>
     </MotionConfig>
   </React.StrictMode>

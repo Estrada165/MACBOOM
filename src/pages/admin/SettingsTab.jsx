@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
+import { useSite } from '../../lib/site'
 import { Field, ImageField, friendly, num, ok, slugify, txt } from './ui'
 
 const KINDS = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', tarjeta: 'Tarjeta' }
@@ -18,6 +19,8 @@ export default function SettingsTab({ flash, gifts, methods, categories, reload 
 
   return (
     <>
+      <SiteIdentity flash={flash} />
+
       <section className="glass panel">
         <h2>Medios de pago</h2>
         <p className="muted">Los activos se muestran con su logo en el pie de página. El número de cuenta y el QR solo los ve el cliente dentro de su seguimiento, cuando le queda saldo por pagar.</p>
@@ -104,15 +107,77 @@ function GiftRow({ g, run }) {
 
 function CategoryRow({ c, run }) {
   const [f, setF] = useState(c)
-  const dirty = f.name !== c.name || Number(f.sort) !== c.sort || f.active !== c.active
+  const dirty = f.name !== c.name || Number(f.sort) !== c.sort || f.active !== c.active || (f.image_url || null) !== (c.image_url || null)
   return (
     <div className="item">
       <div className="cols" style={{ flex: 1 }}>
         <Field label="Nombre"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Orden"><input type="number" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} /></Field>
+        <Field label="Foto de portada"><ImageField value={f.image_url} onChange={(v) => setF({ ...f, image_url: v })} folder="categorias" label="Subir foto" /></Field>
         <label className="chk" style={{ alignSelf: 'end', minHeight: 44 }}><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Visible</label>
       </div>
-      <button className="btn sm primary" disabled={!dirty} onClick={() => run(async () => ok(await supabase.from('categories').update({ name: f.name.trim(), sort: Number(f.sort) || 0, active: f.active }).eq('id', c.id)), 'Categoría guardada')}>Guardar</button>
+      <button className="btn sm primary" disabled={!dirty} onClick={() => run(async () => ok(await supabase.from('categories').update({ name: f.name.trim(), sort: Number(f.sort) || 0, active: f.active, image_url: f.image_url || null }).eq('id', c.id)), 'Categoría guardada')}>Guardar</button>
     </div>
+  )
+}
+
+// Identidad del sitio: logo, imágenes de portada e ingreso, redes y datos de la tienda.
+const SITE_KEYS = ['logo_url', 'logo_dark_url', 'hero_image_url', 'auth_image_url', 'instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url', 'address', 'hours']
+const URL_KEYS = ['instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url']
+
+function SiteIdentity({ flash }) {
+  const { s, refresh, missingTable } = useSite()
+  const [f, setF] = useState(s)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => setF(s), [s])
+  const dirty = SITE_KEYS.some((k) => (f[k] || '') !== (s[k] || ''))
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const img = (k) => (v) => setF({ ...f, [k]: v || '' })
+
+  const save = async () => {
+    const bad = URL_KEYS.find((k) => f[k]?.trim() && !/^https?:\/\/\S+$/i.test(f[k].trim()))
+    if (bad) return flash('Pega el enlace completo de la red social, empezando con https://')
+    setBusy(true)
+    try {
+      const changed = SITE_KEYS.filter((k) => (f[k] || '').trim() !== (s[k] || ''))
+      const put = changed.filter((k) => (f[k] || '').trim()).map((k) => ({ key: k, value: f[k].trim() }))
+      const del = changed.filter((k) => !(f[k] || '').trim())
+      if (put.length) ok(await supabase.from('site_settings').upsert(put))
+      if (del.length) ok(await supabase.from('site_settings').delete().in('key', del))
+      await refresh()
+      flash('Identidad del sitio guardada')
+    } catch (e) {
+      flash(friendly(e))
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section className="glass panel site-id">
+      <h2>Identidad del sitio</h2>
+      <p className="muted">Sube el logo de la tienda (PNG o WebP con fondo transparente se ve mejor), la foto de portada y la del ingreso. Si no subes nada, la web usa su marca y fotos de respaldo.</p>
+      {missingTable && (
+        <p className="notice">Falta crear la tabla de ajustes del sitio: ejecuta <code>supabase/003_sitio.sql</code> en el SQL Editor de Supabase y recarga esta página.</p>
+      )}
+      <div className="cols">
+        <Field label="Logo (para fondo claro)" hint="Es el logo que se ve en el menú y el pie de página."><ImageField value={f.logo_url} onChange={img('logo_url')} folder="sitio" label="Subir logo" /></Field>
+        <Field label="Logo para modo oscuro (opcional)" hint="Si no lo subes, se usa el mismo logo."><ImageField value={f.logo_dark_url} onChange={img('logo_dark_url')} folder="sitio" label="Subir logo oscuro" /></Field>
+        <Field label="Foto de portada (inicio)" hint="Horizontal o cuadrada, mínimo 1400 px."><ImageField value={f.hero_image_url} onChange={img('hero_image_url')} folder="sitio" label="Subir foto" /></Field>
+        <Field label="Foto de la pantalla de ingreso" hint="Mejor si es oscura o con buen contraste."><ImageField value={f.auth_image_url} onChange={img('auth_image_url')} folder="sitio" label="Subir foto" /></Field>
+      </div>
+      <h3 style={{ marginTop: '1.4rem' }}>Redes y datos de la tienda</h3>
+      <div className="cols">
+        <Field label="Instagram"><input value={f.instagram_url || ''} onChange={set('instagram_url')} placeholder="https://instagram.com/…" inputMode="url" /></Field>
+        <Field label="TikTok"><input value={f.tiktok_url || ''} onChange={set('tiktok_url')} placeholder="https://tiktok.com/@…" inputMode="url" /></Field>
+        <Field label="Facebook"><input value={f.facebook_url || ''} onChange={set('facebook_url')} placeholder="https://facebook.com/…" inputMode="url" /></Field>
+        <Field label="YouTube"><input value={f.youtube_url || ''} onChange={set('youtube_url')} placeholder="https://youtube.com/@…" inputMode="url" /></Field>
+        <Field label="Dirección de la tienda"><input value={f.address || ''} onChange={set('address')} placeholder="Calle, número, Ica" maxLength={120} /></Field>
+        <Field label="Horario"><input value={f.hours || ''} onChange={set('hours')} placeholder="Lun a Sáb · 10 a. m. – 7 p. m." maxLength={80} /></Field>
+      </div>
+      <div className="row" style={{ marginTop: '1rem' }}>
+        <button className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar identidad'}</button>
+        {dirty && <button className="btn ghost" onClick={() => setF(s)}>Descartar cambios</button>}
+      </div>
+    </section>
   )
 }
