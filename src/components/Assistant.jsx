@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUp, ChevronRight, MessageSquareQuote, Sparkles, X } from 'lucide-react'
+import { ArrowUp, ChevronRight, MessageSquareQuote, PackageSearch, Sparkles, UserRound, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { supabase, noDb } from '../lib/supabase'
+import { getMyOrders } from '../lib/data'
+import { ORDER_STATUS } from '../config'
 import { useCatalog } from '../lib/hooks'
 import { localAnswer } from '../lib/assistantLocal'
 import { openContact } from '../lib/contact'
@@ -10,6 +13,7 @@ import { splitTitle } from './ProductCard'
 
 const HELLO = { role: 'model', text: 'Hola, soy MacAI. Te ayudo a elegir tu equipo: dime tu presupuesto, el tamaño que prefieres o para qué lo usarás. También resuelvo dudas de batería, garantía y envío.', products: [] }
 const QUICK = ['Tengo S/ 3,000 de presupuesto', 'MacBook para diseño', '¿Qué es un ciclo de batería?', 'No veo el que busco']
+const ASKS_ORDER = /\b(mi|mis|ver)\b.*\b(pedido|pedidos|compra|compras)\b|seguimiento|rastre|donde esta mi|estado de mi/i
 
 export default function Assistant() {
   const { products } = useCatalog()
@@ -17,6 +21,7 @@ export default function Assistant() {
   const [msgs, setMsgs] = useState([HELLO])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [session, setSession] = useState(false)
   const end = useRef(null)
   const input = useRef(null)
 
@@ -25,6 +30,12 @@ export default function Assistant() {
     if (open) setTimeout(() => input.current?.focus(), 300)
     return () => document.documentElement.classList.remove('chat-open')
   }, [open])
+  useEffect(() => {
+    if (noDb) return
+    supabase.auth.getSession().then(({ data }) => setSession(!!data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, sn) => setSession(!!sn))
+    return () => sub.subscription.unsubscribe()
+  }, [])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, busy])
   useEffect(() => {
     const on = () => setOpen(true)
@@ -34,6 +45,19 @@ export default function Assistant() {
     return () => { window.removeEventListener('mb:assistant', on); document.removeEventListener('keydown', esc) }
   }, [])
 
+  const ordersReply = async () => {
+    if (!session) return { role: 'model', text: 'Para ver tus pedidos aquí, inicia sesión con tu cuenta. Si solo tienes el enlace de seguimiento que te enviamos, también puedes abrirlo directamente.', products: [], action: 'login' }
+    try {
+      const list = await getMyOrders()
+      const open = list.filter((o) => !['entregado', 'cancelado'].includes(o.status))
+      if (!list.length) return { role: 'model', text: 'Todavía no veo pedidos en tu cuenta. Cuando separes un equipo, aparecerá aquí con cada etapa.', products: [] }
+      const shown = open.length ? open : list.slice(0, 3)
+      return { role: 'model', text: open.length ? `Tienes ${open.length} pedido${open.length === 1 ? '' : 's'} en curso. Toca uno para ver sus etapas, fechas y documentos.` : 'No tienes pedidos pendientes. Estos son los más recientes:', products: [], orders: shown }
+    } catch {
+      return { role: 'model', text: 'No pude cargar tus pedidos ahora. Puedes verlos en Mi cuenta.', products: [], action: 'account' }
+    }
+  }
+
   const send = async (raw) => {
     const q = (raw ?? text).trim()
     if (!q || busy) return
@@ -41,6 +65,11 @@ export default function Assistant() {
     const history = [...msgs, { role: 'user', text: q }]
     setMsgs(history)
     setBusy(true)
+    if (ASKS_ORDER.test(q)) {
+      const out = await ordersReply()
+      setMsgs((m) => [...m, out])
+      return setBusy(false)
+    }
     let out
     try {
       const r = await fetch('/api/chat', {
@@ -91,6 +120,7 @@ export default function Assistant() {
                         const full = byCode(p)
                         return (
                           <Link key={p.code || p.slug} to={`/producto/${p.slug}`} onClick={() => window.innerWidth < 1100 && setOpen(false)} className="ai-prod">
+                            <i className="ai-th">{full.images?.[0] ? <img src={full.images[0]} alt="" loading="lazy" /> : <Sparkles size={16} />}</i>
                             <span><b>{splitTitle(full.title)[0]}</b><small>{splitTitle(full.title)[1] || full.category}</small></span>
                             <em className="ai-pr">{money(full.price)}</em>
                             <ChevronRight size={16} />
@@ -98,6 +128,20 @@ export default function Assistant() {
                         )
                       })}
                     </div>
+                  )}
+                  {m.orders?.length > 0 && (
+                    <div className="ai-prods">
+                      {m.orders.map((o) => (
+                        <Link key={o.id} to={`/seguimiento?t=${o.tracking_token}`} onClick={() => setOpen(false)} className="ai-prod ai-order">
+                          <span><b>{o.product_title}</b><small>{o.code}</small></span>
+                          <em className="ai-st">{ORDER_STATUS[o.status] || o.status}</em>
+                          <ChevronRight size={16} />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {m.action && (
+                    <Link className="btn sm primary" to="/cuenta" onClick={() => setOpen(false)}><UserRound size={15} /> {m.action === 'login' ? 'Iniciar sesión' : 'Ir a mi cuenta'}</Link>
                   )}
                   {m.cotizar && (
                     <button className="btn sm primary" onClick={() => openContact({ mode: 'consulta', title: 'Cotiza tu equipo', subject: 'cotización desde el asistente' })}>
@@ -112,6 +156,7 @@ export default function Assistant() {
 
             {msgs.length < 3 && (
               <div className="ai-quick">
+                <button className="ai-q-orders" onClick={() => send('Ver mis pedidos')}><PackageSearch size={14} /> Ver mis pedidos</button>
                 {QUICK.map((q) => <button key={q} onClick={() => send(q)}>{q}</button>)}
               </div>
             )}
