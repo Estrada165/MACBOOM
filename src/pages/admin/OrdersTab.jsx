@@ -9,10 +9,10 @@ import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 
 const SELECT =
   'id,code,customer_name,customer_dni,customer_phone,customer_email,status,list_price,agreed_price,pickup_key,' +
-  'shalom_order,shalom_serial,shalom_code,shalom_destination,shalom_label_url,shalom_ticket_url,product_serial,receipt_ref,purchase_date,warranty_until,notes,gift_delivered,tracking_token,created_at,' +
+  'shalom_order,shalom_serial,shalom_code,shalom_destination,shalom_label_url,shalom_ticket_url,receipt_url,product_serial,receipt_ref,purchase_date,warranty_until,notes,gift_delivered,tracking_token,created_at,' +
   'products(id,title,gifts(name)),' +
   'order_payments(id,amount,paid_at,reference,method_id,payment_methods(label)),' +
-  'order_events(id,stage,label,note,attachment,created_at),' +
+  'order_events(id,stage,label,note,attachment,created_at,done,eta),' +
   'price_history(id,old_price,new_price,reason,changed_at)'
 
 const STAGES = [...IMPORT_STEPS, ...SHIP_STEPS, 'Otra etapa…']
@@ -157,12 +157,12 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
     customer_name: o.customer_name || '', customer_dni: o.customer_dni || '', customer_phone: o.customer_phone || '',
     customer_email: o.customer_email || '', shalom_order: o.shalom_order || '', shalom_serial: o.shalom_serial || '',
     pickup_key: o.pickup_key || '', warranty_until: o.warranty_until || '', notes: o.notes || '',
-    shalom_code: o.shalom_code || '', shalom_destination: o.shalom_destination || '', shalom_label_url: o.shalom_label_url || '', shalom_ticket_url: o.shalom_ticket_url || '',
+    shalom_code: o.shalom_code || '', shalom_destination: o.shalom_destination || '', shalom_label_url: o.shalom_label_url || '', shalom_ticket_url: o.shalom_ticket_url || '', receipt_url: o.receipt_url || '',
     product_serial: o.product_serial || '', receipt_ref: o.receipt_ref || '', purchase_date: o.purchase_date || '',
   })
   const [pay, setPay] = useState({ amount: '', method_id: '', reference: '' })
   const [price, setPrice] = useState({ value: String(o.agreed_price), reason: '' })
-  const [ev, setEv] = useState({ stage: STAGES[0], label: '', note: '', file: null })
+  const [ev, setEv] = useState({ stage: STAGES[0], label: '', note: '', file: null, planned: false, eta: '', at: '' })
   const [busy, setBusy] = useState(false)
 
   const paid = paidOf(o)
@@ -188,7 +188,7 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
         customer_name: d.customer_name.trim(), customer_dni: txt(d.customer_dni), customer_phone: txt(d.customer_phone),
         customer_email: txt(d.customer_email)?.toLowerCase() ?? null, shalom_order: txt(d.shalom_order), shalom_serial: txt(d.shalom_serial),
         pickup_key: txt(d.pickup_key), warranty_until: d.warranty_until || null, notes: txt(d.notes),
-        shalom_code: txt(d.shalom_code), shalom_destination: txt(d.shalom_destination), shalom_label_url: d.shalom_label_url || null, shalom_ticket_url: d.shalom_ticket_url || null,
+        shalom_code: txt(d.shalom_code), shalom_destination: txt(d.shalom_destination), shalom_label_url: d.shalom_label_url || null, shalom_ticket_url: d.shalom_ticket_url || null, receipt_url: d.receipt_url || null,
         product_serial: txt(d.product_serial), receipt_ref: txt(d.receipt_ref), purchase_date: d.purchase_date || null,
       }).eq('id', o.id))
     }, 'Datos guardados')
@@ -208,12 +208,15 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
     const custom = ev.stage === STAGES[STAGES.length - 1]
     const label = (custom ? ev.label : ev.stage).trim()
     if (!label) return flash('Escribe el nombre de la etapa')
+    if (ev.planned && !ev.eta) return flash('Indica la fecha prevista')
     return act(async () => {
       const attachment = ev.file ? await uploadOrderFile(ev.file, o.id) : null
       ok(await supabase.from('order_events').insert({
         order_id: o.id, stage: slugify(label), label, note: txt(ev.note), attachment,
+        done: !ev.planned, eta: ev.planned ? ev.eta : null,
+        ...(!ev.planned && ev.at ? { created_at: new Date(ev.at).toISOString() } : {}),
       }))
-      setEv({ stage: STAGES[0], label: '', note: '', file: null })
+      setEv({ stage: STAGES[0], label: '', note: '', file: null, planned: false, eta: '', at: '' })
     }, 'Etapa agregada · el cliente la verá en su seguimiento')
   }
 
@@ -307,7 +310,8 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
         <div className="rows">
           {events.map((x) => (
             <div className="item" key={x.id}>
-              <span><b>{x.label}</b>{x.note ? ` — ${x.note}` : ''}<small>{dateTime(x.created_at)}{x.attachment && <> · <a href={x.attachment} target="_blank" rel="noreferrer">documento</a></>}</small></span>
+              <span><b>{x.label}</b>{x.note ? ` — ${x.note}` : ''}<small>{x.done === false ? `Prevista: ${x.eta || 'sin fecha'}` : dateTime(x.created_at)}{x.attachment && <> · <a href={x.attachment} target="_blank" rel="noreferrer">documento</a></>}</small></span>
+              {x.done === false && <button className="btn sm" disabled={busy} onClick={() => act(async () => ok(await supabase.from('order_events').update({ done: true, created_at: new Date().toISOString() }).eq('id', x.id)), 'Etapa marcada como cumplida')}>Ya ocurrió</button>}
               <button className="btn sm ghost" disabled={busy} onClick={() => confirm('¿Quitar esta etapa del seguimiento?') && act(async () => ok(await supabase.from('order_events').delete().eq('id', x.id)), 'Etapa eliminada')}>Quitar</button>
             </div>
           ))}
@@ -320,6 +324,15 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
               </Select>
             </Field>
             {ev.stage === STAGES[STAGES.length - 1] && <Field label="Nombre de la etapa"><input value={ev.label} onChange={(e) => setEv({ ...ev, label: e.target.value })} /></Field>}
+            <Field label="¿Ya ocurrió?">
+              <Select value={ev.planned ? 'p' : 'd'} onChange={(e) => setEv({ ...ev, planned: e.target.value === 'p' })}>
+                <option value="d">Sí, ya ocurrió</option>
+                <option value="p">No, es una fecha prevista</option>
+              </Select>
+            </Field>
+            {ev.planned
+              ? <Field label="Fecha prevista"><input type="date" value={ev.eta} onChange={(e) => setEv({ ...ev, eta: e.target.value })} /></Field>
+              : <Field label="Fecha y hora real" hint="Vacío = ahora"><input type="datetime-local" value={ev.at} onChange={(e) => setEv({ ...ev, at: e.target.value })} /></Field>}
             <Field label="Mensaje para el cliente (opcional)"><input value={ev.note} onChange={(e) => setEv({ ...ev, note: e.target.value })} /></Field>
             <Field label="Rótulo o ticket (imagen o PDF)" hint="Se guarda en alta resolución, con zoom nítido"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setEv({ ...ev, file: e.target.files[0] || null })} /></Field>
           </div>
@@ -347,8 +360,9 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
           <Field label="Comprobante" hint="Ej. Boleta EB01-10"><input value={d.receipt_ref} onChange={(e) => setD({ ...d, receipt_ref: e.target.value })} /></Field>
           <Field label="Fecha de compra" hint="Si lo dejas vacío se usa la fecha del pedido"><input type="date" value={d.purchase_date} onChange={(e) => setD({ ...d, purchase_date: e.target.value })} /></Field>
         </div>
-        <h4 style={{ marginTop: '1rem' }}>Rótulo y ticket de Shalom</h4>
+        <h4 style={{ marginTop: '1rem' }}>Boleta, rótulo y ticket de Shalom</h4>
         <div className="cols">
+          <Field label="Boleta de compra"><OrderDoc orderId={o.id} value={d.receipt_url} onChange={(u) => setD({ ...d, receipt_url: u })} /></Field>
           <Field label="Rótulo"><OrderDoc orderId={o.id} value={d.shalom_label_url} onChange={(u) => setD({ ...d, shalom_label_url: u })} /></Field>
           <Field label="Ticket"><OrderDoc orderId={o.id} value={d.shalom_ticket_url} onChange={(u) => setD({ ...d, shalom_ticket_url: u })} /></Field>
         </div>

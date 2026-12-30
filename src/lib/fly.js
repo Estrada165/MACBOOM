@@ -39,7 +39,7 @@ export function flyToCart(from) {
     return { offset: p.t, opacity: p.t > 0.94 ? 0 : 1, transform: `translate(${p.x}px, ${p.y}px) rotate(${ang}deg) scale(${sc})` }
   })
   frames[0].transform = `translate(0px, 0px) rotate(-10deg) scale(.6)`
-  const anim = el.animate(frames, { duration: 820, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' })
+  const anim = el.animate(frames, { duration: 1200, easing: "cubic-bezier(.4,.1,.25,1)", fill: 'forwards' })
   anim.onfinish = () => {
     el.remove()
     bumpCart()

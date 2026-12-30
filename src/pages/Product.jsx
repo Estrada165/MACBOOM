@@ -4,6 +4,7 @@ import { payIcon } from '../components/ui/PayIcon'
 import { splitTitle } from '../components/ProductCard'
 import Gallery from '../components/Gallery'
 import { ModalityBadge } from '../components/Badges'
+import Battery from '../components/Battery'
 import PayPlan from '../components/PayPlan'
 import { TagChip } from '../components/ProductCard'
 import { useTagMap } from '../lib/hooks'
@@ -115,10 +116,8 @@ export default function Product() {
             {specs.map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
             ))}
-            {p.battery_health != null && (
-              <div><dt>Batería</dt><dd>{p.battery_health}%{p.battery_cycles != null ? `, ${p.battery_cycles} ciclos` : ''}</dd></div>
-            )}
           </dl>
+          <Battery health={p.battery_health} cycles={p.battery_cycles} kind={kind} />
         </section>
 
         <section className="box">
@@ -129,20 +128,19 @@ export default function Product() {
             <div><dt><MapPin size={16} /> Ubicación</dt><dd>{p.location}</dd></div>
             <div><dt><ShieldCheck size={16} /> Garantía</dt><dd>Garantía MacBoom, revisado y probado</dd></div>
             <div><dt><Tag size={16} /> Comprobante</dt><dd>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</dd></div>
-            <div>
-              <dt><Banknote size={16} /> Pago</dt>
-              <dd>
-                <span className="pay-chips">
-                  {(pays.length ? pays : [{ id: 'y', kind: 'yape', label: 'Yape' }, { id: 'p', kind: 'plin', label: 'Plin' }, { id: 't', kind: 'transferencia', label: 'Transferencia' }, { id: 'c', kind: 'tarjeta', label: 'Tarjeta' }]).map((m) => {
-                    const Icon = payIcon(m.kind)
-                    return m.logo_url
-                      ? <span key={m.id} className="pay-chip"><img src={m.logo_url} alt="" /> {m.label}</span>
-                      : <span key={m.id} className="pay-chip"><Icon size={14} /> {m.label}</span>
-                  })}
-                </span>
-              </dd>
-            </div>
           </dl>
+        </section>
+
+        <section className="box wide pay-box">
+          <h2><Banknote size={19} /> Medios de pago</h2>
+          <span className="pay-chips">
+          {(pays.length ? pays : [{ id: 'y', kind: 'yape', label: 'Yape' }, { id: 'p', kind: 'plin', label: 'Plin' }, { id: 't', kind: 'transferencia', label: 'Transferencia' }, { id: 'c', kind: 'tarjeta', label: 'Tarjeta' }]).map((m) => {
+            const Icon = payIcon(m.kind)
+            return m.logo_url
+              ? <span key={m.id} className="pay-chip"><img src={m.logo_url} alt="" /> {m.label}</span>
+              : <span key={m.id} className="pay-chip"><Icon size={14} /> {m.label}</span>
+          })}
+                </span>
         </section>
 
         <section className="box wide">

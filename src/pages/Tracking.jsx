@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, Tag, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, Tag, Truck, Wand2 } from 'lucide-react'
 import ImageViewer from '../components/ImageViewer'
 import Stepper from '../components/Stepper'
 import Certificate from '../components/Certificate'
@@ -119,12 +119,13 @@ export default function Tracking() {
   const others = order.events.filter((e) => !known.includes(e.label.toLowerCase()))
   const hasImport = order.events.some((e) => IMPORT_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
   const hasShip = order.events.some((e) => SHIP_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
-  const hasShalom = order.shalom_order || order.shalom_label_url || order.shalom_ticket_url || order.pickup_key
+  const hasShalom = order.shalom_order || order.shalom_label_url || order.shalom_ticket_url || order.pickup_key || order.receipt_url || hasShip
   const extras = products.filter((p) => p.category === 'accesorios' && p.status === 'disponible').slice(0, 3)
   const docs = [
-    ['Rótulo', order.shalom_label_url, Tag],
-    ['Ticket de Shalom', order.shalom_ticket_url, Receipt],
-  ].filter(([, u]) => u)
+    ['Boleta de compra', order.receipt_url, Receipt, 'Aparece cuando emitimos tu comprobante'],
+    ['Ticket de Shalom', order.shalom_ticket_url, Truck, 'Se sube al despachar tu equipo'],
+    ['Rótulo del envío', order.shalom_label_url, Tag, 'Se sube junto con la guía'],
+  ]
   const bought = order.purchase_date || order.created_at
 
   return (
@@ -224,16 +225,21 @@ export default function Tracking() {
               <div><dt>Código</dt><dd>{order.shalom_code || 'Lo agregamos en breve'}</dd></div>
               <div><dt>Serie</dt><dd>{order.shalom_serial || 'Lo agregamos en breve'}</dd></div>
             </dl>
-            {docs.length > 0 && (
-              <div className="doc-grid">
-                {docs.map(([label, url, Icon]) => (
+            <div className="doc-grid">
+              {docs.map(([label, url, Icon, empty]) =>
+                url ? (
                   <button key={label} className="doc-card" onClick={() => (isPdf(url) ? window.open(url, '_blank') : setFile({ src: url, title: label }))}>
                     <span className="doc-prev">{isPdf(url) ? <FileText size={38} /> : <img src={url} alt={label} loading="lazy" />}</span>
-                    <span className="doc-foot"><span><Icon size={15} /> {label}</span><em>Ver</em></span>
+                    <span className="doc-foot"><span><Icon size={15} /> {label}</span><em>Ver y ampliar</em></span>
                   </button>
-                ))}
-              </div>
-            )}
+                ) : (
+                  <div key={label} className="doc-card empty">
+                    <span className="doc-prev"><Icon size={30} /><small>{empty}</small></span>
+                    <span className="doc-foot"><span><Icon size={15} /> {label}</span><em>Pendiente</em></span>
+                  </div>
+                )
+              )}
+            </div>
             {order.pickup_key ? (
               <div className="key">
                 <KeyRound size={20} />

@@ -1,0 +1,26 @@
+# Mantiene activa la base de datos del plan gratuito de Supabase (se pausa tras ~7 días sin actividad).
+# Hace una consulta mínima cada 3 días. Solo usa la URL y la clave pública (anon) del proyecto.
+name: Latido de la base de datos
+on:
+  schedule:
+    - cron: '17 13 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta mínima a Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Faltan los secretos SUPABASE_URL y SUPABASE_ANON_KEY en Settings > Secrets and variables > Actions"; exit 1
+          fi
+          code=$(curl -s -o /tmp/r.json -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/categories?select=slug&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "Respuesta: $code"
+          cat /tmp/r.json; echo
+          [ "$code" = "200" ]

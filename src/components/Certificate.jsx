@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Printer, X } from 'lucide-react'
 import { useScrollLock } from '../lib/scrollLock'
@@ -13,6 +14,7 @@ const TERMS = [
   ['Para hacerla valer presenta este certificado y tu comprobante de pago. Escríbenos por WhatsApp para coordinar la revisión.'],
 ]
 
+const ds = (d) => dateShort(d).replace(/\.$/, '')
 const months = (a, b) => Math.max(1, Math.round((new Date(b) - new Date(a)) / (30.44 * 864e5)))
 
 // Certificado generado con los datos de la compra: se imprime o se guarda en PDF desde el navegador.
@@ -20,21 +22,43 @@ export default function Certificate({ order, onClose }) {
   useScrollLock(true)
   const [name, spec] = splitTitle(order.product.title)
   const from = order.purchase_date || order.created_at
-  const norm = (x) => String(x).toLowerCase().replace(/\s+/g, '')
+  const norm = (x) => String(x).toLowerCase().replace(/ssd|[^a-z0-9áéíóúñ]/g, '')
   const seen = new Set()
   const lines = [name, ...Object.values(order.product.specs || {}), ...spec.split(' · ')].filter((x) => x && !seen.has(norm(x)) && seen.add(norm(x))).slice(0, 8)
   const seller = order.seller || {}
   const terms = seller.warranty_terms ? seller.warranty_terms.split('\n').filter(Boolean).map((t) => [t]) : TERMS
   const m = months(from, order.warranty_until)
 
+  // La hoja se escala para verse completa en cualquier pantalla.
+  const area = useRef(null)
+  const doc = useRef(null)
+  const [fit, setFit] = useState({ k: 1, w: 680, h: 0 })
+  useLayoutEffect(() => {
+    const calc = () => {
+      if (!area.current || !doc.current) return
+      const aw = area.current.clientWidth - 16
+      const ah = area.current.clientHeight - 8
+      const w = doc.current.offsetWidth
+      const h = doc.current.offsetHeight
+      const k = Math.max(0.4, Math.min(1, aw / w, ah / h))
+      setFit({ k, w, h })
+    }
+    calc()
+    const ro = new ResizeObserver(calc)
+    ro.observe(area.current)
+    window.addEventListener('resize', calc)
+    return () => { ro.disconnect(); window.removeEventListener('resize', calc) }
+  }, [])
+
   return createPortal(
     <div className="cert-overlay" role="dialog" aria-modal="true" aria-label="Certificado de garantía">
       <div className="cert-bar">
         <strong>Certificado de garantía</strong>
-        <button className="icon-btn bordered" onClick={onClose} aria-label="Cerrar"><X size={19} /></button>
+        <button className="cert-x" onClick={onClose} aria-label="Cerrar"><X size={19} /></button>
       </div>
-      <div className="cert-scroll">
-        <article className="cert-doc">
+      <div className="cert-scroll" ref={area}>
+        <div className="cert-fit" style={{ width: fit.w * fit.k, height: fit.h * fit.k }}>
+        <article className="cert-doc" ref={doc} style={{ transform: `scale(${fit.k})` }}>
           <header><Wordmark /></header>
           <h2>CERTIFICADO DE GARANTÍA</h2>
           {(seller.seller_name || seller.seller_ruc) && (
@@ -59,14 +83,15 @@ export default function Certificate({ order, onClose }) {
           <hr />
           <h3>CONDICIONES DE GARANTÍA</h3>
           <ul>
-            <li>El equipo cuenta con una <b>garantía de {m} {m === 1 ? 'mes' : 'meses'}</b> a partir de la fecha de compra ({dateShort(from)}). Válida hasta el {dateShort(order.warranty_until)}.</li>
+            <li>El equipo cuenta con una <b>garantía de {m} {m === 1 ? 'mes' : 'meses'}</b> a partir de la fecha de compra ({ds(from)}). Válida hasta el {ds(order.warranty_until)}.</li>
             {terms.map(([t]) => <li key={t}>{t}</li>)}
           </ul>
         </article>
+        </div>
       </div>
       <div className="cert-actions">
-        <button className="btn big" onClick={() => window.print()}><Printer size={18} /> Guardar en PDF o imprimir</button>
-        <button className="btn primary big" onClick={onClose}>Cerrar y volver</button>
+        <button className="btn primary big" onClick={() => window.print()}><Printer size={18} /> Guardar PDF / imprimir</button>
+        <button className="btn big cert-close" onClick={onClose}>Cerrar</button>
       </div>
     </div>,
     document.body

@@ -11,6 +11,7 @@ export default function ImageViewer({ src, images, index = 0, title, onClose, ch
   const list = images?.length ? images : src ? [src] : []
   const [i, setI] = useState(Math.min(index, Math.max(list.length - 1, 0)))
   const [zoom, setZoom] = useState(false)
+  const [tall, setTall] = useState(false)
   const [pos, setPos] = useState({ x: 50, y: 50 })
   const box = useRef(null)
   const drag = useRef(null)
@@ -34,7 +35,7 @@ export default function ImageViewer({ src, images, index = 0, title, onClose, ch
   })
 
   const move = (e) => {
-    if (!zoom || !box.current) return
+    if (!zoom || tall || !box.current) return
     const r = box.current.getBoundingClientRect()
     const p = e.touches ? e.touches[0] : e
     setPos({
@@ -59,9 +60,16 @@ export default function ImageViewer({ src, images, index = 0, title, onClose, ch
         <strong>{title}{many && <span className="viewer-count"> · {i + 1} / {list.length}</span>}</strong>
         <button className="icon-btn bordered" onClick={onClose} aria-label="Cerrar visor"><X size={19} /></button>
       </div>
-      <div ref={box} className={`viewer-stage ${zoom ? 'zoomed' : ''}`} onPointerDown={down} onPointerUp={up} onMouseMove={move} onTouchMove={move}>
+      <div ref={box} className={`viewer-stage ${zoom ? 'zoomed' : ''} ${tall ? 'tall' : ''}`} onPointerDown={down} onPointerUp={up} onMouseMove={move} onTouchMove={move}>
         {cur ? (
-          <img key={cur} src={cur} alt={title || ''} draggable="false" style={zoom ? { transformOrigin: `${pos.x}% ${pos.y}%`, transform: 'scale(2.6)' } : undefined} />
+          <img
+            key={cur}
+            src={cur}
+            alt={title || ''}
+            draggable="false"
+            onLoad={(e) => setTall(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth > 1.7)}
+            style={tall ? { width: zoom ? 'min(1700px, 220%)' : 'min(780px, 100%)' } : zoom ? { transformOrigin: `${pos.x}% ${pos.y}%`, transform: 'scale(2.6)' } : undefined}
+          />
         ) : (
           <div>{children}</div>
         )}
@@ -79,7 +87,7 @@ export default function ImageViewer({ src, images, index = 0, title, onClose, ch
           ))}
         </div>
       )}
-      <p className="viewer-hint"><ZoomIn size={14} style={{ verticalAlign: '-2px' }} /> {zoom ? 'Mueve para recorrer · toca para alejar' : many ? 'Toca para acercar · desliza para ver más fotos' : 'Toca para acercar'}</p>
+      <p className="viewer-hint"><ZoomIn size={14} style={{ verticalAlign: '-2px' }} /> {zoom ? (tall ? 'Desliza para recorrer · toca para alejar' : 'Mueve para recorrer · toca para alejar') : tall ? 'Desliza para leer todo · toca para acercar sin perder calidad' : many ? 'Toca para acercar · desliza para ver más fotos' : 'Toca para acercar'}</p>
     </div>,
     document.body
   )

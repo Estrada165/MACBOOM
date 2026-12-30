@@ -63,6 +63,10 @@ export async function uploadOrderFile(file, orderId) {
     return put('pedidos', `${orderId}/${uid()}.pdf`, file, 'application/pdf')
   }
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Usa una imagen o un PDF')
-  const blob = await resize(file, 3200, 0.92)
+  // Boletas y tickets suelen ser imágenes muy largas: se guarda el archivo ORIGINAL sin recomprimir,
+  // así el zoom conserva cada detalle. Solo si pesa demasiado se reduce (con calidad casi máxima).
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type]
+  if (file.size <= 20 * 1024 * 1024) return put('pedidos', `${orderId}/${uid()}.${ext}`, file, file.type)
+  const blob = await resize(file, 9000, 0.97)
   return put('pedidos', `${orderId}/${uid()}.webp`, blob, 'image/webp')
 }
