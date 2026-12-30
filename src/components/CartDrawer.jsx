@@ -6,6 +6,7 @@ import { useCart } from '../lib/cart'
 import { useScrollLock } from '../lib/scrollLock'
 import { CategoryArt } from './art/Devices'
 import { WhatsAppIcon } from './ui/Brand'
+import { openContact } from '../lib/contact'
 import Price from './ui/Price'
 
 // Empieza siempre vacío: solo muestra lo que la persona agrega.
@@ -69,9 +70,9 @@ export default function CartDrawer() {
                 <span>Total referencial</span>
                 <Price value={cart.total} size="md" />
               </div>
-              <a className={`btn wa big ${cart.items.length ? '' : 'disabled'}`} href={cart.items.length ? cart.whatsappUrl() : undefined} target="_blank" rel="noreferrer" aria-disabled={!cart.items.length}>
+              <button type="button" className="btn wa big" disabled={!cart.items.length} onClick={() => openContact({ mode: 'order' })}>
                 <WhatsAppIcon size={19} /> Enviar pedido por WhatsApp
-              </a>
+              </button>
               <small>No pagas en línea: coordinas con un asesor.</small>
             </footer>
           </motion.aside>

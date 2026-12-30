@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, Tag, Truck, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wand2 } from 'lucide-react'
 import ImageViewer from '../components/ImageViewer'
 import Stepper from '../components/Stepper'
 import Certificate from '../components/Certificate'
@@ -225,6 +225,18 @@ export default function Tracking() {
               <div><dt>Código</dt><dd>{order.shalom_code || 'Lo agregamos en breve'}</dd></div>
               <div><dt>Serie</dt><dd>{order.shalom_serial || 'Lo agregamos en breve'}</dd></div>
             </dl>
+            <div className="shalom-guide">
+              <div className="sg-head">
+                <span className="ic"><Truck size={17} /></span>
+                <div><strong>Cómo ver tu envío en Shalom</strong><small>El estado del paquete en Perú lo muestra Shalom, no esta página.</small></div>
+              </div>
+              <ol>
+                <li><span>1</span><p>Entra a <a className="link" href="https://shalom.com.pe/rastrea" target="_blank" rel="noreferrer">shalom.com.pe/rastrea <ExternalLink size={13} /></a></p></li>
+                <li><span>2</span><p>Escribe tu <b>N.° de orden</b> y tu <b>código</b> (están arriba). Verás el estado general.</p></li>
+                <li><span>3</span><p>Para ver todo el detalle, <b>regístrate o inicia sesión</b> en Shalom con tu DNI y los mismos datos que nos diste. Solo el titular puede verlo.</p></li>
+              </ol>
+              <a className="btn sm" href="https://shalom.com.pe/rastrea" target="_blank" rel="noreferrer">Abrir rastreo de Shalom <ExternalLink size={14} /></a>
+            </div>
             <div className="doc-grid">
               {docs.map(([label, url, Icon, empty]) =>
                 url ? (

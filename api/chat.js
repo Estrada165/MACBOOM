@@ -1,0 +1,112 @@
+// Asistente MacAI · función de servidor de Vercel.
+// La clave de Gemini vive SOLO aquí (variable de entorno GEMINI_API_KEY): nunca llega al navegador.
+// Lee el catálogo público de Supabase (con la clave anon, la misma que usa la web) para sugerir equipos reales.
+
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean)
+const SB_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+const SB_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models'
+
+let cache = { at: 0, text: '', list: [] }
+const hits = new Map()
+
+async function catalog() {
+  if (Date.now() - cache.at < 60_000 && cache.text) return cache
+  const r = await fetch(`${SB_URL}/rest/v1/products?select=code,slug,title,price,modality,status,condition,eta_date,reserve_pct,battery_health,battery_cycles,specs,issues_receipt,categories(name),gifts(name,stock)&status=in.(disponible,separado)&order=created_at.desc&limit=80`, {
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!r.ok) throw new Error(`catalogo ${r.status}`)
+  const rows = await r.json()
+  const list = rows.map((p) => ({ code: p.code, slug: p.slug, title: p.title, price: Number(p.price), category: p.categories?.name || '', modality: p.modality, status: p.status }))
+  const text = rows
+    .map((p) => {
+      const specs = Object.values(p.specs || {}).join(', ')
+      const mode = p.modality === 'preventa' ? `preventa${p.eta_date ? ` (llega ~${p.eta_date})` : ''}, reserva ${p.reserve_pct}%` : p.modality === 'a_pedido' ? 'a pedido (precio referencial)' : 'entrega inmediata en tienda'
+      const batt = p.battery_health != null ? `, batería ${p.battery_health}%${p.battery_cycles != null ? ` y ${p.battery_cycles} ciclos` : ''}` : ''
+      const gift = p.gifts?.name && p.gifts.stock > 0 ? `, regalo: ${p.gifts.name}` : ''
+      return `[${p.code}] ${p.title} | ${p.categories?.name || ''} | S/ ${p.price} | ${mode}${p.status === 'separado' ? ' | SEPARADO' : ''}${batt}${gift} | ${specs}`
+    })
+    .join('\n')
+  cache = { at: Date.now(), text, list }
+  return cache
+}
+
+const SYSTEM = (cat) => `Eres MacAI, el asistente de MacBoom, una tienda de Ica (Perú) de equipos Apple revisados (MacBook, iPad y accesorios) con garantía. Hablas en español peruano, claro, cercano y breve (máximo 5 oraciones). Sin emojis.
+
+SOLO hablas de MacBoom, de los equipos del catálogo, de Mac/iPad/accesorios, de batería, de cómo comprar, pagar y recibir, y de cotizaciones. Si te preguntan otra cosa, responde con amabilidad que solo puedes ayudar con eso y vuelve al tema.
+
+REGLAS
+- Usa únicamente los equipos del CATÁLOGO de abajo. Nunca inventes equipos, precios, stock, fechas ni especificaciones. Si algo no está en el catálogo, dilo.
+- El cliente puede escribir mal los nombres (ej. "macbok pro", "ai 13", "m2 de 16"): interpreta lo que quiso decir. Entiende pulgadas, chip (M1, M2, M3…), memoria, almacenamiento y presupuesto en soles.
+- Si hay uno o más equipos que encajan, recomienda hasta 3, di en una línea por qué, y devuelve sus códigos en "codes". Si el presupuesto no alcanza, ofrece lo más cercano y dilo.
+- Si no hay nada que encaje (o está separado/vendido), invítalo a pedir una cotización: la tienda trae equipos desde Estados Unidos. En ese caso pon "cotizar": true.
+- Batería: explica con sencillez. La salud (%) es cuánta carga aguanta hoy frente a cuando era nueva. Un ciclo es usar el 100% de la batería, aunque sea en varias cargas. Los 1000 ciclos son solo una referencia de Apple, no una promesa de duración de un equipo en particular. Un equipo con 85% o más suele ser un uso normal del día a día.
+- Cómo comprar: eligen el equipo, envían su pedido por WhatsApp, se separa con un adelanto (en preventa suele ser 30% al reservar, 20% cuando llega a Perú y el resto cuando se envía; el porcentaje exacto lo ve el cliente en la ficha), pagan por Yape, Plin o transferencia, y siguen su compra en la sección Seguimiento. Envíos a todo el Perú con Shalom, o recojo en tienda en Ica. No se paga en línea.
+- Garantía: todos los equipos tienen garantía MacBoom; el plazo exacto figura en el certificado de cada compra. No prometas plazos.
+- Nunca pidas contraseñas, DNI ni datos de pago.
+- Cuando convenga, termina con una pregunta corta para afinar (uso, presupuesto, tamaño).
+
+CATÁLOGO ACTUAL (código | equipo | categoría | precio | modalidad):
+${cat || '(sin equipos publicados por ahora: invita a cotizar)'}
+
+Responde SIEMPRE en JSON con: reply (texto), codes (arreglo de códigos del catálogo recomendados, puede ser vacío), cotizar (booleano).`
+
+const SCHEMA = {
+  type: 'OBJECT',
+  properties: { reply: { type: 'STRING' }, codes: { type: 'ARRAY', items: { type: 'STRING' } }, cotizar: { type: 'BOOLEAN' } },
+  required: ['reply', 'codes', 'cotizar'],
+}
+
+async function ask(key, system, contents) {
+  let last
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`${GEMINI}/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents,
+          generationConfig: { temperature: 0.4, maxOutputTokens: 700, responseMimeType: 'application/json', responseSchema: SCHEMA },
+        }),
+        signal: AbortSignal.timeout(14000),
+      })
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok) { last = new Error(data?.error?.message || `HTTP ${r.status}`); if ([400, 404].includes(r.status)) continue; throw last }
+      const parts = data?.candidates?.[0]?.content?.parts || []
+      const txt = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim()
+      return JSON.parse(txt)
+    } catch (e) { last = e; if (e.name === 'TimeoutError') break }
+  }
+  throw last || new Error('sin respuesta')
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' })
+  const key = process.env.GEMINI_API_KEY
+  if (!key) return res.status(503).json({ error: 'sin_clave' })
+
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0] || 'x'
+  const now = Date.now()
+  const arr = (hits.get(ip) || []).filter((t) => now - t < 60_000)
+  if (arr.length >= 15) return res.status(429).json({ error: 'Muchas preguntas seguidas. Espera un momento.' })
+  arr.push(now); hits.set(ip, arr)
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
+    const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-10)
+      .map((m) => ({ role: m.role === 'model' ? 'model' : 'user', parts: [{ text: String(m.text || '').slice(0, 600) }] }))
+      .filter((m) => m.parts[0].text.trim())
+    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'Mensaje vacío' })
+
+    let c = { text: '', list: [] }
+    try { c = await catalog() } catch {}
+    const out = await ask(key, SYSTEM(c.text), msgs)
+    const products = (out.codes || []).map((code) => c.list.find((p) => p.code === code)).filter(Boolean).slice(0, 3)
+    return res.status(200).json({ reply: String(out.reply || '').slice(0, 1200), products, cotizar: !!out.cotizar })
+  } catch (e) {
+    return res.status(502).json({ error: 'upstream' })
+  }
+}

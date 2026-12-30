@@ -5,6 +5,8 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import LiveBanner from './components/LiveBanner'
 import CartDrawer from './components/CartDrawer'
+import ContactModal from './components/ContactModal'
+import Assistant from './components/Assistant'
 import Intro from './components/Intro'
 import Onboarding from './components/Onboarding'
 import { GUIDE_KEY, useGuide } from './lib/guide'
@@ -83,6 +85,8 @@ export default function App() {
       </main>
       <Footer />
       <CartDrawer />
+      <ContactModal />
+      <Assistant />
     </>
   )
 }

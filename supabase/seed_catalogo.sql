@@ -188,3 +188,11 @@ do $$ begin
      where code = 'MB-EJEMPLO';
   end if;
 end $$;
+
+-- Documentos de muestra del pedido de ejemplo (boleta, ticket y rótulo ficticios en /ejemplo). Requiere 005 y 006.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_name='orders' and column_name='receipt_url') then
+    update orders set receipt_url = '/ejemplo/boleta.svg', shalom_ticket_url = '/ejemplo/ticket-shalom.svg', shalom_label_url = '/ejemplo/rotulo.svg'
+     where code = 'MB-EJEMPLO';
+  end if;
+end $$;

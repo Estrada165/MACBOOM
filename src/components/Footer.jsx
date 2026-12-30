@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUp, CircleHelp, Clock, MapPin, PackageSearch, Store, Truck, User } from 'lucide-react'
+import { openContact } from '../lib/contact'
 import { wa } from '../config'
 import { usePayments } from '../lib/hooks'
 import { payIcon } from './ui/PayIcon'
@@ -29,9 +30,9 @@ export default function Footer() {
             <p>Te asesoramos gratis y sin compromiso, con una persona real, por WhatsApp.</p>
           </div>
           <div className="row">
-            <a className="btn primary big" href={wa('Hola MacBoom, quiero asesoría para elegir un equipo.')} target="_blank" rel="noreferrer">
+            <button type="button" className="btn primary big" onClick={() => openContact({ mode: 'consulta', title: 'Te asesoramos gratis', subject: 'asesoría para elegir un equipo' })}>
               <WhatsAppIcon size={18} /> Escribir ahora
-            </a>
+            </button>
             <Link className="btn big" to="/catalogo">Ver catálogo <ArrowRight size={18} /></Link>
           </div>
         </div>

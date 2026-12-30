@@ -1,7 +1,9 @@
 // Número oficial de WhatsApp: confirmar con la tienda (hay dos números distintos en el sitio actual).
 export const WHATSAPP = import.meta.env.VITE_WHATSAPP || '51904855184'
 
-export const wa = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
+// Texto bien formado (sin sustitutos sueltos que llegan como "?") y enlace que respeta emojis.
+const clean = (t = '') => (typeof t.toWellFormed === 'function' ? t.toWellFormed() : t).normalize('NFC')
+export const wa = (text) => `https://api.whatsapp.com/send?phone=${WHATSAPP}&text=${encodeURIComponent(clean(text))}`
 
 export const MODALITIES = {
   inmediata: {

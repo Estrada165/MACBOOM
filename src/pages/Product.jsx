@@ -4,6 +4,7 @@ import { payIcon } from '../components/ui/PayIcon'
 import { splitTitle } from '../components/ProductCard'
 import Gallery from '../components/Gallery'
 import { ModalityBadge } from '../components/Badges'
+import { openContact } from '../lib/contact'
 import Battery from '../components/Battery'
 import PayPlan from '../components/PayPlan'
 import { TagChip } from '../components/ProductCard'
@@ -72,7 +73,7 @@ export default function Product() {
               {p.issues_receipt ? 'Incluye boleta o factura' : 'Sin boleta ni factura · precio sin IGV'}
             </small>
             {p.gift_available && p.gift_name && (
-              <div className="gift"><Gift size={17} /> Incluye de regalo: {p.gift_name} <em>(sujeto a disponibilidad)</em></div>
+              <div className="gift"><span className="gi"><Gift size={17} /></span><span><b>Incluye de regalo</b> {p.gift_name}<em>Sujeto a disponibilidad</em></span></div>
             )}
             {p.modality === 'preventa' && p.eta_date && (
               <p className="eta">
@@ -81,7 +82,10 @@ export default function Product() {
               </p>
             )}
             {sold ? (
-              <p className="notice">Este equipo está {p.status}. Escríbenos y te avisamos si vuelve a estar disponible.</p>
+              <>
+                <p className="notice">Este equipo está {p.status}. Podemos cotizarte uno igual y traerlo desde Estados Unidos.</p>
+                <button className="btn wa big" onClick={() => openContact({ mode: 'consulta', title: 'Cotiza uno igual', subject: p.title })}><WhatsAppIcon size={18} /> Cotizar uno igual</button>
+              </>
             ) : (
               <div className="row">
                 <a className="btn wa big" href={wa(msg)} target="_blank" rel="noreferrer">

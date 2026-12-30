@@ -44,12 +44,14 @@ export default function ProductCard({ p }) {
           {mode && <span className={`pill-tag ${mode.cls}`}><i aria-hidden="true" /> {mode.short}</span>}
           {tags.map((t) => <TagChip key={t.id} tag={t} />)}
         </span>
-        {gift && <span className="pc-gift"><Gift size={13} /> {p.gift_name}</span>}
         {sold && <span className="sash">{p.status === 'vendido' ? 'Vendido' : 'Separado'}</span>}
       </Link>
 
       <div className="pc-body">
-        <p className="pc-kicker">{CATEGORY_LABEL[p.category] || p.category}</p>
+        <div className="pc-kick">
+          <p className="pc-kicker">{CATEGORY_LABEL[p.category] || p.category}</p>
+          {gift && <span className="pc-giftchip" title={`Incluye de regalo: ${p.gift_name}`}><Gift size={12} /> Regalo</span>}
+        </div>
         <h3 className="pc-title"><Link to={`/producto/${p.slug}`}>{name}</Link></h3>
         <p className="pc-spec">{spec || '\u00a0'}</p>
         <ul className="pc-chips">{chips.map((c) => <li key={c}>{c}</li>)}</ul>

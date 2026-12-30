@@ -69,16 +69,24 @@ export default function Navbar() {
         {menu && (
           <motion.div className="mnav-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
           <motion.nav className="mnav" initial={{ opacity: 0, y: -12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}>
-            {[...links.map(([to, label]) => [to, label]), ['/asesoria', 'Asesoría'], ['/como-comprar', 'Cómo comprar'], ['/seguimiento', 'Seguir mi pedido'], ['/cuenta', 'Mi cuenta']].map(([to, label], i) => (
-              <motion.div key={to} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i }}>
-                <Link to={to} onClick={() => setMenu(false)}>
-                  {label} <ArrowUpRight size={18} />
-                </Link>
-              </motion.div>
-            ))}
-            <button className="btn" style={{ marginTop: '0.8rem', width: '100%' }} onClick={() => (setMenu(false), guide.setOpen(true))}>
-              <CircleHelp size={18} /> Ver la guía de compra
-            </button>
+            <p className="mn-h">Equipos</p>
+            <div className="mn-grid">
+              {links.map(([to, label], i) => (
+                <motion.div key={to} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i }}>
+                  <Link to={to} onClick={() => setMenu(false)}>{label}</Link>
+                </motion.div>
+              ))}
+            </div>
+            <p className="mn-h">Tu compra</p>
+            <div className="mn-list">
+              {[['/seguimiento', 'Seguir mi pedido'], ['/cuenta', 'Mi cuenta'], ['/como-comprar', 'Cómo comprar'], ['/asesoria', 'Asesoría gratuita']].map(([to, label]) => (
+                <Link key={to} to={to} onClick={() => setMenu(false)}>{label} <ArrowUpRight size={17} /></Link>
+              ))}
+            </div>
+            <div className="mn-act">
+              <button className="btn" onClick={() => (setMenu(false), guide.setOpen(true))}><CircleHelp size={17} /> Guía</button>
+              <button className="btn primary" onClick={() => (setMenu(false), window.dispatchEvent(new Event('mb:assistant')))}>Preguntar a MacAI</button>
+            </div>
           </motion.nav>
         </motion.div>
         )}

@@ -6,12 +6,12 @@ import HeroScene from '../components/art/HeroScene'
 import { CategoryArt } from '../components/art/Devices'
 import Faq from '../components/Faq'
 import Reveal from '../components/ui/Reveal'
+import { openContact } from '../lib/contact'
 import { WhatsAppIcon } from '../components/ui/Brand'
 import { FALLBACK_CATEGORIES, MODALITIES, wa } from '../config'
 import { useCatalog } from '../lib/hooks'
 
 const WORDS = [['Tu'], ['próximo'], ['Mac,'], ['revisado', true], ['y'], ['con'], ['garantía.']]
-const TICKER = ['Revisado y probado', 'Garantía incluida', 'Boleta o factura', 'Envíos con Shalom', 'Seguimiento en vivo', 'Tienda en Ica', 'Yape, Plin y transferencia', 'Asesoría sin compromiso']
 const MODE_META = {
   inmediata: { Icon: Store, tags: ['En tienda', 'Pruébalo antes'] },
   preventa: { Icon: PackageCheck, tags: ['Reserva con adelanto', 'Seguimiento por etapas'] },
@@ -60,9 +60,9 @@ export default function Home() {
             </motion.p>
             <motion.div className="row" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }}>
               <Link to="/catalogo" className="btn primary big">Ver catálogo <ArrowRight size={18} /></Link>
-              <a className="btn big" href={wa('Hola MacBoom, quiero asesoría para elegir un equipo.')} target="_blank" rel="noreferrer">
+              <button type="button" className="btn big" onClick={() => openContact({ mode: 'consulta', title: 'Te asesoramos gratis', subject: 'asesoría para elegir un equipo' })}>
                 <WhatsAppIcon size={18} /> Asesoría gratis
-              </a>
+              </button>
             </motion.div>
             <motion.ul className="trust" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
               <li><BadgeCheck size={17} /> Revisado y probado</li>
@@ -71,11 +71,6 @@ export default function Home() {
             </motion.ul>
           </div>
           <HeroScene />
-        </div>
-        <div className="ticker" aria-hidden="true">
-          <div className="ticker-track">
-            {[...TICKER, ...TICKER].map((t, i) => <span key={i}>{t}</span>)}
-          </div>
         </div>
       </section>
 

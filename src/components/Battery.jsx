@@ -40,10 +40,10 @@ export default function Battery({ health, cycles, kind = 'laptop' }) {
         <div className="batt-cycles">
           <div className="batt-cyc-head">
             <span><RefreshCw size={14} /> Ciclos de carga</span>
-            <strong>{cycles} <small>de {rated}</small></strong>
+            <strong>{cycles} <small>de {rated} (referencial)</small></strong>
           </div>
           <div className="batt-bar"><span style={{ width: `${Math.max(2, used)}%` }} /></div>
-          <small>Ha usado el {used}% de su vida útil nominal.</small>
+          <small>Equivale al {used}% del uso de referencia. Es una guía, no una garantía de duración.</small>
         </div>
       )}
 
@@ -56,7 +56,7 @@ export default function Battery({ health, cycles, kind = 'laptop' }) {
           {cycles != null && (
             <section>
               <h4><RefreshCw size={16} /> Ciclos de carga</h4>
-              <p>Un ciclo es usar el 100% de la batería, aunque sea en varias cargas parciales (por ejemplo 50% hoy y 50% mañana). No importa cuántas veces lo conectes, solo cuánta energía gastas. Este equipo lleva <strong>{cycles}</strong>; Apple calcula que su batería conserva al menos el 80% hasta los <strong>{rated}</strong>.</p>
+              <p>Un ciclo es usar el 100% de la batería, aunque sea en varias cargas parciales (por ejemplo 50% hoy y 50% mañana). No importa cuántas veces lo conectes, solo cuánta energía gastas. Este equipo lleva <strong>{cycles}</strong>; Como referencia, Apple indica unos <strong>{rated}</strong> ciclos antes de bajar al 80% de capacidad; es un valor orientativo y no asegura cuánto durará este equipo.</p>
             </section>
           )}
           <section className="batt-good">

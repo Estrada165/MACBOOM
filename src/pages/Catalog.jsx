@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { ChevronRight } from 'lucide-react'
 import ProductCard from '../components/ProductCard'
 import Select from '../components/ui/Select'
+import { openContact } from '../lib/contact'
 import { WhatsAppIcon } from '../components/ui/Brand'
 import { MODALITIES, wa } from '../config'
 import { useCatalog } from '../lib/hooks'
@@ -85,8 +86,8 @@ export default function Catalog() {
       ) : (
         <div className="empty-block">
           <h3>No hay equipos con ese filtro</h3>
-          <p>Escríbenos y lo buscamos por ti.</p>
-          <a className="btn wa" href={wa('Hola MacBoom, busco un equipo que no veo en el catálogo.')} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} /> Escribir por WhatsApp</a>
+          <p>Si no lo tenemos en stock, lo cotizamos y lo traemos desde Estados Unidos.</p>
+          <button className="btn wa" onClick={() => openContact({ mode: 'consulta', title: 'Cotiza un equipo', subject: 'un equipo que no veo en el catálogo' })}><WhatsAppIcon size={17} /> Cotizar este equipo</button>
         </div>
       )}
     </div>
