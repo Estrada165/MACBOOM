@@ -41,11 +41,19 @@ export default function Footer() {
           <div>
             <Wordmark />
             <p>Equipos Apple revisados, con garantía. Boleta o factura. Tienda en Ica, envíos a todo el Perú.</p>
-            <div className="social" aria-label="Redes y contacto">
-              <a className="wa" href={wa('Hola MacBoom')} target="_blank" rel="noreferrer" aria-label="WhatsApp" title="WhatsApp"><WhatsAppIcon size={19} /></a>
-              {social.map(([url, label, Icon]) => (
-                <a key={label} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}><Icon size={19} /></a>
-              ))}
+            <div className="foot-contact" aria-label="Redes y contacto">
+              <a className="fc-wa" href={wa('Hola MacBoom')} target="_blank" rel="noreferrer">
+                <span className="fc-ic"><WhatsAppIcon size={22} /></span>
+                <span><b>Escríbenos por WhatsApp</b><small>Respuesta rápida · asesoría sin costo</small></span>
+                <ArrowRight size={18} />
+              </a>
+              {social.length > 0 && (
+                <div className="fc-soc">
+                  {social.map(([url, label, Icon]) => (
+                    <a key={label} href={url} target="_blank" rel="noreferrer"><Icon size={18} /><span>{label}</span></a>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <div>

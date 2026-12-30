@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { thumbOf } from '../lib/images'
 import { Check, Gift, ShoppingBag } from 'lucide-react'
 import Photo from './Photo'
 import Price from './ui/Price'
@@ -20,6 +22,7 @@ export function TagChip({ tag }) {
 
 export default function ProductCard({ p }) {
   const cart = useCart()
+  const [wide, setWide] = useState(false)
   const tagMap = useTagMap()
   const sold = p.status !== 'disponible'
   const inCart = cart.has(p.id)
@@ -38,8 +41,8 @@ export default function ProductCard({ p }) {
 
   return (
     <article className={`card pc ${mode?.cls || ''} ${sold ? 'is-sold' : ''}`}>
-      <Link to={`/producto/${p.slug}`} className="card-media pc-media" aria-label={p.title}>
-        <Photo src={p.images[0]} alt={p.title} thumb />
+      <Link to={`/producto/${p.slug}`} className={`card-media pc-media ${wide ? 'wide' : ''}`} aria-label={p.title} style={wide ? { '--bg': `url("${thumbOf(p.images[0])}")` } : undefined}>
+        <Photo src={p.images[0]} alt={p.title} thumb onLoad={(e) => setWide(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 1.2)} />
         <span className="card-badges">
           {mode && <span className={`pill-tag ${mode.cls}`}><i aria-hidden="true" /> {mode.short}</span>}
           {tags.map((t) => <TagChip key={t.id} tag={t} />)}

@@ -1,13 +1,8 @@
 import { motion } from 'motion/react'
-import { BadgeCheck, Truck } from 'lucide-react'
+import { BadgeCheck } from 'lucide-react'
 import { LaptopArt } from './Devices'
 import SiteImg from '../ui/SiteImg'
 import { DEFAULT_IMAGES, useSite } from '../../lib/site'
-
-const chips = [
-  { Icon: BadgeCheck, a: 'Revisado', b: 'y probado', cls: 'k1', d: 0, sig: true },
-  { Icon: Truck, a: 'Envío Shalom', b: 'con seguimiento', cls: 'k3', d: 1.4, sig: true },
-]
 
 // Insignia fija de garantía.
 function Seal() {
@@ -16,12 +11,7 @@ function Seal() {
       <span className="seal-core"><BadgeCheck size={22} /></span>
       <div className="seal-txt">
         <strong>Garantía MacBoom</strong>
-        <ul>
-          <li>Revisado equipo por equipo</li>
-          <li>Batería verificada</li>
-          <li>Envío con Shalom</li>
-          <li>Ica, Perú</li>
-        </ul>
+        <small>Revisado y probado · Ica, Perú</small>
       </div>
     </motion.div>
   )
@@ -48,12 +38,6 @@ export default function HeroScene() {
         <div className="shade" />
       </motion.div>
       <Seal />
-      {chips.map(({ Icon, a, b, cls, d, sig }) => (
-        <motion.div key={a} className={`chip-float ${cls}`} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1, y: [0, -6, 0] }} transition={{ opacity: { delay: 0.9 + d / 2 }, scale: { delay: 0.9 + d / 2, type: 'spring' }, y: { duration: 5 + d, repeat: Infinity, ease: 'easeInOut', delay: d } }}>
-          <span className={`ic ${sig ? 'sig' : ''}`}><Icon size={16} /></span>
-          <span>{a}<small>{b}</small></span>
-        </motion.div>
-      ))}
     </div>
   )
 }

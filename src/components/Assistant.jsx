@@ -13,6 +13,22 @@ import { splitTitle } from './ProductCard'
 
 const HELLO = { role: 'model', text: 'Hola, soy MacAI. Te ayudo a elegir tu equipo: dime tu presupuesto, el tamaño que prefieres o para qué lo usarás. También resuelvo dudas de batería, garantía y envío.', products: [] }
 const QUICK = ['Tengo S/ 3,000 de presupuesto', 'MacBook para diseño', '¿Qué es un ciclo de batería?', 'No veo el que busco']
+// Texto con **negrita** y listas sencillas, sin librerías.
+function Rich({ text }) {
+  const lines = String(text || '').split('\n')
+  const inline = (t) => t.split(/(\*\*[^*]+\*\*)/g).map((x, i) => (x.startsWith('**') ? <strong key={i}>{x.slice(2, -2)}</strong> : x))
+  const out = []
+  let list = []
+  const flush = () => { if (list.length) { out.push(<ul key={out.length}>{list.map((l, i) => <li key={i}>{inline(l)}</li>)}</ul>); list = [] } }
+  lines.forEach((l) => {
+    const m = l.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)/)
+    if (m) list.push(m[1])
+    else { flush(); if (l.trim()) out.push(<p key={out.length}>{inline(l)}</p>) }
+  })
+  flush()
+  return <div className="ai-bub">{out}</div>
+}
+
 const ASKS_ORDER = /\b(mi|mis|ver)\b.*\b(pedido|pedidos|compra|compras)\b|seguimiento|rastre|donde esta mi|estado de mi/i
 
 export default function Assistant() {
@@ -113,7 +129,8 @@ export default function Assistant() {
             <div className="ai-log">
               {msgs.map((m, i) => (
                 <div key={i} className={`ai-msg ${m.role}`}>
-                  <p>{m.text}</p>
+                  {m.role === 'model' && <span className="ai-mav"><Sparkles size={13} /></span>}
+                  {m.role === 'user' ? <div className="ai-bub"><p>{m.text}</p></div> : <Rich text={m.text} />}
                   {m.products?.length > 0 && (
                     <div className="ai-prods">
                       {m.products.map((p) => {
@@ -150,7 +167,7 @@ export default function Assistant() {
                   )}
                 </div>
               ))}
-              {busy && <div className="ai-msg model"><p className="ai-typing"><i /><i /><i /></p></div>}
+              {busy && <div className="ai-msg model"><div className="ai-bub"><p className="ai-typing"><i /><i /><i /></p></div></div>}
               <div ref={end} />
             </div>
 

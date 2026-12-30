@@ -3,7 +3,7 @@ import { thumbOf } from '../lib/images'
 
 // Foto con espacio vacío cuando todavía no se subió ninguna (se carga desde el panel de administración).
 // "thumb" usa la miniatura liviana; si no existe, cae al original.
-export default function Photo({ src, alt = '', thumb = false, label = 'Foto próximamente', className = '' }) {
+export default function Photo({ src, alt = '', thumb = false, label = 'Foto próximamente', className = '', onLoad }) {
   const [failed, setFailed] = useState(false)
   const [origFallback, setOrigFallback] = useState(false)
   if (!src || failed)
@@ -25,6 +25,7 @@ export default function Photo({ src, alt = '', thumb = false, label = 'Foto pró
       alt={alt}
       loading="lazy"
       decoding="async"
+      onLoad={onLoad}
       onError={() => (thumb && !origFallback && url !== src ? setOrigFallback(true) : setFailed(true))}
     />
   )

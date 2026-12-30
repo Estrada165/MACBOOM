@@ -25,8 +25,8 @@ const STEPS = [
   },
   {
     t: 'Sigue tu pedido',
-    d: 'Te enviamos un enlace privado con tus pagos y cada etapa: embalaje, envío con Shalom y llegada.',
-    pts: ['Número de orden Shalom para rastrearlo', 'Línea de tiempo que se actualiza sola', 'Avisos en tu celular si entras con tu cuenta'],
+    d: 'Te enviamos un enlace privado con tus pagos y dos líneas de tiempo: la importación USA → Perú y el envío en Perú con Shalom.',
+    pts: ['Importación desde USA: compra, almacén, embarque y aduana', 'Envío en Perú: guía, Shalom y recojo', 'Avisos en tu celular si entras con tu cuenta'],
   },
   {
     t: 'Recoge con tu clave',

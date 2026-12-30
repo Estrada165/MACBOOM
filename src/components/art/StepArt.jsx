@@ -55,20 +55,22 @@ export default function StepArt({ step }) {
   if (step === 3)
     return (
       <svg {...common}>
-        <path d="M60 30v112" stroke="var(--line-2)" strokeWidth="2" strokeDasharray="3 5" />
-        <path d="M60 30v112" stroke="var(--ink)" strokeWidth="2" className="sa-trace" />
-        {[30, 86, 142].map((y, i) => (
-          <g key={y}>
-            <circle cx="60" cy={y} r="9" className={i === 2 ? 'sa-sig-fill' : 'sa-card'} />
-            <rect x="82" y={y - 10} width={[96, 120, 84][i]} height="6" rx="3" className="sa-line" />
-            <rect x="82" y={y + 2} width={[60, 72, 52][i]} height="5" rx="2.5" className="sa-fill" />
-          </g>
-        ))}
-        <g className="sa-truck">
-          <rect x="204" y="64" width="40" height="26" rx="5" className="sa-card" />
-          <path d="M244 72h12l8 10v8h-20z" className="sa-card" />
-          <circle cx="218" cy="94" r="5" fill="var(--ink)" />
-          <circle cx="252" cy="94" r="5" fill="var(--ink)" />
+        {[0, 1].map((r) => {
+          const y = r ? 124 : 52
+          return (
+            <g key={r}>
+              <rect x="22" y={y - 34} width="236" height="68" rx="14" className="sa-card" />
+              <rect x="38" y={y - 22} width={r ? 74 : 96} height="6" rx="3" className="sa-line" />
+              <path d={`M42 ${y + 12}H238`} stroke="var(--line-2)" strokeWidth="2" strokeDasharray="3 5" />
+              <path d={`M42 ${y + 12}H${r ? 150 : 196}`} stroke="var(--ink)" strokeWidth="2" className="sa-trace" />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <circle key={i} cx={42 + i * 49} cy={y + 12} r="6" className={i === (r ? 2 : 3) ? 'sa-sig-fill' : i < (r ? 2 : 3) ? 'sa-card' : 'sa-fill'} stroke="var(--ink)" strokeWidth="1.4" />
+              ))}
+            </g>
+          )
+        })}
+        <g className="sa-truck" transform="translate(214 -4)">
+          <path d="M6 14l22 8-22 8 5-8z" fill="var(--ink)" />
         </g>
       </svg>
     )

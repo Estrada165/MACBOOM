@@ -38,18 +38,31 @@ export default function LiveBanner() {
       <button className="live-bar" onClick={() => setOpen(true)}>
         <span className="dot" /> EN VIVO AHORA · {live.title || 'Live de MacBoom'} <u>Ver</u>
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Estamos en vivo" subtitle="Reserva el equipo que te guste, con precio especial mientras dure la transmisión." size="sm"
-        footer={<>
-          <a className="btn" href={wa('Hola MacBoom, quiero reservar un equipo del live.')} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} /> Reservar</a>
-          <a className="btn primary" href={live.url} target="_blank" rel="noreferrer">Abrir el live <ExternalLink size={16} /></a>
-        </>}>
-        <div className="share-box">
-          {live.url && <div className="qr"><QRCodeSVG value={live.url} size={168} /></div>}
-          <small className="muted">Escanea el código con tu celular o copia el enlace.</small>
-          <button className="btn sm" onClick={copy}>
-            {copied ? <><Check size={15} /> Copiado</> : <><Copy size={15} /> Copiar enlace</>}
-          </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Estamos en vivo" subtitle="Reserva el equipo que te guste, con precio especial mientras dure la transmisión." size="sm">
+        <div className="live-opts">
+          {live.url && (
+            <a className="live-opt main" href={live.url} target="_blank" rel="noreferrer">
+              <span className="lo-ic"><ExternalLink size={20} /></span>
+              <span><b>Abrir el live ahora</b><small>Se abre en la app o en el navegador de tu celular</small></span>
+            </a>
+          )}
+          {live.url && (
+            <button className="live-opt" onClick={copy}>
+              <span className="lo-ic">{copied ? <Check size={20} /> : <Copy size={20} />}</span>
+              <span><b>{copied ? 'Enlace copiado' : 'Copiar enlace'}</b><small>Pégalo en tu navegador si desde aquí no abre</small></span>
+            </button>
+          )}
+          <a className="live-opt wa" href={wa('Hola MacBoom, quiero reservar un equipo del live.')} target="_blank" rel="noreferrer">
+            <span className="lo-ic"><WhatsAppIcon size={20} /></span>
+            <span><b>Reservar por WhatsApp</b><small>Un asesor confirma stock y precio del live</small></span>
+          </a>
         </div>
+        {live.url && (
+          <div className="share-box">
+            <div className="qr"><QRCodeSVG value={live.url} size={132} /></div>
+            <small className="muted">¿Estás en la computadora? Escanea el código con tu celular.</small>
+          </div>
+        )}
       </Modal>
     </>
   )
