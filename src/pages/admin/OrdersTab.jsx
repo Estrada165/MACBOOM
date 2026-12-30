@@ -4,17 +4,18 @@ import { supabase } from '../../lib/supabase'
 import { ORDER_STATUS, wa } from '../../config'
 import { money, dateTime } from '../../lib/format'
 import { uploadOrderFile } from '../../lib/images'
+import { IMPORT_STEPS, SHIP_STEPS } from '../../config'
 import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 
 const SELECT =
   'id,code,customer_name,customer_dni,customer_phone,customer_email,status,list_price,agreed_price,pickup_key,' +
-  'shalom_order,shalom_serial,warranty_until,notes,gift_delivered,tracking_token,created_at,' +
+  'shalom_order,shalom_serial,shalom_code,shalom_destination,shalom_label_url,shalom_ticket_url,product_serial,receipt_ref,purchase_date,warranty_until,notes,gift_delivered,tracking_token,created_at,' +
   'products(id,title,gifts(name)),' +
   'order_payments(id,amount,paid_at,reference,method_id,payment_methods(label)),' +
   'order_events(id,stage,label,note,attachment,created_at),' +
   'price_history(id,old_price,new_price,reason,changed_at)'
 
-const STAGES = ['Comprado en USA', 'Embarcado a Perú', 'En aduana', 'Llegó a tienda', 'Entregado a Shalom', 'Listo para recoger', 'Otra etapa…']
+const STAGES = [...IMPORT_STEPS, ...SHIP_STEPS, 'Otra etapa…']
 const paidOf = (o) => (o.order_payments || []).reduce((s, p) => s + Number(p.amount), 0)
 const phoneWa = (p) => {
   const d = String(p || '').replace(/\D/g, '')
@@ -156,6 +157,8 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
     customer_name: o.customer_name || '', customer_dni: o.customer_dni || '', customer_phone: o.customer_phone || '',
     customer_email: o.customer_email || '', shalom_order: o.shalom_order || '', shalom_serial: o.shalom_serial || '',
     pickup_key: o.pickup_key || '', warranty_until: o.warranty_until || '', notes: o.notes || '',
+    shalom_code: o.shalom_code || '', shalom_destination: o.shalom_destination || '', shalom_label_url: o.shalom_label_url || '', shalom_ticket_url: o.shalom_ticket_url || '',
+    product_serial: o.product_serial || '', receipt_ref: o.receipt_ref || '', purchase_date: o.purchase_date || '',
   })
   const [pay, setPay] = useState({ amount: '', method_id: '', reference: '' })
   const [price, setPrice] = useState({ value: String(o.agreed_price), reason: '' })
@@ -185,6 +188,8 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
         customer_name: d.customer_name.trim(), customer_dni: txt(d.customer_dni), customer_phone: txt(d.customer_phone),
         customer_email: txt(d.customer_email)?.toLowerCase() ?? null, shalom_order: txt(d.shalom_order), shalom_serial: txt(d.shalom_serial),
         pickup_key: txt(d.pickup_key), warranty_until: d.warranty_until || null, notes: txt(d.notes),
+        shalom_code: txt(d.shalom_code), shalom_destination: txt(d.shalom_destination), shalom_label_url: d.shalom_label_url || null, shalom_ticket_url: d.shalom_ticket_url || null,
+        product_serial: txt(d.product_serial), receipt_ref: txt(d.receipt_ref), purchase_date: d.purchase_date || null,
       }).eq('id', o.id))
     }, 'Datos guardados')
 
@@ -333,10 +338,46 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
           <Field label="Serie Shalom"><input value={d.shalom_serial} onChange={(e) => setD({ ...d, shalom_serial: e.target.value })} /></Field>
           <Field label="Clave de recojo" hint="Se muestra al cliente solo con el pago completo"><input value={d.pickup_key} onChange={(e) => setD({ ...d, pickup_key: e.target.value })} /></Field>
           <Field label="Garantía hasta"><input type="date" value={d.warranty_until} onChange={(e) => setD({ ...d, warranty_until: e.target.value })} /></Field>
+          <Field label="Código Shalom"><input value={d.shalom_code} onChange={(e) => setD({ ...d, shalom_code: e.target.value })} /></Field>
+          <Field label="Destino Shalom" hint="Ej. SHALOM PIURA / PIURA / 26 DE OCTUBRE"><input value={d.shalom_destination} onChange={(e) => setD({ ...d, shalom_destination: e.target.value })} /></Field>
         </div>
+        <h4 style={{ marginTop: '1rem' }}>Para el certificado de garantía</h4>
+        <div className="cols">
+          <Field label="N.º de serie del equipo"><input value={d.product_serial} onChange={(e) => setD({ ...d, product_serial: e.target.value })} /></Field>
+          <Field label="Comprobante" hint="Ej. Boleta EB01-10"><input value={d.receipt_ref} onChange={(e) => setD({ ...d, receipt_ref: e.target.value })} /></Field>
+          <Field label="Fecha de compra" hint="Si lo dejas vacío se usa la fecha del pedido"><input type="date" value={d.purchase_date} onChange={(e) => setD({ ...d, purchase_date: e.target.value })} /></Field>
+        </div>
+        <h4 style={{ marginTop: '1rem' }}>Rótulo y ticket de Shalom</h4>
+        <div className="cols">
+          <Field label="Rótulo"><OrderDoc orderId={o.id} value={d.shalom_label_url} onChange={(u) => setD({ ...d, shalom_label_url: u })} /></Field>
+          <Field label="Ticket"><OrderDoc orderId={o.id} value={d.shalom_ticket_url} onChange={(u) => setD({ ...d, shalom_ticket_url: u })} /></Field>
+        </div>
+        <small className="muted">Después de subir un archivo pulsa «Guardar datos».</small>
         <Field label="Nota interna (el cliente no la ve)"><textarea value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} /></Field>
         <button className="btn primary" disabled={busy} onClick={saveData}>Guardar datos</button>
       </div>
     </Modal>
+  )
+}
+
+function OrderDoc({ orderId, value, onChange }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const pick = async (f) => {
+    if (!f) return
+    setErr('')
+    setBusy(true)
+    try { onChange(await uploadOrderFile(f, orderId)) } catch (e) { setErr(e.message || 'No se pudo subir') }
+    setBusy(false)
+  }
+  return (
+    <div className="row" style={{ margin: 0 }}>
+      {value && <a className="link" href={value} target="_blank" rel="noreferrer">Ver archivo</a>}
+      <label className="btn sm">{busy ? 'Subiendo…' : value ? 'Cambiar' : 'Subir imagen o PDF'}
+        <input type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => pick(e.target.files[0])} />
+      </label>
+      {value && <button type="button" className="btn sm ghost" onClick={() => onChange('')}>Quitar</button>}
+      {err && <small className="error">{err}</small>}
+    </div>
   )
 }

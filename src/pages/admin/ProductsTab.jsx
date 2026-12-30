@@ -11,7 +11,7 @@ const SPEC_HINTS = ['Pantalla', 'Resolución', 'Procesador', 'Memoria', 'Almacen
 
 const blank = () => ({
   title: '', code: 'EQ-' + Date.now().toString(36).toUpperCase(), slug: '', category_id: '', modality: 'inmediata', condition: 'excelente',
-  price: '', price_includes_igv: true, issues_receipt: true, description: '', specs: [['', '']], images: [],
+  price: '', price_includes_igv: true, issues_receipt: true, description: '', specs: [['', '']], images: [], tag_ids: [],
   battery_health: '', battery_cycles: '', eta_date: '', reserve_pct: 30, gift_id: '', status: 'disponible', location: 'Tienda física (Ica)',
 })
 
@@ -19,10 +19,10 @@ const fromRow = (p) => ({
   ...blank(), ...p,
   category_id: p.category_id ?? '', gift_id: p.gift_id ?? '', condition: p.condition ?? '', price: p.price ?? '',
   battery_health: p.battery_health ?? '', battery_cycles: p.battery_cycles ?? '', eta_date: p.eta_date ?? '', description: p.description ?? '',
-  specs: Object.entries(p.specs || {}).length ? Object.entries(p.specs) : [['', '']], images: p.images || [],
+  specs: Object.entries(p.specs || {}).length ? Object.entries(p.specs) : [['', '']], images: p.images || [], tag_ids: p.tag_ids || [],
 })
 
-export default function ProductsTab({ flash, categories, gifts }) {
+export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
@@ -67,12 +67,12 @@ export default function ProductsTab({ flash, categories, gifts }) {
           </tbody>
         </table>
       </div>
-      {edit && <ProductForm initial={edit} categories={categories} gifts={gifts} flash={flash} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load() }} />}
+      {edit && <ProductForm initial={edit} categories={categories} gifts={gifts} tags={tags} flash={flash} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load() }} />}
     </>
   )
 }
 
-function ProductForm({ initial, categories, gifts, flash, onClose, onSaved }) {
+function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, onSaved }) {
   const [f, setF] = useState(initial)
   const [busy, setBusy] = useState(false)
   const isNew = !initial.id
@@ -88,6 +88,7 @@ function ProductForm({ initial, categories, gifts, flash, onClose, onSaved }) {
       condition: f.condition || null, price: Number(f.price), price_includes_igv: f.price_includes_igv, issues_receipt: f.issues_receipt,
       description: txt(f.description), specs, images: f.images, battery_health: num(f.battery_health), battery_cycles: num(f.battery_cycles),
       eta_date: f.modality === 'preventa' && f.eta_date ? f.eta_date : null, reserve_pct: Number(f.reserve_pct) || 0,
+      ...(tags.length || f.tag_ids?.length ? { tag_ids: f.tag_ids || [] } : {}),
       gift_id: num(f.gift_id), status: f.status, location: f.location.trim() || 'Tienda física (Ica)',
     }
     try {
@@ -155,6 +156,19 @@ function ProductForm({ initial, categories, gifts, flash, onClose, onSaved }) {
               </Select>
             </Field>
           </div>
+          {tags.length > 0 && (
+            <Field label="Etiquetas" hint="Se muestran sobre la foto del equipo. Créalas en Ajustes.">
+              <div className="tag-pick">
+                {tags.map((t) => {
+                  const on = (f.tag_ids || []).includes(t.id)
+                  return (
+                    <button type="button" key={t.id} className={`tag c-${t.color} ${on ? 'on' : ''}`} aria-pressed={on}
+                      onClick={() => setF({ ...f, tag_ids: on ? f.tag_ids.filter((x) => x !== t.id) : [...(f.tag_ids || []), t.id] })}>{t.name}</button>
+                  )
+                })}
+              </div>
+            </Field>
+          )}
           <div className="row">
             <label className="chk"><input type="checkbox" checked={f.issues_receipt} onChange={set('issues_receipt')} /> Incluye boleta o factura</label>
             <label className="chk"><input type="checkbox" checked={f.price_includes_igv} onChange={set('price_includes_igv')} /> El precio incluye IGV</label>

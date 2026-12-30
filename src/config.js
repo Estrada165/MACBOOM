@@ -60,3 +60,7 @@ export const CATEGORY_LABEL = {
   ipad: 'iPad',
   accesorios: 'Accesorios',
 }
+
+// Etapas del seguimiento (igual que la web original): importación desde USA y envío en Perú.
+export const IMPORT_STEPS = ['Comprado en USA', 'Rumbo al almacén USA', 'En almacén USA', 'Embarcado a Perú', 'Llegó a Lima', 'En courier / aduana', 'Rumbo a tienda', 'En tienda']
+export const SHIP_STEPS = ['Preparando envío', 'Guía creada', 'Entregado a Shalom', 'En camino', 'Listo para recoger', 'Entregado']

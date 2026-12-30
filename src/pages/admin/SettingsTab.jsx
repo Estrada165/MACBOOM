@@ -6,7 +6,7 @@ import { Field, ImageField, friendly, num, ok, slugify, txt } from './ui'
 
 const KINDS = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', tarjeta: 'Tarjeta' }
 
-export default function SettingsTab({ flash, gifts, methods, categories, reload }) {
+export default function SettingsTab({ flash, gifts, methods, categories, tags = [], reload }) {
   const run = async (fn, msg) => {
     try {
       await fn()
@@ -20,6 +20,16 @@ export default function SettingsTab({ flash, gifts, methods, categories, reload 
   return (
     <>
       <SiteIdentity flash={flash} />
+
+      <section className="glass panel">
+        <h2>Etiquetas de producto</h2>
+        <p className="muted">Crea las etiquetas que quieras (Excelente, Oferta, Nuevo ingreso…) y asígnalas a cada equipo desde la pestaña Equipos. Aparecen sobre la foto.</p>
+        <div className="rows">
+          {tags.map((t) => <TagRow key={t.id} t={t} run={run} />)}
+          {tags.length === 0 && <small className="muted">Aún no hay etiquetas. Si no ves el botón de abajo funcionar, ejecuta 005_seguimiento_etiquetas.sql en Supabase.</small>}
+        </div>
+        <button className="btn sm" style={{ marginTop: '.8rem' }} onClick={() => run(async () => ok(await supabase.from('tags').insert({ name: 'Nueva etiqueta', color: 'gray', sort: tags.length + 1 })), 'Etiqueta agregada')}>+ Agregar etiqueta</button>
+      </section>
 
       <section className="glass panel">
         <h2>Medios de pago</h2>
@@ -122,7 +132,7 @@ function CategoryRow({ c, run }) {
 }
 
 // Identidad del sitio: logo, imágenes de portada e ingreso, redes y datos de la tienda.
-const SITE_KEYS = ['logo_url', 'logo_dark_url', 'hero_image_url', 'auth_image_url', 'instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url', 'address', 'hours']
+const SITE_KEYS = ['logo_url', 'logo_dark_url', 'hero_image_url', 'auth_image_url', 'instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url', 'address', 'hours', 'seller_name', 'seller_ruc', 'warranty_terms']
 const URL_KEYS = ['instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url']
 
 function SiteIdentity({ flash }) {
@@ -173,11 +183,36 @@ function SiteIdentity({ flash }) {
         <Field label="YouTube"><input value={f.youtube_url || ''} onChange={set('youtube_url')} placeholder="https://youtube.com/@…" inputMode="url" /></Field>
         <Field label="Dirección de la tienda"><input value={f.address || ''} onChange={set('address')} placeholder="Calle, número, Ica" maxLength={120} /></Field>
         <Field label="Horario"><input value={f.hours || ''} onChange={set('hours')} placeholder="Lun a Sáb · 10 a. m. – 7 p. m." maxLength={80} /></Field>
+        <Field label="Razón social (certificado)"><input value={f.seller_name || ''} onChange={set('seller_name')} maxLength={120} /></Field>
+        <Field label="RUC (certificado)"><input value={f.seller_ruc || ''} onChange={set('seller_ruc')} inputMode="numeric" maxLength={11} /></Field>
+        <Field label="Condiciones de garantía" hint="Una condición por línea. Vacío = texto por defecto."><textarea rows={4} value={f.warranty_terms || ''} onChange={set('warranty_terms')} maxLength={1200} /></Field>
       </div>
       <div className="row" style={{ marginTop: '1rem' }}>
         <button className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar identidad'}</button>
         {dirty && <button className="btn ghost" onClick={() => setF(s)}>Descartar cambios</button>}
       </div>
     </section>
+  )
+}
+
+const TAG_COLORS = { gray: 'Gris', green: 'Verde', blue: 'Azul', amber: 'Ámbar', red: 'Rojo', violet: 'Violeta', pink: 'Rosa', teal: 'Turquesa' }
+
+function TagRow({ t, run }) {
+  const [f, setF] = useState(t)
+  const dirty = f.name !== t.name || f.color !== t.color
+  return (
+    <div className="item tag-row">
+      <span className={`tag c-${f.color} on`}>{f.name || 'Etiqueta'}</span>
+      <input value={f.name} maxLength={30} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Nombre" />
+      <Select value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })}>
+        {Object.entries(TAG_COLORS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </Select>
+      <button className="btn sm" disabled={!dirty || !f.name.trim()} onClick={() => run(async () => ok(await supabase.from('tags').update({ name: f.name.trim(), color: f.color }).eq('id', t.id)), 'Etiqueta guardada')}>Guardar</button>
+      <button className="btn sm ghost" onClick={() => confirm('¿Eliminar esta etiqueta? Se quitará de los equipos que la usen.') && run(async () => {
+        ok(await supabase.from('tags').delete().eq('id', t.id))
+        const { data } = await supabase.from('products').select('id,tag_ids').contains('tag_ids', [t.id])
+        for (const p of data || []) await supabase.from('products').update({ tag_ids: p.tag_ids.filter((x) => x !== t.id) }).eq('id', p.id)
+      }, 'Etiqueta eliminada')}>Quitar</button>
+    </div>
   )
 }

@@ -9,6 +9,7 @@ const normalize = (row) => ({
   gift_name: row.gifts?.name ?? row.gift_name ?? null,
   gift_available: row.gifts ? row.gifts.stock > 0 : !!row.gift_available,
   images: row.images || [],
+  tag_ids: row.tag_ids || [],
   specs: row.specs || {},
 })
 
@@ -94,4 +95,11 @@ export function dbHint(e) {
   if (m.includes('failed to fetch') || m.includes('network'))
     return 'No se pudo llegar a Supabase: revisa VITE_SUPABASE_URL en Vercel o tu conexión.'
   return null
+}
+
+// Etiquetas administrables. Si la tabla aún no existe (falta ejecutar 005), se ignora sin romper el catálogo.
+export async function getTags() {
+  if (noDb) return []
+  const { data, error } = await supabase.from('tags').select('id,name,color,sort').order('sort').order('id')
+  return error ? [] : data
 }

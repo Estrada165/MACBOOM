@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, QrCode, ShieldCheck, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, Tag, Wand2 } from 'lucide-react'
 import ImageViewer from '../components/ImageViewer'
+import Stepper from '../components/Stepper'
+import Certificate from '../components/Certificate'
+import Photo from '../components/Photo'
+import { payIcon } from '../components/ui/PayIcon'
+import { splitTitle } from '../components/ProductCard'
+import { useCatalog } from '../lib/hooks'
+import { Link } from 'react-router-dom'
 import Price from '../components/ui/Price'
 import { WhatsAppIcon } from '../components/ui/Brand'
-import { EXAMPLE_DNI, EXAMPLE_TOKEN, ORDER_STATUS, wa } from '../config'
+import { CONDITIONS, EXAMPLE_DNI, EXAMPLE_TOKEN, IMPORT_STEPS, MODALITIES, ORDER_STATUS, SHIP_STEPS, wa } from '../config'
 import { getMyTracking, getTracking } from '../lib/data'
 import { noDb, supabase } from '../lib/supabase'
-import { dateLong, dateTime, money } from '../lib/format'
+import { dateLong, dateShort, dateTime, money } from '../lib/format'
+import ProductCard from '../components/ProductCard'
 
 // El enlace lleva solo un token. El DNI se escribe aquí y se valida en el servidor.
 export default function Tracking() {
@@ -21,6 +29,8 @@ export default function Tracking() {
   const [showKey, setShowKey] = useState(false)
   const [file, setFile] = useState(null)
   const [copied, setCopied] = useState(-1)
+  const [cert, setCert] = useState(false)
+  const { products } = useCatalog()
 
   useEffect(() => {
     setOrder(null)
@@ -103,122 +113,186 @@ export default function Tracking() {
   const left = Math.max(0, order.agreed_price - order.paid)
   const pct = Math.min(100, Math.round((order.paid / order.agreed_price) * 100))
   const done = order.paid >= order.agreed_price
+  const [name, spec] = splitTitle(order.product.title)
+  const mode = MODALITIES[order.product.modality]
+  const known = [...IMPORT_STEPS, ...SHIP_STEPS].map((x) => x.toLowerCase())
+  const others = order.events.filter((e) => !known.includes(e.label.toLowerCase()))
+  const hasImport = order.events.some((e) => IMPORT_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
+  const hasShip = order.events.some((e) => SHIP_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
+  const hasShalom = order.shalom_order || order.shalom_label_url || order.shalom_ticket_url || order.pickup_key
+  const extras = products.filter((p) => p.category === 'accesorios' && p.status === 'disponible').slice(0, 3)
+  const docs = [
+    ['Rótulo', order.shalom_label_url, Tag],
+    ['Ticket de Shalom', order.shalom_ticket_url, Receipt],
+  ].filter(([, u]) => u)
+  const bought = order.purchase_date || order.created_at
 
   return (
-    <div className="wrap page-head section narrow">
+    <div className="wrap page-head section track">
       {isExample && <div className="demo-hint"><p><b>Pedido de ejemplo.</b> Los datos son ficticios y sirven para mostrar cómo se ve un seguimiento completo.</p></div>}
-      <p className="eyebrow">Pedido {order.code}</p>
-      <h1>Hola {order.customer_name.split(' ')[0]}, esta es tu compra</h1>
+      <p className="track-hello">Hola <b>{order.customer_name.split(' ')[0]}</b>, esta es tu compra</p>
 
-      <motion.div className="glass panel" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <div className="track-hero">
-          <div>
-            <small className="muted">Equipo</small>
-            <h2 style={{ fontSize: '1.6rem', margin: '0.2rem 0 0' }}>{order.product.title}</h2>
+      <motion.div className="tcard" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <section className="t-head">
+          <div className="t-thumb"><Photo src={order.product.images?.[0]} thumb label="" /></div>
+          <div className="t-title">
+            <h1>{name}</h1>
+            {spec && <p>{spec}</p>}
+            <span className={`status-badge st-${order.status}`}>{ORDER_STATUS[order.status]}</span>
           </div>
-          <span className="status-badge">{ORDER_STATUS[order.status]}</span>
-        </div>
+        </section>
 
-        <h3>Pagos</h3>
-        <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Avance del pago">
-          <i style={{ width: `${pct}%` }} />
-        </div>
-        <div className="row-between" style={{ flexWrap: 'wrap' }}>
-          <span>Abonado <b>{money(order.paid)}</b> de {money(order.agreed_price)}</span>
-          {done && <span className="ok"><Check size={15} style={{ verticalAlign: '-2px' }} /> Pagado al 100%</span>}
-        </div>
-        <ul className="plain">
-          {order.payments.map((p, i) => (
-            <li key={i}>
-              <span>{dateTime(p.paid_at)}{p.reference ? ` · Op. ${p.reference}` : ''}</span>
-              <b>{money(p.amount)}</b>
-            </li>
-          ))}
-        </ul>
+        <dl className="t-meta">
+          <div><dt>Pedido</dt><dd><code>{order.code}</code></dd></div>
+          <div><dt>Modalidad</dt><dd>{mode?.label}</dd></div>
+          {order.product.condition && <div><dt>Condición</dt><dd>{CONDITIONS[order.product.condition]}</dd></div>}
+          <div><dt>Precio acordado</dt><dd>{money(order.agreed_price)}</dd></div>
+        </dl>
 
-        {order.gift && (
-          <p className="gift-line" style={{ marginTop: '1rem' }}>
-            <Gift size={18} /> {order.gift.name}: {order.gift.delivered ? <b>entregado</b> : <b>se entrega junto con tu equipo</b>}
-          </p>
+        <section className="t-sec">
+          <h2 className="t-h"><span className="ic"><Receipt size={16} /></span> Tu compra</h2>
+          <div className="row-between t-line">
+            <span className="muted">Separado el {dateLong(bought)}</span>
+            <span>Abonado <b>{money(order.paid)}</b> de {money(order.agreed_price)}</span>
+          </div>
+          <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Avance del pago"><i style={{ width: `${pct}%` }} /></div>
+          {done && <p className="ok"><Check size={15} style={{ verticalAlign: '-2px' }} /> Pagado al 100%</p>}
+          <ul className="plain pay-list">
+            {order.payments.map((p, i) => (
+              <li key={i}>
+                <span>{dateShort(p.paid_at)}{p.reference ? ` · Op. ${p.reference}` : ''}</span>
+                <b>{money(p.amount)}</b>
+              </li>
+            ))}
+          </ul>
+          {done && order.status === 'entregado' && <p className="ok">Compra completada el {dateShort(order.updated_at).replace(/\.$/, '')}.</p>}
+          {order.gift && (
+            <p className="gift-line"><Gift size={18} /> {order.gift.name}: {order.gift.delivered ? <b>entregado</b> : <b>se entrega junto con tu equipo</b>}</p>
+          )}
+
+          {left > 0 && order.pay_methods?.length > 0 && (
+            <>
+              <h3 className="t-sub">Cómo pagar tu saldo · <Price value={left} size="sm" /></h3>
+              <div className="pay-info">
+                {order.pay_methods.map((m, i) => {
+                  const Icon = payIcon(m.kind)
+                  return (
+                    <div className="pay-card" key={i}>
+                      {m.logo_url ? <img className="logo" src={m.logo_url} alt={m.label} /> : <span className="pay-ic"><Icon size={20} /></span>}
+                      <div>
+                        <b>{m.label}</b>
+                        {m.holder && <small>A nombre de {m.holder}</small>}
+                        {m.account_number && <code>{m.account_number}</code>}
+                        {m.cci && <small>CCI <code>{m.cci}</code></small>}
+                        <small>Después de pagar, envíanos la captura por WhatsApp.</small>
+                      </div>
+                      <div className="row" style={{ margin: 0 }}>
+                        {m.account_number && (
+                          <button className="btn sm" onClick={() => copy(m.account_number, i)}>
+                            {copied === i ? <><Check size={14} /> Copiado</> : <><Copy size={14} /> Copiar</>}
+                          </button>
+                        )}
+                        {m.qr_url && <button className="btn sm" onClick={() => setFile({ src: m.qr_url, title: `QR ${m.label}` })}><QrCode size={14} /> Ver QR</button>}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </section>
+
+        {hasImport && (
+          <section className="t-sec">
+            <h2 className="t-h"><span className="ic"><PackageCheck size={16} /></span> Importación · USA → Perú</h2>
+            <Stepper steps={IMPORT_STEPS} events={order.events} onFile={(f) => setFile(f)} />
+          </section>
         )}
 
-        {left > 0 && order.pay_methods?.length > 0 && (
-          <>
-            <h3>Cómo pagar tu saldo <Price value={left} size="sm" /></h3>
-            <div className="pay-info">
-              {order.pay_methods.map((m, i) => (
-                <div className="pay-card" key={i}>
-                  {m.logo_url ? <img className="logo" src={m.logo_url} alt={m.label} /> : <b>{m.label}</b>}
-                  <div>
-                    {m.logo_url && <b>{m.label}</b>}
-                    {m.holder && <small>A nombre de {m.holder}</small>}
-                    {m.account_number && <code>{m.account_number}</code>}
-                    {m.cci && <small>CCI <code>{m.cci}</code></small>}
-                    <small>Después de pagar, envíanos la captura por WhatsApp.</small>
-                  </div>
-                  <div className="row" style={{ margin: 0 }}>
-                    {m.account_number && (
-                      <button className="btn sm" onClick={() => copy(m.account_number, i)}>
-                        {copied === i ? <><Check size={14} /> Copiado</> : <><Copy size={14} /> Copiar</>}
-                      </button>
-                    )}
-                    {m.qr_url && <button className="btn sm" onClick={() => setFile({ src: m.qr_url, title: `QR ${m.label}` })}><QrCode size={14} /> Ver QR</button>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
+        {(hasShip || hasShalom) && (
+          <section className="t-sec">
+            <h2 className="t-h"><span className="ic"><MapPin size={16} /></span> Envío en Perú{order.shalom_destination ? ` · ${order.shalom_destination}` : ''}</h2>
+            {hasShip && <Stepper steps={SHIP_STEPS} events={order.events} onFile={(f) => setFile(f)} />}
+          </section>
         )}
 
-        <h3>Etapas</h3>
-        <ol className="timeline">
-          {order.events.map((ev, i) => (
-            <motion.li key={i} className={i === order.events.length - 1 ? 'now' : ''} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.2 + Math.min(i * 0.06, 0.5) }}>
-              <b>{ev.label}</b>
-              <small>{dateTime(ev.at)}</small>
-              {ev.note && <p>{ev.note}</p>}
-              {ev.attachment &&
-                (isPdf(ev.attachment) ? (
-                  <a className="link" href={ev.attachment} target="_blank" rel="noreferrer"><FileText size={15} /> Ver documento (PDF)</a>
-                ) : (
-                  <button className="link" onClick={() => setFile({ src: ev.attachment, title: ev.label })}><FileText size={15} /> Ver documento</button>
+        {hasShalom && (
+          <section className="t-sec">
+            <h2 className="t-h"><span className="ic"><Tag size={16} /></span> Datos de tu envío Shalom</h2>
+            <dl className="t-meta flat">
+              <div><dt>N.º de orden</dt><dd>{order.shalom_order || 'Lo agregamos en breve'}{order.shalom_order && <button className="copy-i" onClick={() => copy(order.shalom_order, 99)} aria-label="Copiar"><Copy size={13} /></button>}</dd></div>
+              <div><dt>Código</dt><dd>{order.shalom_code || 'Lo agregamos en breve'}</dd></div>
+              <div><dt>Serie</dt><dd>{order.shalom_serial || 'Lo agregamos en breve'}</dd></div>
+            </dl>
+            {docs.length > 0 && (
+              <div className="doc-grid">
+                {docs.map(([label, url, Icon]) => (
+                  <button key={label} className="doc-card" onClick={() => (isPdf(url) ? window.open(url, '_blank') : setFile({ src: url, title: label }))}>
+                    <span className="doc-prev">{isPdf(url) ? <FileText size={38} /> : <img src={url} alt={label} loading="lazy" />}</span>
+                    <span className="doc-foot"><span><Icon size={15} /> {label}</span><em>Ver</em></span>
+                  </button>
                 ))}
-            </motion.li>
-          ))}
-        </ol>
-        <small className="muted">Última actualización: {dateTime(order.updated_at)}</small>
-
-        {(order.shalom_order || order.pickup_key) && (
-          <>
-            <h3>Envío con Shalom</h3>
-            {order.shalom_order && (
-              <p>
-                N.º de orden <b>{order.shalom_order}</b>
-                {order.shalom_serial && <> · Serie <b>{order.shalom_serial}</b></>}
-              </p>
+              </div>
             )}
             {order.pickup_key ? (
               <div className="key">
-                <small><KeyRound size={14} style={{ verticalAlign: '-2px' }} /> Clave de recojo</small>
-                <strong>{showKey ? order.pickup_key : '••••'}</strong>
-                <button className="btn sm" onClick={() => setShowKey((s) => !s)}>
+                <KeyRound size={20} />
+                <div>
+                  <small>Clave de recojo</small>
+                  <strong>{showKey ? order.pickup_key : '••••'}</strong>
+                </div>
+                <button className="btn sm" onClick={() => setShowKey((x) => !x)}>
                   {showKey ? <><EyeOff size={15} /> Ocultar</> : <><Eye size={15} /> Mostrar clave</>}
                 </button>
-                <small>Preséntala con tu DNI en la agencia. No la compartas con nadie.</small>
               </div>
             ) : (
               <p className="notice">La clave de recojo se libera cuando se confirma el pago completo.</p>
             )}
-          </>
+            {order.pickup_key && <small className="muted">Preséntala con tu DNI en la agencia Shalom para recoger tu equipo. No la compartas con nadie.</small>}
+          </section>
+        )}
+
+        {others.length > 0 && (
+          <section className="t-sec">
+            <h2 className="t-h"><span className="ic"><FileText size={16} /></span> Novedades</h2>
+            <ol className="timeline">
+              {others.map((ev, i) => (
+                <li key={i} className={i === others.length - 1 ? 'now' : ''}>
+                  <b>{ev.label}</b>
+                  <small>{dateTime(ev.at)}</small>
+                  {ev.note && <p>{ev.note}</p>}
+                  {ev.attachment && (isPdf(ev.attachment)
+                    ? <a className="link" href={ev.attachment} target="_blank" rel="noreferrer"><FileText size={15} /> Ver documento (PDF)</a>
+                    : <button className="link" onClick={() => setFile({ src: ev.attachment, title: ev.label })}><FileText size={15} /> Ver documento</button>)}
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
 
         {order.warranty_until && (
-          <>
-            <h3>Garantía</h3>
-            <p><ShieldCheck size={17} style={{ verticalAlign: '-3px' }} /> Válida hasta el <b>{dateLong(order.warranty_until)}</b>.</p>
-          </>
+          <section className="t-sec">
+            <h2 className="t-h"><span className="ic"><ShieldCheck size={16} /></span> Garantía</h2>
+            <button className="warranty" onClick={() => setCert(true)}>
+              <span className="w-ic"><ShieldCheck size={22} /></span>
+              <span><b>Ver certificado de garantía</b><small>Válida hasta el {dateShort(order.warranty_until)}</small></span>
+              <ArrowRight size={18} />
+            </button>
+          </section>
         )}
+
+        <p className="t-updated">Actualizado {dateTime(order.updated_at)}</p>
       </motion.div>
+
+      {extras.length > 0 && (
+        <section className="t-extras">
+          <div className="section-head">
+            <div><h2>Complementa tu equipo</h2><p>Accesorios que nuestros clientes usan con su Mac. Agrégalos y te los enviamos juntos.</p></div>
+            <Link className="link" to="/catalogo?categoria=accesorios">Ver todos los accesorios <ArrowRight size={15} /></Link>
+          </div>
+          <div className="grid">{extras.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        </section>
+      )}
 
       <p className="muted center">
         ¿Dudas con tu compra?{' '}
@@ -226,6 +300,7 @@ export default function Tracking() {
       </p>
 
       {file && <ImageViewer src={file.src} title={file.title} onClose={() => setFile(null)} />}
+      {cert && <Certificate order={order} onClose={() => setCert(false)} />}
     </div>
   )
 }

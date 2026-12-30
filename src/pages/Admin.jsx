@@ -13,7 +13,7 @@ export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(null)
   const [tab, setTab] = useState('pedidos')
   const [msg, setMsg] = useState('')
-  const [refs, setRefs] = useState({ gifts: [], methods: [], categories: [] })
+  const [refs, setRefs] = useState({ gifts: [], methods: [], categories: [], tags: [] })
 
   const flash = useCallback((t) => {
     setMsg(t)
@@ -35,12 +35,13 @@ export default function Admin() {
 
   // Tablas de apoyo que usan varias pestañas
   const loadRefs = useCallback(async () => {
-    const [g, m, c] = await Promise.all([
+    const [g, m, c, t] = await Promise.all([
       supabase.from('gifts').select('*').order('id'),
       supabase.from('payment_methods').select('*').order('sort').order('id'),
       supabase.from('categories').select('*').order('sort'),
+      supabase.from('tags').select('*').order('sort').order('id'),
     ])
-    setRefs({ gifts: g.data || [], methods: m.data || [], categories: c.data || [] })
+    setRefs({ gifts: g.data || [], methods: m.data || [], categories: c.data || [], tags: t.data || [] })
   }, [])
   useEffect(() => { if (isAdmin) loadRefs() }, [isAdmin, loadRefs])
 
@@ -90,7 +91,7 @@ export default function Admin() {
         ))}
       </div>
       {tab === 'pedidos' && <OrdersTab flash={flash} methods={refs.methods} />}
-      {tab === 'equipos' && <ProductsTab flash={flash} categories={refs.categories} gifts={refs.gifts} />}
+      {tab === 'equipos' && <ProductsTab flash={flash} categories={refs.categories} gifts={refs.gifts} tags={refs.tags} />}
       {tab === 'ajustes' && <SettingsTab flash={flash} {...refs} reload={loadRefs} />}
       {tab === 'live' && <LiveTab flash={flash} />}
     </div>

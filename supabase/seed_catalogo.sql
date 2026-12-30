@@ -164,12 +164,27 @@ begin
     (oid, 2309.00, '77120', now() - interval '3 days');
 
   insert into order_events (order_id, stage, label, note, created_at) values
-    (oid, 'reservado',    'Equipo separado',              'Recibimos tu reserva del 30% y apartamos el equipo a tu nombre.', now() - interval '14 days'),
-    (oid, 'en_proceso',   'Videollamada de verificación', 'Te mostramos el equipo encendido, la batería y todos los puertos funcionando.', now() - interval '13 days'),
-    (oid, 'en_proceso',   'Embalado y listo para envío',  'Lo embalamos con protección antigolpes y adjuntamos el comprobante.', now() - interval '12 days'),
-    (oid, 'enviado',      'Enviado por Shalom',           'Tu orden de envío es 0457-1283940. Con ese número puedes rastrearlo en la web de Shalom.', now() - interval '11 days'),
-    (oid, 'en_proceso',   'En camino a tu ciudad',        'El paquete salió de Ica y viaja con normalidad.', now() - interval '9 days'),
-    (oid, 'listo_recojo', 'Llegó a la agencia Shalom',    'Ya puedes recogerlo. Falta el pago del saldo para liberar tu clave.', now() - interval '4 days'),
-    (oid, 'en_proceso',   'Saldo pagado: clave liberada', 'Confirmamos tu pago. Tu clave de recojo ya está disponible en este seguimiento.', now() - interval '3 days'),
-    (oid, 'entregado',    'Entregado',                    'Recogiste tu equipo. Gracias por comprar en MacBoom. Tu garantía ya está activa.', now() - interval '2 days');
+    (oid, 'comprado-en-usa',        'Comprado en USA',        'Compramos tu equipo y lo inspeccionamos antes de enviarlo.', now() - interval '40 days'),
+    (oid, 'rumbo-al-almacen-usa',   'Rumbo al almacén USA',   null, now() - interval '38 days'),
+    (oid, 'en-almacen-usa',         'En almacén USA',         null, now() - interval '35 days'),
+    (oid, 'embarcado-a-peru',       'Embarcado a Perú',       'Sale rumbo a Lima.', now() - interval '30 days'),
+    (oid, 'llego-a-lima',           'Llegó a Lima',           null, now() - interval '24 days'),
+    (oid, 'en-courier-aduana',      'En courier / aduana',    null, now() - interval '22 days'),
+    (oid, 'rumbo-a-tienda',         'Rumbo a tienda',         null, now() - interval '18 days'),
+    (oid, 'en-tienda',              'En tienda',              'Ya está en nuestra tienda de Ica, revisado y probado.', now() - interval '16 days'),
+    (oid, 'preparando-envio',       'Preparando envío',       'Lo embalamos con protección antigolpes.', now() - interval '12 days'),
+    (oid, 'guia-creada',            'Guía creada',            null, now() - interval '12 days'),
+    (oid, 'entregado-a-shalom',     'Entregado a Shalom',     'Tu orden de envío está en la sección Datos de tu envío Shalom.', now() - interval '11 days'),
+    (oid, 'en-camino',              'En camino',              'El paquete viaja con normalidad.', now() - interval '9 days'),
+    (oid, 'listo-para-recoger',     'Listo para recoger',     'Ya puedes recogerlo. Tu clave está disponible con el pago completo.', now() - interval '4 days'),
+    (oid, 'entregado',              'Entregado',              'Recogiste tu equipo. Gracias por comprar en MacBoom. Tu garantía ya está activa.', now() - interval '2 days');
+end $$;
+
+-- Datos del pedido de ejemplo para el certificado y el envío (requiere 005_seguimiento_etiquetas.sql)
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_name='orders' and column_name='product_serial') then
+    update orders set product_serial = 'FVFGJ2SAQ6LT', receipt_ref = 'Boleta EB01-10', shalom_code = 'HWKP',
+           shalom_destination = 'SHALOM LIMA / LIMA / CALLE EJEMPLO'
+     where code = 'MB-EJEMPLO';
+  end if;
 end $$;

@@ -1,11 +1,12 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BadgeCheck, Banknote, Check, ChevronRight, Clock, Cpu, FileText, Gift, MapPin, ShieldCheck, Store, Tag, Truck, ZoomIn, Zap } from 'lucide-react'
+import { BadgeCheck, Banknote, Check, ChevronRight, Clock, Cpu, FileText, Gift, MapPin, ShieldCheck, Store, Tag, Truck, Zap } from 'lucide-react'
 import { payIcon } from '../components/ui/PayIcon'
 import { splitTitle } from '../components/ProductCard'
-import Photo from '../components/Photo'
-import ImageViewer from '../components/ImageViewer'
+import Gallery from '../components/Gallery'
 import { ModalityBadge } from '../components/Badges'
+import PayPlan from '../components/PayPlan'
+import { TagChip } from '../components/ProductCard'
+import { useTagMap } from '../lib/hooks'
 import Price from '../components/ui/Price'
 import { WhatsAppIcon } from '../components/ui/Brand'
 import ProductCard from '../components/ProductCard'
@@ -25,8 +26,7 @@ export default function Product() {
   const { loading, products } = useCatalog()
   const cart = useCart()
   const pays = usePayments()
-  const [idx, setIdx] = useState(0)
-  const [viewer, setViewer] = useState(false)
+  const tagMap = useTagMap()
 
   if (loading) return <div className="wrap section"><div className="skeleton tall" /></div>
   const p = products.find((x) => x.slug === slug)
@@ -53,24 +53,13 @@ export default function Product() {
       </nav>
 
       <div className="product-top">
-        <div className="gallery">
-          <button className={`gallery-main ${p.images[idx] ? 'has-img' : ''}`} onClick={() => p.images[idx] && setViewer(true)} aria-label={p.images[idx] ? 'Ampliar imagen' : 'Foto próximamente'}>
-            <Photo src={p.images[idx]} alt={p.title} />
-            {p.images[idx] && <span className="zoom-hint"><ZoomIn size={15} /> Toca para ampliar</span>}
-          </button>
-          {p.images.length > 1 && (
-            <div className="thumbs">
-              {p.images.map((src, i) => (
-                <button key={src} className={i === idx ? 'on' : ''} onClick={() => setIdx(i)} aria-label={`Foto ${i + 1}`}>
-                  <Photo src={src} thumb />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <Gallery key={p.id} images={p.images} title={p.title} />
 
         <div className="buybox">
-          <ModalityBadge modality={p.modality} />
+          <div className="badge-row">
+            <ModalityBadge modality={p.modality} />
+            {(p.tag_ids || []).map((id) => tagMap[id]).filter(Boolean).map((t) => <TagChip key={t.id} tag={t} />)}
+          </div>
           <h1>{name}</h1>
           {spec && <p className="pdp-spec">{spec}</p>}
           {p.description && <p className="lead">{p.description}</p>}
@@ -116,6 +105,8 @@ export default function Product() {
           </div>
         </div>
       </div>
+
+      {!sold && p.modality !== 'inmediata' && <PayPlan product={p} />}
 
       <div className="two">
         <section className="box">
@@ -174,9 +165,6 @@ export default function Product() {
         </section>
       )}
 
-      {viewer && (
-        <ImageViewer src={p.images[idx]} title={p.title} onClose={() => setViewer(false)} />
-      )}
     </div>
   )
 }
