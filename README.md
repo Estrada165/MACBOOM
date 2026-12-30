@@ -21,6 +21,7 @@ En **SQL Editor**, en este orden:
 1. `supabase/schema.sql`: tablas, reglas y seguridad base.
 2. `supabase/002_admin.sql`: panel, Storage, seguridad de pedidos y datos de pago. Crea los buckets `productos` y `pedidos` solos.
 3. `supabase/003_sitio.sql`: logo, fotos de portada e ingreso, redes y datos de la tienda editables desde Panel > Ajustes.
+4. `supabase/004_permisos.sql`: permisos de las tablas para la API (corrige "permission denied for table ..." / 42501). Ejecútalo si la web no carga el catálogo.
 3. `supabase/verify.sql`: **solo lectura**. Devuelve una tabla de comprobaciones (todo en `true`, salvo el administrador hasta que lo crees).
 4. Opcional: `supabase/seed_catalogo.sql` carga 3 equipos por categoría (sin fotos) y un pedido de ejemplo ya entregado (`/seguimiento?t=ejemplo-macboom`, DNI `12345678`). Todo se edita desde el panel; las instrucciones para borrarlo están al inicio del archivo.
 
