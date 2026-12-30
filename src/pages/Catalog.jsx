@@ -7,6 +7,7 @@ import Select from '../components/ui/Select'
 import { WhatsAppIcon } from '../components/ui/Brand'
 import { MODALITIES, wa } from '../config'
 import { useCatalog } from '../lib/hooks'
+import { dbHint } from '../lib/data'
 
 export default function Catalog() {
   const { loading, error, products, categories } = useCatalog()
@@ -63,7 +64,14 @@ export default function Catalog() {
         </div>
       </div>
 
-      {error && <p className="notice">No pudimos cargar el catálogo. Intenta de nuevo en un momento.</p>}
+      {error && (
+        <div className="notice">
+          <p style={{ margin: 0 }}>No pudimos cargar el catálogo. Intenta de nuevo en un momento.</p>
+          <small className="muted" style={{ display: 'block', marginTop: '.4rem' }}>
+            {dbHint(error) || 'Detalle técnico:'} {[error.code, error.message].filter(Boolean).join(' · ')}
+          </small>
+        </div>
+      )}
       {loading ? (
         <div className="skeleton-grid">{[1, 2, 3].map((n) => <div key={n} className="skeleton" />)}</div>
       ) : list.length ? (

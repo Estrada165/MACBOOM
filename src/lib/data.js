@@ -78,3 +78,20 @@ export async function getPaymentLogos() {
   const { data } = await supabase.from('payment_methods_public').select('id,kind,label,logo_url').order('sort')
   return data || []
 }
+
+// Traduce un error de la base de datos a una pista concreta para quien administra la tienda.
+export function dbHint(e) {
+  const code = e?.code || ''
+  const m = (e?.message || '').toLowerCase()
+  if (code === 'PGRST205' || code === '42P01' || m.includes('schema cache') || m.includes('does not exist'))
+    return 'Faltan tablas en Supabase: ejecuta schema.sql y luego 002_admin.sql en el SQL Editor.'
+  if (code === '42501' || m.includes('permission denied') || m.includes('row-level security'))
+    return 'Faltan permisos de lectura: ejecuta 002_admin.sql en el SQL Editor.'
+  if (code === 'PGRST200' || code === 'PGRST201' || m.includes('relationship'))
+    return 'La estructura de las tablas no coincide: vuelve a ejecutar schema.sql.'
+  if (m.includes('invalid api key') || m.includes('jwt') || e?.status === 401)
+    return 'La clave pública (anon) no es válida para este proyecto: revisa VITE_SUPABASE_ANON_KEY en Vercel.'
+  if (m.includes('failed to fetch') || m.includes('network'))
+    return 'No se pudo llegar a Supabase: revisa VITE_SUPABASE_URL en Vercel o tu conexión.'
+  return null
+}

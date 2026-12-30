@@ -7,7 +7,7 @@ export function useCatalog() {
     let alive = true
     Promise.all([getCategories(), getProducts()])
       .then(([categories, products]) => alive && setState({ loading: false, error: null, categories, products }))
-      .catch((error) => alive && setState({ loading: false, error, products: [], categories: [] }))
+      .catch((error) => { console.error('Catálogo:', error); return alive && setState({ loading: false, error, products: [], categories: [] }) })
     return () => {
       alive = false
     }
