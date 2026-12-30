@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { Field, ImageField, friendly, num, ok, slugify, txt } from './ui'
 
@@ -56,7 +57,7 @@ function MethodRow({ m, run }) {
   return (
     <div className="item" style={{ display: 'block' }}>
       <div className="cols">
-        <Field label="Tipo"><select value={f.kind} onChange={set('kind')}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        <Field label="Tipo"><Select value={f.kind} onChange={set('kind')}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Nombre visible"><input value={f.label} onChange={set('label')} /></Field>
         <Field label="Titular"><input value={f.holder || ''} onChange={set('holder')} /></Field>
         <Field label="N.º de cuenta / celular"><input value={f.account_number || ''} onChange={set('account_number')} /></Field>

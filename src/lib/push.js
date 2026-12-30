@@ -1,4 +1,4 @@
-import { supabase, isDemo } from './supabase'
+import { supabase, noDb } from './supabase'
 
 // Avisos push (Web Push). Requiere la clave pública VAPID (VITE_VAPID_PUBLIC_KEY) y la función
 // "notify-order" desplegada en Supabase (ver README). En iPhone solo funciona con la app instalada
@@ -6,7 +6,7 @@ import { supabase, isDemo } from './supabase'
 const KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY
 
 export const pushSupported = () =>
-  !isDemo && !!KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  !noDb && !!KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 const b64 = (s) => {
   const pad = '='.repeat((4 - (s.length % 4)) % 4)

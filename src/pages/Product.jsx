@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Check, ChevronRight, Clock, Gift, ShieldCheck, Store, Truck, ZoomIn } from 'lucide-react'
 import Photo from '../components/Photo'
 import ImageViewer from '../components/ImageViewer'
 import { ModalityBadge } from '../components/Badges'
+import Price from '../components/ui/Price'
+import { WhatsAppIcon } from '../components/ui/Brand'
 import ProductCard from '../components/ProductCard'
 import { CONDITIONS, MODALITIES, wa } from '../config'
 import { useCart } from '../lib/cart'
@@ -11,6 +14,7 @@ import { dateLong, money } from '../lib/format'
 
 const CHECKS = {
   laptop: ['Diagnóstico de placa, batería y almacenamiento', 'Pantalla sin píxeles muertos ni manchas', 'Teclado, trackpad y puertos probados uno a uno', 'Limpieza interna y revisión general'],
+  acc: ['Funcionamiento probado uno a uno', 'Estado físico revisado', 'Compatibilidad verificada con tu equipo'],
   tablet: ['Diagnóstico de placa, batería y almacenamiento', 'Pantalla táctil sin píxeles muertos ni manchas', 'Botones, cámaras, altavoces y puerto de carga probados', 'Revisión de conectividad Wi-Fi y celular'],
 }
 
@@ -32,7 +36,7 @@ export default function Product() {
       </div>
     )
 
-  const kind = p.category === 'ipad' ? 'tablet' : 'laptop'
+  const kind = p.category === 'ipad' ? 'tablet' : p.category === 'accesorios' ? 'acc' : 'laptop'
   const sold = p.status !== 'disponible'
   const specs = Object.entries(p.specs || {})
   const related = products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 3)
@@ -40,16 +44,16 @@ export default function Product() {
   const priceLabel = p.modality === 'preventa' ? 'Precio de preventa' : p.modality === 'a_pedido' ? 'Precio referencial' : 'Precio'
 
   return (
-    <div className="wrap section">
+    <div className="wrap page-head section">
       <nav className="crumbs" aria-label="Ruta">
-        <Link to="/">Inicio</Link> / <Link to={`/catalogo?categoria=${p.category}`}>{p.category.replace('-', ' ')}</Link> / <span>{p.title}</span>
+        <Link to="/">Inicio</Link> <ChevronRight size={14} /> <Link to={`/catalogo?categoria=${p.category}`}>{p.category.replace('-', ' ')}</Link> <ChevronRight size={14} /> <span>{p.title}</span>
       </nav>
 
       <div className="product-top">
         <div className="gallery">
-          <button className="gallery-main glass" onClick={() => p.images[idx] && setViewer(true)} aria-label={p.images[idx] ? 'Ampliar imagen' : 'Foto próximamente'}>
+          <button className={`gallery-main ${p.images[idx] ? 'has-img' : ''}`} onClick={() => p.images[idx] && setViewer(true)} aria-label={p.images[idx] ? 'Ampliar imagen' : 'Foto próximamente'}>
             <Photo src={p.images[idx]} alt={p.title} />
-            {p.images[idx] && <span className="zoom-hint">🔍 Toca para ampliar</span>}
+            {p.images[idx] && <span className="zoom-hint"><ZoomIn size={15} /> Toca para ampliar</span>}
           </button>
           {p.images.length > 1 && (
             <div className="thumbs">
@@ -69,39 +73,41 @@ export default function Product() {
 
           <div className="price-panel glass">
             <small>{priceLabel}</small>
-            <strong className="price big">{money(p.price)}</strong>
+            <Price value={p.price} size="xl" />
             <small>
               {p.issues_receipt ? 'Incluye boleta o factura' : 'Sin boleta ni factura · precio sin IGV'}
             </small>
             {p.gift_available && p.gift_name && (
-              <div className="gift">🎁 Incluye de regalo: {p.gift_name} <em>(sujeto a disponibilidad)</em></div>
+              <div className="gift"><Gift size={17} /> Incluye de regalo: {p.gift_name} <em>(sujeto a disponibilidad)</em></div>
             )}
             {p.modality === 'preventa' && p.eta_date && (
               <p className="eta">
-                Llegada referencial: <b>{dateLong(p.eta_date)}</b> (puede variar ± 1 semana) · reserva {p.reserve_pct}%
+                <Clock size={17} />
+                <span>Llegada referencial: <b>{dateLong(p.eta_date)}</b> (puede variar ± 1 semana) · reserva {p.reserve_pct}%</span>
               </p>
             )}
             {sold ? (
               <p className="notice">Este equipo está {p.status}. Escríbenos y te avisamos si vuelve a estar disponible.</p>
             ) : (
               <div className="row">
-                <a className={`btn primary big ${p.modality}`} href={wa(msg)} target="_blank" rel="noreferrer">
+                <a className="btn wa big" href={wa(msg)} target="_blank" rel="noreferrer">
+                  <WhatsAppIcon size={18} />
                   {p.modality === 'preventa' ? 'Reservar' : 'Comprar'}
                   <span className="hide-sm"> por WhatsApp</span>
                 </a>
                 <button
                   className="btn big"
                   disabled={cart.has(p.id)}
-                  onClick={() => cart.add({ id: p.id, title: p.title, price: p.price, modality: MODALITIES[p.modality].short })}
+                  onClick={() => cart.add({ id: p.id, title: p.title, price: p.price, modality: MODALITIES[p.modality].short, category: p.category })}
                 >
-                  {cart.has(p.id) ? '✓ En tu pedido' : 'Agregar al pedido'}
+                  {cart.has(p.id) ? <><Check size={18} /> En tu pedido</> : 'Agregar al pedido'}
                 </button>
               </div>
             )}
             <ul className="trust small">
-              <li>Garantía incluida</li>
-              <li>Envío a todo el Perú</li>
-              <li>Pruébalo en tienda (Ica)</li>
+              <li><ShieldCheck size={15} /> Garantía incluida</li>
+              <li><Truck size={15} /> Envío a todo el Perú</li>
+              <li><Store size={15} /> Pruébalo en tienda (Ica)</li>
             </ul>
           </div>
         </div>
@@ -137,7 +143,7 @@ export default function Product() {
 
           <h2>Qué revisamos antes de entregarlo</h2>
           <ul className="checks">
-            {CHECKS[kind].map((c) => <li key={c}>{c}</li>)}
+            {CHECKS[kind].map((c) => <li key={c}><Check size={18} /> {c}</li>)}
           </ul>
 
           {p.modality === 'preventa' && (

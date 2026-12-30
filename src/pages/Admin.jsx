@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase, isDemo } from '../lib/supabase'
+import { supabase, noDb } from '../lib/supabase'
 import OrdersTab from './admin/OrdersTab'
 import ProductsTab from './admin/ProductsTab'
 import SettingsTab from './admin/SettingsTab'
 import LiveTab from './admin/LiveTab'
+import { GoogleIcon } from '../components/ui/Brand'
 
 const TABS = [['pedidos', 'Pedidos'], ['equipos', 'Equipos'], ['ajustes', 'Ajustes'], ['live', 'En vivo']]
 
@@ -21,14 +22,14 @@ export default function Admin() {
   }, [])
 
   useEffect(() => {
-    if (isDemo) return
+    if (noDb) return
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
-    if (isDemo || !session) return
+    if (noDb || !session) return
     supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle().then(({ data }) => setIsAdmin(data?.role === 'admin'))
   }, [session])
 
@@ -43,11 +44,11 @@ export default function Admin() {
   }, [])
   useEffect(() => { if (isAdmin) loadRefs() }, [isAdmin, loadRefs])
 
-  if (isDemo)
+  if (noDb)
     return (
-      <div className="wrap section narrow">
+      <div className="wrap page-head section narrow">
         <h1>Panel de administración</h1>
-        <p className="notice">Modo demo: el panel se activa al conectar Supabase (variables <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code>).</p>
+        <p className="notice">Falta conectar la base de datos: define <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> (ver README).</p>
       </div>
     )
 
@@ -55,10 +56,12 @@ export default function Admin() {
 
   if (!session)
     return (
-      <div className="wrap section narrow">
+      <div className="wrap page-head section narrow">
+        <p className="eyebrow">Solo administradores</p>
         <h1>Panel de administración</h1>
+        <p className="lead">Entra con la cuenta de Google autorizada.</p>
         <button className="btn primary big" onClick={() => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href } })}>
-          Entrar con Google
+          <GoogleIcon /> Entrar con Google
         </button>
       </div>
     )
@@ -67,7 +70,7 @@ export default function Admin() {
 
   if (!isAdmin)
     return (
-      <div className="wrap section narrow">
+      <div className="wrap page-head section narrow">
         <h1>Sin acceso</h1>
         <p className="notice">La cuenta {session.user.email} no tiene permisos de administrador.</p>
         <button className="btn" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
@@ -75,7 +78,7 @@ export default function Admin() {
     )
 
   return (
-    <div className="wrap section">
+    <div className="wrap page-head section">
       <div className="admin-bar">
         <h1>Panel de administración</h1>
         <button className="btn sm ghost" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>

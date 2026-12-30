@@ -39,3 +39,16 @@ export const ORDER_STATUS = {
   entregado: 'Entregado',
   cancelado: 'Cancelado',
 }
+
+// Se muestran mientras no haya categorías cargadas desde la base de datos
+export const FALLBACK_CATEGORIES = [
+  { slug: 'macbook-pro', name: 'MacBook Pro' },
+  { slug: 'macbook-air', name: 'MacBook Air' },
+  { slug: 'ipad', name: 'iPad' },
+  { slug: 'macbook-neo', name: 'MacBook Neo' },
+  { slug: 'accesorios', name: 'Accesorios' },
+]
+
+// Pedido de ejemplo que se carga con supabase/seed_catalogo.sql
+export const EXAMPLE_TOKEN = 'ejemplo-macboom'
+export const EXAMPLE_DNI = '12345678'

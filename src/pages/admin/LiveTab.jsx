@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { Field, friendly, ok } from './ui'
 
@@ -39,7 +40,7 @@ export default function LiveTab({ flash }) {
         <Field label="Título"><input value={live.title || ''} onChange={(e) => setLive({ ...live, title: e.target.value })} /></Field>
         <Field label="Enlace del live (TikTok)"><input type="url" value={live.url || ''} onChange={(e) => setLive({ ...live, url: e.target.value })} placeholder="https://www.tiktok.com/@…/live" /></Field>
         <Field label="Se apaga solo en">
-          <select value={hours} onChange={(e) => setHours(e.target.value)}>{DURATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <Select value={hours} onChange={(e) => setHours(e.target.value)}>{DURATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
         </Field>
       </div>
       <div className="row" style={{ marginTop: '1rem' }}>
@@ -49,7 +50,7 @@ export default function LiveTab({ flash }) {
           <button className="btn primary" disabled={busy || !live.url} onClick={() => save(true)}>Activar banner</button>
         )}
         {live.active && <button className="btn" disabled={busy} onClick={() => save(true)}>Actualizar y renovar tiempo</button>}
-        {live.active && <span className="ok">● Visible ahora{live.ends_at ? ` hasta las ${new Date(live.ends_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>}
+        {live.active && <span className="ok status-pill s-disponible">Visible ahora{live.ends_at ? ` hasta las ${new Date(live.ends_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>}
       </div>
     </section>
   )

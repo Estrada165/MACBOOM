@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { ORDER_STATUS, wa } from '../../config'
 import { money, dateTime } from '../../lib/format'
@@ -129,10 +130,10 @@ function NewOrder({ flash, onClose, onCreated }) {
     <Modal title="Nuevo pedido" onClose={onClose}>
       <form className="sect" onSubmit={submit}>
         <Field label="Equipo (solo disponibles)">
-          <select required value={f.product_id} onChange={set('product_id')}>
+          <Select required value={f.product_id} onChange={set('product_id')}>
             <option value="">Elige un equipo…</option>
             {products.map((p) => <option key={p.id} value={p.id}>{p.title} · {money(p.price)}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label="Precio acordado (opcional)" hint={prod ? `Si lo dejas vacío se usa ${money(prod.price)}. No cambia el precio del catálogo.` : 'Si lo dejas vacío se usa el precio del catálogo.'}>
           <input type="number" min="0" step="0.01" value={f.agreed_price} onChange={set('agreed_price')} />
@@ -236,9 +237,9 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
       <div className="sect">
         <h4>Estado del pedido</h4>
         <div className="row">
-          <select value={o.status} disabled={busy} onChange={(e) => act(async () => ok(await supabase.from('orders').update({ status: e.target.value }).eq('id', o.id)), 'Estado actualizado · queda en la línea de tiempo')}>
+          <Select value={o.status} disabled={busy} onChange={(e) => act(async () => ok(await supabase.from('orders').update({ status: e.target.value }).eq('id', o.id)), 'Estado actualizado · queda en la línea de tiempo')}>
             {Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          </Select>
           <small className="muted">Cancelar libera el equipo en el catálogo · Entregado lo marca como vendido.</small>
         </div>
       </div>
@@ -257,10 +258,10 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
         <form className="cols" onSubmit={addPayment}>
           <Field label="Monto (S/)"><input type="number" min="0.01" step="0.01" required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} placeholder={left ? String(left) : ''} /></Field>
           <Field label="Medio">
-            <select value={pay.method_id} onChange={(e) => setPay({ ...pay, method_id: e.target.value })}>
+            <Select value={pay.method_id} onChange={(e) => setPay({ ...pay, method_id: e.target.value })}>
               <option value="">—</option>
               {methods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label="N.º de operación"><input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} /></Field>
           <Field label=" "><button className="btn primary" disabled={busy}>Registrar pago</button></Field>
@@ -276,7 +277,7 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
         </form>
         {(o.price_history || []).length > 0 && (
           <small className="muted">
-            Historial: {[...o.price_history].sort((a, b) => a.changed_at.localeCompare(b.changed_at)).map((h) => `${money(h.old_price)} → ${money(h.new_price)}${h.reason ? ` (${h.reason})` : ''}`).join(' · ')}
+            Historial: {[...o.price_history].sort((a, b) => a.changed_at.localeCompare(b.changed_at)).map((h) => `de ${money(h.old_price)} a ${money(h.new_price)}${h.reason ? ` (${h.reason})` : ''}`).join(' · ')}
           </small>
         )}
       </div>
@@ -309,9 +310,9 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
         <form className="sect" onSubmit={addEvent}>
           <div className="cols">
             <Field label="Nueva etapa">
-              <select value={ev.stage} onChange={(e) => setEv({ ...ev, stage: e.target.value })}>
+              <Select value={ev.stage} onChange={(e) => setEv({ ...ev, stage: e.target.value })}>
                 {STAGES.map((s) => <option key={s}>{s}</option>)}
-              </select>
+              </Select>
             </Field>
             {ev.stage === STAGES[STAGES.length - 1] && <Field label="Nombre de la etapa"><input value={ev.label} onChange={(e) => setEv({ ...ev, label: e.target.value })} /></Field>}
             <Field label="Mensaje para el cliente (opcional)"><input value={ev.note} onChange={(e) => setEv({ ...ev, note: e.target.value })} /></Field>

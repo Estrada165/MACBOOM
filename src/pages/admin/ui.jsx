@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, ImagePlus, X } from 'lucide-react'
 import { uploadPhoto } from '../../lib/images'
+import BaseModal from '../../components/ui/Modal'
 
 export const slugify = (s = '') =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70)
@@ -33,26 +35,11 @@ export function Field({ label, hint, children, className = '' }) {
   )
 }
 
-export function Modal({ title, onClose, children, wide }) {
-  useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', k)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', k)
-      document.body.style.overflow = ''
-    }
-  }, [onClose])
+export function Modal({ title, onClose, children, wide, subtitle, footer }) {
   return (
-    <div className="modal-wrap top" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal admin-modal glass ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
-        <header>
-          <h3>{title}</h3>
-          <button className="btn ghost" onClick={onClose} aria-label="Cerrar">✕</button>
-        </header>
-        <div className="admin-modal-body">{children}</div>
-      </div>
-    </div>
+    <BaseModal title={title} subtitle={subtitle} onClose={onClose} size={wide ? 'lg' : 'md'} footer={footer}>
+      {children}
+    </BaseModal>
   )
 }
 
@@ -99,15 +86,15 @@ export function PhotoList({ value, onChange, folder = 'equipos', max = 12 }) {
             <img src={src.replace(/\.webp$/, '_t.webp')} alt="" onError={(e) => (e.currentTarget.src = src)} />
             {i === 0 && <span className="cover">Portada</span>}
             <div className="bar">
-              <button type="button" onClick={() => move(i, -1)} aria-label="Mover antes" disabled={i === 0}>←</button>
-              <button type="button" onClick={() => onChange(value.filter((_, k) => k !== i))} aria-label="Quitar foto">✕</button>
-              <button type="button" onClick={() => move(i, 1)} aria-label="Mover después" disabled={i === value.length - 1}>→</button>
+              <button type="button" onClick={() => move(i, -1)} aria-label="Mover antes" disabled={i === 0}><ArrowLeft size={14} /></button>
+              <button type="button" onClick={() => onChange(value.filter((_, k) => k !== i))} aria-label="Quitar foto"><X size={14} /></button>
+              <button type="button" onClick={() => move(i, 1)} aria-label="Mover después" disabled={i === value.length - 1}><ArrowRight size={14} /></button>
             </div>
           </div>
         ))}
         {value.length < max && (
           <button type="button" className="drop" onClick={() => input.current?.click()} disabled={busy > 0}>
-            <b>{busy > 0 ? `Subiendo ${busy}…` : '+ Subir fotos'}</b>
+            <b><ImagePlus size={17} /> {busy > 0 ? `Subiendo ${busy}…` : 'Subir fotos'}</b>
             <small>JPG, PNG o WebP</small>
           </button>
         )}

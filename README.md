@@ -2,7 +2,7 @@
 
 Tienda de equipos Apple revisados (Ica, Perú). React + Vite + Supabase, desplegada en Vercel.
 
-Sin variables de entorno la app corre en *modo demo* con datos de ejemplo (útil para ver el diseño sin base de datos).
+Sin variables de entorno no hay datos: la tienda se ve vacía y el panel avisa qué falta conectar.
 
 ## Flujo de trabajo
 
@@ -21,7 +21,7 @@ En **SQL Editor**, en este orden:
 1. `supabase/schema.sql`: tablas, reglas y seguridad base.
 2. `supabase/002_admin.sql`: panel, Storage, seguridad de pedidos y datos de pago. Crea los buckets `productos` y `pedidos` solos.
 3. `supabase/verify.sql`: **solo lectura**. Devuelve una tabla de comprobaciones (todo en `true`, salvo el administrador hasta que lo crees).
-4. Opcional: `supabase/seed_ejemplo.sql` carga 7 equipos de ejemplo sin fotos, para que el catálogo no esté vacío mientras cargas los reales.
+4. Opcional: `supabase/seed_catalogo.sql` carga 3 equipos por categoría (sin fotos) y un pedido de ejemplo ya entregado (`/seguimiento?t=ejemplo-macboom`, DNI `12345678`). Todo se edita desde el panel; las instrucciones para borrarlo están al inicio del archivo.
 
 Ambos scripts se pueden repetir sin romper nada, pero si repites `schema.sql` repite también `002_admin.sql` después.
 

@@ -1,106 +1,212 @@
 import { Link } from 'react-router-dom'
-import Photo from '../components/Photo'
+import { motion } from 'motion/react'
+import { ArrowRight, BadgeCheck, Headset, PackageCheck, Receipt, ShieldCheck, Sparkles, Store, Truck } from 'lucide-react'
 import ProductCard from '../components/ProductCard'
-import { ModalityBadge } from '../components/Badges'
-import { MODALITIES, wa } from '../config'
+import HeroScene from '../components/art/HeroScene'
+import { CategoryArt } from '../components/art/Devices'
+import Faq from '../components/Faq'
+import Reveal from '../components/ui/Reveal'
+import { WhatsAppIcon } from '../components/ui/Brand'
+import { FALLBACK_CATEGORIES, MODALITIES, wa } from '../config'
 import { useCatalog } from '../lib/hooks'
-import { money } from '../lib/format'
+
+const WORDS = [['Tu'], ['próximo'], ['Mac,'], ['revisado', true], ['y'], ['con'], ['garantía.']]
+const TICKER = ['Revisado y probado', 'Garantía incluida', 'Boleta o factura', 'Envíos con Shalom', 'Seguimiento en vivo', 'Tienda en Ica', 'Yape, Plin y transferencia', 'Asesoría sin compromiso']
+const MODE_META = {
+  inmediata: { Icon: Store, tags: ['En tienda', 'Pruébalo antes'] },
+  preventa: { Icon: PackageCheck, tags: ['Reserva con adelanto', 'Seguimiento por etapas'] },
+  a_pedido: { Icon: Sparkles, tags: ['Precio referencial', 'Tu configuración'] },
+}
+const FEATURES = [
+  [BadgeCheck, 'Revisado equipo por equipo', 'Probamos pantalla, teclado, puertos, batería y almacenamiento antes de publicarlo.'],
+  [ShieldCheck, 'Garantía incluida', 'Cada compra tiene garantía MacBoom y su fecha de vencimiento a la vista.'],
+  [Receipt, 'Boleta o factura', 'Cada ficha te dice si el equipo incluye comprobante, sin letra chica.'],
+  [Truck, 'Seguimiento de verdad', 'Pagos, importación y envío con Shalom, en un enlace privado que se actualiza solo.'],
+]
+const STEPS = [
+  ['Elige', 'Recorre el catálogo y filtra por categoría o modalidad.'],
+  ['Reserva', 'Escríbenos por WhatsApp y separamos tu equipo con un adelanto.'],
+  ['Sigue', 'Ves tus pagos y cada etapa del envío desde tu enlace o tu cuenta.'],
+  ['Recibe', 'Recoges en tienda o en la agencia Shalom con tu clave y tu DNI.'],
+]
 
 export default function Home() {
   const { loading, products, categories } = useCatalog()
-  const featured = products.find((p) => p.status === 'disponible') || products[0]
   const available = products.filter((p) => p.status === 'disponible')
-  const counts = Object.fromEntries(categories.map((c) => [c.slug, products.filter((p) => p.category === c.slug).length]))
+  const cats = categories.length ? categories : FALLBACK_CATEGORIES
+  const counts = Object.fromEntries(cats.map((c) => [c.slug, available.filter((p) => p.category === c.slug).length]))
 
   return (
     <>
-      <section className="hero wrap">
-        <div className="hero-copy">
-          <p className="eyebrow">Equipos Apple revisados · Ica, Perú</p>
-          <h1>Tu próximo Mac, revisado y con garantía.</h1>
-          <p className="lead">
-            Stock inmediato, preventas y equipos a pedido. Sigue cada etapa de tu compra, desde la importación hasta que lo recibes.
-          </p>
-          <div className="row">
-            <Link to="/catalogo" className="btn primary big">
-              Ver catálogo
-            </Link>
-            <a className="btn big" href={wa('Hola MacBoom, quiero asesoría para elegir un equipo.')} target="_blank" rel="noreferrer">
-              Asesoría gratis
-            </a>
+      <section className="hero">
+        <div className="wrap hero-in">
+          <div className="hero-copy">
+            <motion.p className="eyebrow" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              Equipos Apple revisados · Ica, Perú
+            </motion.p>
+            <h1 aria-label="Tu próximo Mac, revisado y con garantía.">
+              {WORDS.map(([w, em], i) => (
+                <span key={w}>
+                  <span className="w" aria-hidden="true">
+                    <motion.span initial={{ y: '105%' }} animate={{ y: 0 }} transition={{ duration: 0.7, delay: 0.15 + i * 0.07, ease: [0.2, 0.8, 0.2, 1] }}>
+                      {em ? <em>{w}</em> : w}
+                    </motion.span>
+                  </span>{' '}
+                </span>
+              ))}
+            </h1>
+            <motion.p className="lead" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}>
+              Stock inmediato, preventas y equipos a pedido. Sigue cada etapa de tu compra, desde la importación hasta que lo recibes.
+            </motion.p>
+            <motion.div className="row" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }}>
+              <Link to="/catalogo" className="btn primary big">Ver catálogo <ArrowRight size={18} /></Link>
+              <a className="btn big" href={wa('Hola MacBoom, quiero asesoría para elegir un equipo.')} target="_blank" rel="noreferrer">
+                <WhatsAppIcon size={18} /> Asesoría gratis
+              </a>
+            </motion.div>
+            <motion.ul className="trust" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
+              <li><BadgeCheck size={17} /> Revisado y probado</li>
+              <li><ShieldCheck size={17} /> Garantía incluida</li>
+              <li><Truck size={17} /> Envío a todo el Perú</li>
+            </motion.ul>
           </div>
-          <ul className="trust">
-            <li>Revisado y probado</li>
-            <li>Garantía incluida</li>
-            <li>Boleta o factura</li>
-            <li>Seguimiento en vivo</li>
-          </ul>
+          <HeroScene />
         </div>
-
-        {featured && (
-          <Link to={`/producto/${featured.slug}`} className="hero-card glass" aria-label={`Destacado: ${featured.title}`}>
-            <Photo src={featured.images[0]} alt={featured.title} thumb />
-            <div>
-              <ModalityBadge modality={featured.modality} />
-              <h3>{featured.title}</h3>
-              <strong className="price">{money(featured.price)}</strong>
-            </div>
-          </Link>
-        )}
-      </section>
-
-      <section className="wrap section">
-        <h2>Explora por categoría</h2>
-        <div className="cat-grid">
-          {categories.map((c) => (
-            <Link key={c.slug} to={`/catalogo?categoria=${c.slug}`} className="cat glass">
-              {c.image_url && <img className="cat-img" src={c.image_url} alt="" loading="lazy" />}
-              <strong>{c.name}</strong>
-              <small>{counts[c.slug] ? `${counts[c.slug]} equipos` : 'Próximamente'}</small>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="wrap section">
-        <div className="section-head">
-          <h2>Disponibles ahora</h2>
-          <Link to="/catalogo" className="link">
-            Ver todo →
-          </Link>
-        </div>
-        {loading ? <div className="skeleton-grid">{[1, 2, 3].map((n) => <div key={n} className="skeleton" />)}</div> : (
-          <div className="grid">
-            {available.slice(0, 6).map((p) => (
-              <ProductCard key={p.id} p={p} />
-            ))}
+        <div className="ticker" aria-hidden="true">
+          <div className="ticker-track">
+            {[...TICKER, ...TICKER].map((t, i) => <span key={i}>{t}</span>)}
           </div>
-        )}
-      </section>
-
-      <section className="wrap section">
-        <h2>Tres formas de comprar</h2>
-        <div className="modes">
-          {Object.entries(MODALITIES).map(([k, m]) => (
-            <div key={k} className="mode glass">
-              <ModalityBadge modality={k} />
-              <p>{m.desc}</p>
-            </div>
-          ))}
         </div>
       </section>
 
       <section className="wrap section">
-        <div className="channel glass">
+        <Reveal className="section-head">
           <div>
-            <span className="badge m-inmediata">Canal de WhatsApp</span>
+            <h2>Explora por categoría</h2>
+            <p>Cinco familias, todas revisadas. Entra a la que buscas.</p>
+          </div>
+        </Reveal>
+        <div className="bento">
+          {cats.slice(0, 5).map((c, i) => (
+            <Reveal key={c.slug} delay={i * 0.06} y={28} className={`cell c${i + 1}`}>
+              <Link to={`/catalogo?categoria=${c.slug}`} className="tile">
+                <div>
+                  <small>{counts[c.slug] ? `${counts[c.slug]} disponibles` : 'Próximamente'}</small>
+                  <h3>{c.name}</h3>
+                </div>
+                <CategoryArt slug={c.slug} />
+                <span className="go"><ArrowRight size={18} /></span>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="wrap section tight">
+        <Reveal className="section-head">
+          <div>
+            <h2>Disponibles ahora</h2>
+            <p>Lo más reciente que entró a la tienda.</p>
+          </div>
+          <Link to="/catalogo" className="link">Ver todo <ArrowRight size={16} /></Link>
+        </Reveal>
+        {loading ? (
+          <div className="skeleton-grid">{[1, 2, 3].map((n) => <div key={n} className="skeleton" />)}</div>
+        ) : available.length ? (
+          <div className="grid">
+            {available.slice(0, 6).map((p) => <ProductCard key={p.id} p={p} />)}
+          </div>
+        ) : (
+          <div className="empty-block">
+            <h3>Estamos preparando el catálogo</h3>
+            <p>Escríbenos y te contamos qué equipos tenemos hoy.</p>
+            <a className="btn wa" href={wa('Hola MacBoom, ¿qué equipos tienen disponibles?')} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} /> Preguntar por WhatsApp</a>
+          </div>
+        )}
+      </section>
+
+      <section className="wrap section">
+        <Reveal className="section-head">
+          <div>
+            <h2>Comprar con calma, sin sorpresas</h2>
+            <p>Lo que hace distinta a MacBoom de un vendedor cualquiera.</p>
+          </div>
+        </Reveal>
+        <Reveal className="feat-grid">
+          {FEATURES.map(([Icon, t, d]) => (
+            <div className="feat" key={t}>
+              <div className="ic"><Icon size={21} /></div>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </div>
+          ))}
+        </Reveal>
+      </section>
+
+      <section className="wrap section">
+        <Reveal className="section-head">
+          <div>
+            <h2>Así funciona</h2>
+            <p>Cuatro pasos, y siempre sabes en cuál estás.</p>
+          </div>
+          <Link to="/como-comprar" className="link">Ver el detalle <ArrowRight size={16} /></Link>
+        </Reveal>
+        <div className="process">
+          {STEPS.map(([t, d], i) => (
+            <Reveal key={t} delay={i * 0.1} className="p-step">
+              <span className="n">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="wrap section">
+        <Reveal className="section-head">
+          <div>
+            <h2>Tres formas de comprar</h2>
+            <p>Cada equipo indica su modalidad en la tarjeta.</p>
+          </div>
+        </Reveal>
+        <div className="modes">
+          {Object.entries(MODALITIES).map(([k, m], i) => {
+            const { Icon, tags } = MODE_META[k]
+            return (
+              <Reveal key={k} delay={i * 0.08} className="cell">
+                <div className="mode">
+                  <Icon size={26} strokeWidth={1.6} />
+                  <h3>{m.label}</h3>
+                  <p>{m.desc}</p>
+                  <div className="meta">{tags.map((t) => <span key={t}>{t}</span>)}</div>
+                </div>
+              </Reveal>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="wrap section tight">
+        <Reveal className="channel">
+          <div>
             <h2>Entérate primero de lo que llega</h2>
             <p>Publicamos cada equipo que entra, las preventas antes de abrirlas y los precios especiales de la semana. Tu número queda privado.</p>
           </div>
           <a className="btn wa big" href={wa('Hola MacBoom, quiero unirme al canal.')} target="_blank" rel="noreferrer">
-            Unirme al canal
+            <WhatsAppIcon size={19} /> Unirme al canal
           </a>
-        </div>
+        </Reveal>
+      </section>
+
+      <section className="wrap section narrow">
+        <Reveal className="section-head">
+          <div>
+            <h2>Preguntas frecuentes</h2>
+            <p>Lo que más nos escriben antes de comprar.</p>
+          </div>
+          <Link to="/asesoria" className="link"><Headset size={16} /> Hablar con alguien</Link>
+        </Reveal>
+        <Reveal><Faq /></Reveal>
       </section>
     </>
   )

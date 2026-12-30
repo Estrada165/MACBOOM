@@ -1,24 +1,29 @@
 import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { MODALITIES, wa } from '../config'
 import { ModalityBadge } from '../components/Badges'
+import Reveal from '../components/ui/Reveal'
+import Faq from '../components/Faq'
+import { WhatsAppIcon } from '../components/ui/Brand'
 
 const Steps = ({ items }) => (
   <ol className="steps">
     {items.map(([t, d], i) => (
-      <li key={t} className="glass">
-        <span>{i + 1}</span>
+      <Reveal as="li" key={t} delay={Math.min(i * 0.05, 0.25)} y={14}>
+        <span>{String(i + 1).padStart(2, '0')}</span>
         <div>
           <h3>{t}</h3>
           <p>{d}</p>
         </div>
-      </li>
+      </Reveal>
     ))}
   </ol>
 )
 
 export function HowToBuy() {
   return (
-    <div className="wrap section narrow">
+    <div className="wrap page-head section narrow">
+      <p className="eyebrow">Guía</p>
       <h1>Cómo comprar</h1>
       <p className="lead">Un proceso simple, con garantía y comprobante en cada compra.</p>
       <Steps
@@ -30,19 +35,22 @@ export function HowToBuy() {
         ]}
       />
       <h2>Tres formas de comprar</h2>
-      <div className="modes">
+      <div className="modes" style={{ marginBottom: '1.6rem' }}>
         {Object.entries(MODALITIES).map(([k, m]) => (
-          <div key={k} className="mode glass"><ModalityBadge modality={k} /><p>{m.desc}</p></div>
+          <div key={k} className="mode"><ModalityBadge modality={k} /><p>{m.desc}</p></div>
         ))}
       </div>
-      <p><Link className="link" to="/envios">¿Vives fuera de Ica? Mira cómo coordinamos el envío →</Link></p>
+      <h2>Preguntas frecuentes</h2>
+      <Faq />
+      <p style={{ marginTop: '1.6rem' }}><Link className="link" to="/envios">¿Vives fuera de Ica? Mira cómo coordinamos el envío <ArrowRight size={15} /></Link></p>
     </div>
   )
 }
 
 export function Shipping() {
   return (
-    <div className="wrap section narrow">
+    <div className="wrap page-head section narrow">
+      <p className="eyebrow">Shalom</p>
       <h1>Envíos a todo el Perú</h1>
       <p className="lead">Tu equipo, hasta la puerta de tu agencia Shalom, con seguimiento.</p>
       <Steps
@@ -56,7 +64,7 @@ export function Shipping() {
         ]}
       />
       <a className="btn wa big" href={wa('Hola MacBoom, quiero coordinar el envío de un equipo a provincia.')} target="_blank" rel="noreferrer">
-        Coordinar mi envío por WhatsApp
+        <WhatsAppIcon size={19} /> Coordinar mi envío por WhatsApp
       </a>
     </div>
   )
@@ -64,8 +72,9 @@ export function Shipping() {
 
 export function Advice() {
   return (
-    <div className="wrap section narrow">
-      <h1>Te ayudamos a elegir, sin compromiso</h1>
+    <div className="wrap page-head section narrow">
+      <p className="eyebrow">Sin compromiso</p>
+      <h1>Te ayudamos a elegir</h1>
       <p className="lead">
         Escríbenos por WhatsApp y conversas con alguien del equipo, no con un bot. Te decimos qué equipo te conviene según tu uso y presupuesto, incluso si al final no compras con nosotros.
       </p>
@@ -77,7 +86,7 @@ export function Advice() {
         ]}
       />
       <a className="btn wa big" href={wa('Hola MacBoom, quiero asesoría para elegir un equipo.')} target="_blank" rel="noreferrer">
-        Escribir por WhatsApp
+        <WhatsAppIcon size={19} /> Escribir por WhatsApp
       </a>
     </div>
   )

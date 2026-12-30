@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { ChevronRight } from 'lucide-react'
 import ProductCard from '../components/ProductCard'
+import Select from '../components/ui/Select'
+import { WhatsAppIcon } from '../components/ui/Brand'
 import { MODALITIES, wa } from '../config'
 import { useCatalog } from '../lib/hooks'
 
@@ -29,9 +33,9 @@ export default function Catalog() {
   const countBy = (m) => inCat.filter((p) => p.modality === m).length
 
   return (
-    <div className="wrap section">
+    <div className="wrap page-head section">
       <nav className="crumbs" aria-label="Ruta">
-        <Link to="/">Inicio</Link> / <span>{current?.name || 'Catálogo'}</span>
+        <Link to="/">Inicio</Link> <ChevronRight size={14} /> <span>{current?.name || 'Catálogo'}</span>
       </nav>
       <h1>{current?.name || 'Catálogo'}</h1>
 
@@ -50,32 +54,32 @@ export default function Catalog() {
             )
           })}
         </div>
-        <label className="sort">
-          <span className="sr">Ordenar</span>
-          <select value={sort} onChange={(e) => set('orden', e.target.value === 'relevancia' ? '' : e.target.value)}>
+        <div className="sort">
+          <Select aria-label="Ordenar por" value={sort} onChange={(e) => set('orden', e.target.value === 'relevancia' ? '' : e.target.value)}>
             <option value="relevancia">Relevancia</option>
             <option value="precio-asc">Precio: menor a mayor</option>
             <option value="precio-desc">Precio: mayor a menor</option>
-          </select>
-        </label>
+          </Select>
+        </div>
       </div>
 
       {error && <p className="notice">No pudimos cargar el catálogo. Intenta de nuevo en un momento.</p>}
       {loading ? (
         <div className="skeleton-grid">{[1, 2, 3].map((n) => <div key={n} className="skeleton" />)}</div>
       ) : list.length ? (
-        <div className="grid">
+        <motion.div className="grid" key={`${cat}-${mod}-${sort}`} initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.05 } } }}>
           {list.map((p) => (
-            <ProductCard key={p.id} p={p} />
+            <motion.div key={p.id} variants={{ h: { opacity: 0, y: 18 }, s: { opacity: 1, y: 0 } }} transition={{ duration: 0.4 }} className="cell">
+              <ProductCard p={p} />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       ) : (
-        <p className="muted">
-          No hay equipos con ese filtro.{' '}
-          <a className="link" href={wa('Hola MacBoom, busco un equipo que no veo en el catálogo.')} target="_blank" rel="noreferrer">
-            Escríbenos y lo buscamos.
-          </a>
-        </p>
+        <div className="empty-block">
+          <h3>No hay equipos con ese filtro</h3>
+          <p>Escríbenos y lo buscamos por ti.</p>
+          <a className="btn wa" href={wa('Hola MacBoom, busco un equipo que no veo en el catálogo.')} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} /> Escribir por WhatsApp</a>
+        </div>
       )}
     </div>
   )

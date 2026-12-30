@@ -31,7 +31,7 @@ export function CartProvider({ children }) {
     const clear = () => setItems([])
     const total = items.reduce((s, i) => s + Number(i.price), 0)
     const whatsappUrl = () => {
-      const lines = items.map((i) => `• ${i.title} — ${money(i.price)}${i.modality ? ` (${i.modality})` : ''}`)
+      const lines = items.map((i) => `- ${i.title} - ${money(i.price)}${i.modality ? ` (${i.modality})` : ''}`)
       return wa(`Hola MacBoom, quiero reservar:\n${lines.join('\n')}\nTotal referencial: ${money(total)}`)
     }
     return { items, open, setOpen, add, remove, clear, has, total, whatsappUrl }

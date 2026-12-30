@@ -1,0 +1,150 @@
+-- MacBoom · catálogo inicial (OPCIONAL, sin fotos)
+-- 3 equipos por categoría + 1 pedido de ejemplo ya entregado para mostrar cómo se ve el seguimiento.
+-- Las fotos se suben después desde Panel > Equipos. Todos los precios son editables desde el panel.
+-- Ejecutar DESPUÉS de schema.sql y 002_admin.sql. Se puede correr más de una vez (no duplica).
+--
+-- Para quitar todo lo de ejemplo:
+--   delete from orders   where code = 'MB-EJEMPLO';
+--   delete from products where code like 'MB-EJ-%';
+
+do $$
+declare
+  gift int := (select min(id) from gifts);
+  cat_pro int := (select id from categories where slug = 'macbook-pro');
+  cat_air int := (select id from categories where slug = 'macbook-air');
+  cat_ipad int := (select id from categories where slug = 'ipad');
+  cat_neo int := (select id from categories where slug = 'macbook-neo');
+  cat_acc int := (select id from categories where slug = 'accesorios');
+begin
+  insert into products (code, slug, category_id, title, description, modality, condition, price, price_includes_igv, issues_receipt, specs, battery_health, battery_cycles, eta_date, reserve_pct, gift_id, status) values
+  -- ───── MacBook Pro ─────
+  ('MB-EJ-PRO-1', 'macbook-pro-14-m1-pro-16gb-512gb', cat_pro, 'MacBook Pro 14" M1 Pro | 16GB | 512GB',
+   'La Pro compacta para trabajar en serio: pantalla Liquid Retina XDR de 120 Hz, sonido de estudio y batería para todo el día. Ideal para diseño, programación y edición de video en 4K.',
+   'inmediata', 'excelente', 3699, true, true,
+   '{"Pantalla":"14.2\" Liquid Retina XDR","Procesador":"Apple M1 Pro, 8 núcleos","Memoria":"16 GB","Almacenamiento":"512 GB SSD","Puertos":"3 Thunderbolt 4, HDMI, SDXC, MagSafe 3","Año":"2021"}'::jsonb,
+   94, 132, null, 30, gift, 'disponible'),
+  ('MB-EJ-PRO-2', 'macbook-pro-16-m1-pro-32gb-1tb', cat_pro, 'MacBook Pro 16" M1 Pro | 32GB | 1TB',
+   'Pantalla de 16 pulgadas y 32 GB de memoria para cargas exigentes: edición 4K, máquinas virtuales y desarrollo con varios entornos abiertos a la vez.',
+   'preventa', 'excelente', 4599, true, true,
+   '{"Pantalla":"16.2\" Liquid Retina XDR","Procesador":"Apple M1 Pro, 10 núcleos","Memoria":"32 GB","Almacenamiento":"1 TB SSD","Puertos":"3 Thunderbolt 4, HDMI, SDXC, MagSafe 3","Año":"2021"}'::jsonb,
+   97, 88, current_date + 21, 30, gift, 'disponible'),
+  ('MB-EJ-PRO-3', 'macbook-pro-14-m3-pro-18gb-512gb', cat_pro, 'MacBook Pro 14" M3 Pro | 18GB | 512GB',
+   'Más potencia gráfica y mejor eficiencia con el chip M3 Pro. Para quien edita video, modela en 3D o compila proyectos grandes sin esperar.',
+   'a_pedido', 'excelente', 5899, true, true,
+   '{"Pantalla":"14.2\" Liquid Retina XDR","Procesador":"Apple M3 Pro, 11 núcleos","Memoria":"18 GB","Almacenamiento":"512 GB SSD","Puertos":"3 Thunderbolt 4, HDMI, SDXC, MagSafe 3","Año":"2023"}'::jsonb,
+   null, null, null, 30, gift, 'disponible'),
+
+  -- ───── MacBook Air ─────
+  ('MB-EJ-AIR-1', 'macbook-air-13-m1-8gb-256gb', cat_air, 'MacBook Air 13" M1 | 8GB | 256GB',
+   'Ligera, silenciosa y sin ventilador. La opción más inteligente para estudiar, trabajar y navegar con fluidez todo el día.',
+   'inmediata', 'muy_bueno', 1999, true, true,
+   '{"Pantalla":"13.3\" Retina","Procesador":"Apple M1, 8 núcleos","Memoria":"8 GB","Almacenamiento":"256 GB SSD","Puertos":"2 Thunderbolt / USB 4","Año":"2020"}'::jsonb,
+   91, 210, null, 30, gift, 'disponible'),
+  ('MB-EJ-AIR-2', 'macbook-air-13-m1-16gb-512gb', cat_air, 'MacBook Air 13" M1 | 16GB | 512GB',
+   'La configuración más cómoda del Air M1: el doble de memoria y almacenamiento para programar, diseñar y trabajar con muchas pestañas sin que se sienta lenta.',
+   'inmediata', 'muy_bueno', 2249, true, true,
+   '{"Pantalla":"13.3\" Retina","Procesador":"Apple M1, 8 núcleos","Memoria":"16 GB","Almacenamiento":"512 GB SSD","Puertos":"2 Thunderbolt / USB 4","Año":"2020"}'::jsonb,
+   93, 160, null, 30, gift, 'disponible'),
+  ('MB-EJ-AIR-3', 'macbook-air-15-m2-16gb-512gb', cat_air, 'MacBook Air 15" M2 | 16GB | 512GB',
+   'Pantalla amplia de 15 pulgadas en un cuerpo de solo 1,2 cm. Parlantes de seis altavoces y carga MagSafe para trabajar cómodo en cualquier lugar.',
+   'preventa', 'excelente', 3499, true, true,
+   '{"Pantalla":"15.3\" Liquid Retina","Procesador":"Apple M2, 8 núcleos","Memoria":"16 GB","Almacenamiento":"512 GB SSD","Puertos":"2 Thunderbolt / USB 4, MagSafe 3","Año":"2023"}'::jsonb,
+   98, 45, current_date + 18, 30, gift, 'disponible'),
+
+  -- ───── iPad ─────
+  ('MB-EJ-IPAD-1', 'ipad-9na-gen-64gb-wifi', cat_ipad, 'iPad 9.ª gen | 64GB | Wi-Fi | 10.2"',
+   'El iPad para empezar: perfecto para clases, lectura, videollamadas y entretenimiento. Compatible con Apple Pencil de 1.ª generación.',
+   'inmediata', 'bueno', 899, false, false,
+   '{"Pantalla":"10.2\" Retina","Procesador":"Apple A13 Bionic","Almacenamiento":"64 GB","Conectividad":"Wi-Fi","Año":"2021"}'::jsonb,
+   null, null, null, 30, null, 'disponible'),
+  ('MB-EJ-IPAD-2', 'ipad-air-m1-64gb-wifi', cat_ipad, 'iPad Air 5.ª gen M1 | 64GB | Wi-Fi',
+   'Potencia de chip M1 en un iPad delgado y liviano. Pantalla Liquid Retina de 10.9", compatible con Apple Pencil 2 y Magic Keyboard.',
+   'inmediata', 'excelente', 1950, true, true,
+   '{"Pantalla":"10.9\" Liquid Retina","Procesador":"Apple M1","Almacenamiento":"64 GB","Conectividad":"Wi-Fi","Año":"2022"}'::jsonb,
+   null, null, null, 30, null, 'disponible'),
+  ('MB-EJ-IPAD-3', 'ipad-pro-11-m2-256gb-wifi', cat_ipad, 'iPad Pro 11" M2 | 256GB | Wi-Fi',
+   'Pantalla ProMotion de 120 Hz y chip M2 para ilustrar, editar video y tomar notas con el Apple Pencil con casi cero latencia.',
+   'preventa', 'excelente', 3199, true, true,
+   '{"Pantalla":"11\" Liquid Retina, ProMotion 120 Hz","Procesador":"Apple M2","Almacenamiento":"256 GB","Conectividad":"Wi-Fi 6E","Año":"2022"}'::jsonb,
+   null, null, current_date + 14, 30, null, 'disponible'),
+
+  -- ───── MacBook Neo ─────
+  ('MB-EJ-NEO-1', 'macbook-neo-13-256gb', cat_neo, 'MacBook Neo 13" | 8GB | 256GB',
+   'La MacBook más accesible: chip A18 Pro, pantalla Liquid Retina de 13", teclado con Touch ID y hasta 16 horas de video. Ideal para el día a día y para estudiar.',
+   'inmediata', 'excelente', 2449, true, true,
+   '{"Pantalla":"13\" Liquid Retina","Procesador":"Apple A18 Pro, 6 núcleos","Memoria":"8 GB","Almacenamiento":"256 GB SSD","Puertos":"1 USB-C 3, 1 USB-C 2, jack 3.5 mm","Año":"2026"}'::jsonb,
+   100, 8, null, 30, gift, 'disponible'),
+  ('MB-EJ-NEO-2', 'macbook-neo-13-512gb', cat_neo, 'MacBook Neo 13" | 8GB | 512GB',
+   'El doble de almacenamiento para fotos, proyectos y apps, con el mismo cuerpo ligero y colorido. Incluye Touch ID en el teclado.',
+   'inmediata', 'excelente', 2899, true, true,
+   '{"Pantalla":"13\" Liquid Retina","Procesador":"Apple A18 Pro, 6 núcleos","Memoria":"8 GB","Almacenamiento":"512 GB SSD","Puertos":"1 USB-C 3, 1 USB-C 2, jack 3.5 mm","Año":"2026"}'::jsonb,
+   100, 5, null, 30, gift, 'disponible'),
+  ('MB-EJ-NEO-3', 'macbook-neo-13-512gb-color-a-pedido', cat_neo, 'MacBook Neo 13" | 512GB | Color a elección',
+   'Elige el acabado que quieras (plata, rosa, cítrico o índigo) y lo importamos para ti. Precio referencial: se confirma al coordinar.',
+   'a_pedido', 'excelente', 3099, true, true,
+   '{"Pantalla":"13\" Liquid Retina","Procesador":"Apple A18 Pro, 6 núcleos","Memoria":"8 GB","Almacenamiento":"512 GB SSD","Acabados":"Plata, Rosa, Cítrico, Índigo","Año":"2026"}'::jsonb,
+   null, null, null, 30, gift, 'disponible'),
+
+  -- ───── Accesorios ─────
+  ('MB-EJ-ACC-1', 'cargador-usb-c-70w-apple', cat_acc, 'Cargador Apple USB-C 70 W',
+   'Cargador original para MacBook Air y MacBook Pro de 13". Probado y con cable USB-C a MagSafe o USB-C según el equipo.',
+   'inmediata', 'muy_bueno', 129, false, false,
+   '{"Potencia":"70 W","Conector":"USB-C","Compatible":"MacBook Air y MacBook Pro 13\""}'::jsonb,
+   null, null, null, 30, null, 'disponible'),
+  ('MB-EJ-ACC-2', 'apple-pencil-usb-c', cat_acc, 'Apple Pencil (USB-C)',
+   'Escribe, dibuja y anota en tu iPad con precisión. Se carga y empareja por USB-C. Compatible con los iPad con puerto USB-C.',
+   'inmediata', 'excelente', 249, false, false,
+   '{"Conexión":"USB-C","Compatible":"iPad con puerto USB-C","Sensibilidad":"Inclinación y precisión de pixel"}'::jsonb,
+   null, null, null, 30, null, 'disponible'),
+  ('MB-EJ-ACC-3', 'magic-mouse-usb-c-blanco', cat_acc, 'Magic Mouse (USB-C) blanco',
+   'Superficie Multi-Touch para desplazarte con un dedo. Batería recargable y emparejamiento automático con tu Mac.',
+   'inmediata', 'excelente', 219, false, false,
+   '{"Conexión":"Bluetooth","Carga":"USB-C","Color":"Blanco"}'::jsonb,
+   null, null, null, 30, null, 'disponible')
+  on conflict (code) do nothing;
+
+  -- Equipo del pedido de ejemplo (al crear el pedido pasa a 'vendido' y aparece con la etiqueta VENDIDO)
+  insert into products (code, slug, category_id, title, description, modality, condition, price, price_includes_igv, issues_receipt, specs, battery_health, battery_cycles, reserve_pct, gift_id, status)
+  values ('MB-EJ-VENDIDO', 'macbook-air-13-m2-16gb-512gb-vendido', cat_air, 'MacBook Air 13" M2 | 16GB | 512GB',
+          'Equipo de ejemplo ya entregado. Sirve para mostrar cómo se ve el seguimiento de un pedido completo.',
+          'preventa', 'excelente', 3399, true, true,
+          '{"Pantalla":"13.6\" Liquid Retina","Procesador":"Apple M2, 8 núcleos","Memoria":"16 GB","Almacenamiento":"512 GB SSD","Año":"2022"}'::jsonb,
+          96, 62, 30, gift, 'disponible')
+  on conflict (code) do nothing;
+end $$;
+
+-- Pedido de ejemplo, completado de principio a fin. Enlace: /seguimiento?t=ejemplo-macboom  ·  DNI: 12345678
+do $$
+declare pid uuid; oid uuid;
+begin
+  if exists (select 1 from orders where code = 'MB-EJEMPLO') then return; end if;
+  select id into pid from products where code = 'MB-EJ-VENDIDO';
+  if pid is null then return; end if;
+  update products set status = 'disponible' where id = pid and status <> 'disponible';  -- el pedido lo vuelve a separar
+
+  insert into orders (code, customer_name, customer_dni, customer_phone, product_id, agreed_price, status,
+                      pickup_key, shalom_order, shalom_serial, warranty_until, notes, tracking_token, created_at)
+  values ('MB-EJEMPLO', 'Valeria Quispe', '12345678', '51900000000', pid, 3299, 'entregado',
+          '4821', '0457-1283940', 'A-4821', current_date + 170, 'Pedido de ejemplo. Puedes borrarlo cuando quieras.',
+          'ejemplo-macboom', now() - interval '14 days')
+  returning id into oid;
+
+  update orders set gift_delivered = true where id = oid;   -- regalo ya entregado
+  update products set status = 'vendido' where id = pid;
+
+  delete from order_events where order_id = oid;           -- el disparador de alta crea uno con la hora de hoy
+
+  insert into order_payments (order_id, amount, reference, paid_at) values
+    (oid, 990.00, '48213', now() - interval '14 days'),
+    (oid, 2309.00, '77120', now() - interval '3 days');
+
+  insert into order_events (order_id, stage, label, note, created_at) values
+    (oid, 'reservado',    'Equipo separado',              'Recibimos tu reserva del 30% y apartamos el equipo a tu nombre.', now() - interval '14 days'),
+    (oid, 'en_proceso',   'Videollamada de verificación', 'Te mostramos el equipo encendido, la batería y todos los puertos funcionando.', now() - interval '13 days'),
+    (oid, 'en_proceso',   'Embalado y listo para envío',  'Lo embalamos con protección antigolpes y adjuntamos el comprobante.', now() - interval '12 days'),
+    (oid, 'enviado',      'Enviado por Shalom',           'Tu orden de envío es 0457-1283940. Con ese número puedes rastrearlo en la web de Shalom.', now() - interval '11 days'),
+    (oid, 'en_proceso',   'En camino a tu ciudad',        'El paquete salió de Ica y viaja con normalidad.', now() - interval '9 days'),
+    (oid, 'listo_recojo', 'Llegó a la agencia Shalom',    'Ya puedes recogerlo. Falta el pago del saldo para liberar tu clave.', now() - interval '4 days'),
+    (oid, 'en_proceso',   'Saldo pagado: clave liberada', 'Confirmamos tu pago. Tu clave de recojo ya está disponible en este seguimiento.', now() - interval '3 days'),
+    (oid, 'entregado',    'Entregado',                    'Recogiste tu equipo. Gracias por comprar en MacBoom. Tu garantía ya está activa.', now() - interval '2 days');
+end $$;

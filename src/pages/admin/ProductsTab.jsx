@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import Select from '../../components/ui/Select'
+import { X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { CONDITIONS, MODALITIES } from '../../config'
 import { money } from '../../lib/format'
@@ -120,26 +122,26 @@ function ProductForm({ initial, categories, gifts, flash, onClose, onSaved }) {
           <Field label="Nombre del equipo"><input required value={f.title} onChange={set('title')} placeholder="MacBook Air M1 | 512GB | 16GB RAM | 13 pulgadas" /></Field>
           <div className="cols">
             <Field label="Categoría">
-              <select required value={f.category_id} onChange={set('category_id')}>
+              <Select required value={f.category_id} onChange={set('category_id')}>
                 <option value="">Elige…</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Modalidad">
-              <select value={f.modality} onChange={set('modality')}>
+              <Select value={f.modality} onChange={set('modality')}>
                 {Object.entries(MODALITIES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Estado del equipo">
-              <select value={f.condition} onChange={set('condition')}>
+              <Select value={f.condition} onChange={set('condition')}>
                 <option value="">Sin indicar</option>
                 {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Visibilidad">
-              <select value={f.status} onChange={set('status')}>
+              <Select value={f.status} onChange={set('status')}>
                 {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
           <div className="cols">
@@ -147,10 +149,10 @@ function ProductForm({ initial, categories, gifts, flash, onClose, onSaved }) {
             <Field label="Código"><input required value={f.code} onChange={set('code')} /></Field>
             <Field label="Ubicación"><input value={f.location} onChange={set('location')} /></Field>
             <Field label="Regalo incluido" hint="Solo se anuncia si hay stock">
-              <select value={f.gift_id} onChange={set('gift_id')}>
+              <Select value={f.gift_id} onChange={set('gift_id')}>
                 <option value="">Sin regalo</option>
                 {gifts.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.stock})</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
           <div className="row">
@@ -188,7 +190,7 @@ function ProductForm({ initial, categories, gifts, flash, onClose, onSaved }) {
             <div className="kv-edit" key={i}>
               <input list="spec-hints" placeholder="Pantalla" value={k} onChange={(e) => setSpec(i, 0, e.target.value)} />
               <input placeholder='13.3" Retina' value={v} onChange={(e) => setSpec(i, 1, e.target.value)} />
-              <button type="button" className="btn sm ghost" onClick={() => setF({ ...f, specs: f.specs.filter((_, n) => n !== i) })} aria-label="Quitar">✕</button>
+              <button type="button" className="btn sm ghost" onClick={() => setF({ ...f, specs: f.specs.filter((_, n) => n !== i) })} aria-label="Quitar"><X size={15} /></button>
             </div>
           ))}
           <button type="button" className="btn sm" onClick={() => setF({ ...f, specs: [...f.specs, ['', '']] })}>+ Agregar dato</button>
