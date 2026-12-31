@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
+import { useSessionUser, displayName, initialOf } from '../lib/auth'
 import { ArrowUpRight, CircleHelp, Menu, ShoppingBag, User, X, Moon, Sun } from 'lucide-react'
 import { toggleTheme } from '../lib/theme'
 import { useCart } from '../lib/cart'
@@ -19,6 +20,7 @@ export default function Navbar() {
   const cart = useCart()
   const guide = useGuide()
   const themeBtn = useRef(null)
+  const me = useSessionUser()
   const [menu, setMenu] = useState(false)
   const { search, pathname } = useLocation()
   const current = pathname === '/catalogo' ? new URLSearchParams(search).get('categoria') : null
@@ -48,15 +50,20 @@ export default function Navbar() {
             <button ref={themeBtn} className="icon-btn" onClick={() => toggleTheme(themeBtn.current)} aria-label="Cambiar entre modo claro y oscuro" title="Cambiar a modo oscuro / claro">
               <Sun size={19} className="ti-sun" /><Moon size={19} className="ti-moon" />
             </button>
-            <Link to="/cuenta" className="icon-btn hide-sm" aria-label="Mi cuenta" title="Mi cuenta">
-              <User size={19} />
-            </Link>
+            {me ? (
+              <Link to="/cuenta" className="nav-av hide-sm" aria-label={`Mi cuenta: ${displayName(me)}`} title={`Mi cuenta · ${displayName(me)}`}>{initialOf(me)}<i aria-hidden="true" /></Link>
+            ) : (
+              <Link to="/cuenta" className="icon-btn hide-sm" aria-label="Ingresar o crear cuenta" title="Ingresar">
+                <User size={19} />
+              </Link>
+            )}
             <button className="cart-btn" onClick={() => cart.setOpen(true)} aria-label={`Mi pedido, ${cart.items.length} equipos`}>
               <ShoppingBag size={17} />
               <span className="lbl">Mi pedido</span>
               {cart.items.length > 0 && <span className="count">{cart.items.length}</span>}
             </button>
             <button className="icon-btn menu-btn" onClick={() => setMenu((m) => !m)} aria-label={menu ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menu}>
+              {me && !menu && <i className="menu-dot" aria-hidden="true" />}
               {menu ? <X size={21} /> : <Menu size={21} />}
             </button>
           </div>
@@ -77,7 +84,7 @@ export default function Navbar() {
             </div>
             <p className="mn-h">Tu compra</p>
             <div className="mn-list">
-              {[['/seguimiento', 'Seguir mi pedido'], ['/cuenta', 'Mi cuenta'], ['/como-comprar', 'Cómo comprar'], ['/comparar', 'Comparar equipos'], ['/asesoria', 'Asesoría gratuita']].map(([to, label]) => (
+              {[['/seguimiento', 'Seguir mi pedido'], ['/cuenta', me ? `Mi cuenta · ${displayName(me)}` : 'Ingresar o crear cuenta'], ['/como-comprar', 'Cómo comprar'], ['/comparar', 'Comparar equipos'], ['/asesoria', 'Asesoría gratuita']].map(([to, label]) => (
                 <Link key={to} to={to} onClick={() => setMenu(false)}>{label} <ArrowUpRight size={17} /></Link>
               ))}
             </div>

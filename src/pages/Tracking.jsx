@@ -42,7 +42,6 @@ export default function Tracking() {
   const [copied, setCopied] = useState(-1)
   const [cert, setCert] = useState(false)
   const [route, setRoute] = useState(null)
-  const [learn, setLearn] = useState('')
   const { products } = useCatalog()
 
   useEffect(() => {
@@ -96,7 +95,7 @@ export default function Tracking() {
             <form className="trk-find" onSubmit={go}>
               <label htmlFor="trk-code">Código o enlace de seguimiento</label>
               <div className="trk-field">
-                <input id="trk-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Pega aquí el enlace que te enviamos" autoComplete="off" />
+                <input id="trk-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Pega tu enlace o código" autoComplete="off" />
                 <button className="btn primary" type="submit">Buscar <ArrowRight size={16} /></button>
               </div>
               <p className="trk-help">
@@ -105,13 +104,12 @@ export default function Tracking() {
             </form>
           </div>
           <div className="trk-learn">
-            <div className="trk-pills" role="tablist" aria-label="Qué verás en tu seguimiento">
-              {LEARN.map(([k, Icon, label]) => (
-                <button key={k} type="button" role="tab" aria-selected={learn === k} className={learn === k ? 'on' : ''} onClick={() => setLearn(learn === k ? '' : k)}><Icon size={17} /> {label}</button>
+            <ul className="trk-feats" aria-label="Qué verás en tu seguimiento">
+              {LEARN.map(([k, Icon, label, text]) => (
+                <li key={k}><span className="ic"><Icon size={20} /></span><div><b>{label}</b><p>{text}</p></div></li>
               ))}
-            </div>
-            <p className={`trk-cap ${learn ? 'on' : ''}`}>{learn ? LEARN.find((x) => x[0] === learn)[3] : 'Toca una opción para ver qué encontrarás en tu seguimiento.'}</p>
-            {showEx && <a className="link" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={15} /></a>}
+            </ul>
+            {showEx && <a className="btn ghost trk-ex" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={16} /></a>}
           </div>
         </div>
       </div>

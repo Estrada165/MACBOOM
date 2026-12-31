@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { supabase, noDb } from './supabase'
 
 // Qué métodos de ingreso están activos en el proyecto de Supabase (endpoint público).
@@ -36,3 +37,21 @@ export function authMessage(e) {
   if (m.includes('failed to fetch') || m.includes('network')) return 'Sin conexión. Revisa tu internet e intenta de nuevo.'
   return 'No pudimos completar la acción. Intenta de nuevo.'
 }
+
+// Usuario con sesión iniciada (o null). Se actualiza al ingresar, salir o editar el perfil.
+export function useSessionUser() {
+  const [user, setUser] = useState(null)
+  useEffect(() => {
+    if (noDb) return undefined
+    let live = true
+    supabase.auth.getSession().then(({ data }) => live && setUser(data.session?.user || null))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => live && setUser(session?.user || null))
+    return () => { live = false; sub.subscription.unsubscribe() }
+  }, [])
+  return user
+}
+export const displayName = (u) => {
+  const m = u?.user_metadata || {}
+  return m.username || m.full_name || m.name || (u?.email ? u.email.split('@')[0] : '')
+}
+export const initialOf = (u) => (displayName(u).trim()[0] || '?').toUpperCase()

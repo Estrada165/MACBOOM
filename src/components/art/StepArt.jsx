@@ -74,6 +74,21 @@ export default function StepArt({ step }) {
         </g>
       </svg>
     )
+  if (step === 5)
+    return (
+      <svg {...common}>
+        <rect x="96" y="14" width="88" height="146" rx="16" className="sa-card" />
+        <rect x="104" y="26" width="72" height="104" rx="8" className="sa-fill" />
+        <rect x="120" y="42" width="40" height="40" rx="11" fill="var(--ink)" />
+        <path d="M132 70V54l8 8 8-8v16" stroke="var(--bg)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="112" y="92" width="56" height="6" rx="3" className="sa-line" />
+        <rect x="120" y="104" width="40" height="6" rx="3" className="sa-line" />
+        <g transform="translate(176 22)" className="sa-shield">
+          <circle cx="16" cy="16" r="17" className="sa-sig-fill" />
+          <path d="M16 8a6 6 0 0 0-6 6c0 6-3 8-3 8h18s-3-2-3-8a6 6 0 0 0-6-6zM13.5 25a2.5 2.5 0 0 0 5 0" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </g>
+      </svg>
+    )
   return (
     <svg {...common}>
       <rect x="50" y="40" width="180" height="90" rx="16" className="sa-card" />

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, Check, Receipt } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Receipt, Smartphone } from 'lucide-react'
 import Modal from './ui/Modal'
 import StepArt from './art/StepArt'
 import { GUIDE_KEY, useGuide } from '../lib/guide'
@@ -32,6 +32,11 @@ const STEPS = [
     t: 'Recoge con tu clave',
     d: 'Cuando el pago está completo se libera tu clave de recojo en tu seguimiento.',
     pts: ['Preséntala con tu DNI', 'Recoge en la agencia o en la tienda de Ica'],
+  },
+  {
+    t: 'Instala la app',
+    d: 'Ten MacBoom como una app en tu celular o computador y activa las notificaciones para saber cuándo avanza tu pedido.',
+    pts: ['Necesitas iniciar sesión con tu cuenta', 'En Mi cuenta → App y avisos está el botón para instalar', 'Activa las notificaciones y te avisamos en cada etapa'],
   },
 ]
 
@@ -79,13 +84,22 @@ export default function Onboarding() {
                 <li key={x}><span className="tick"><Check size={12} strokeWidth={3} /></span>{x}</li>
               ))}
             </ul>
-            {last && (
+            {i === 3 && (
               <Link className="guide-example" to={`/seguimiento?t=${EXAMPLE_TOKEN}`} onClick={close}>
                 <span>
                   <small>Mira cómo queda</small>
                   Un pedido de ejemplo ya completado
                 </span>
                 <Receipt size={20} />
+              </Link>
+            )}
+            {last && (
+              <Link className="guide-example" to="/cuenta?s=app" onClick={close}>
+                <span>
+                  <small>Cuando quieras</small>
+                  Entrar a mi cuenta e instalar la app
+                </span>
+                <Smartphone size={20} />
               </Link>
             )}
           </motion.div>

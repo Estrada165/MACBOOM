@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Bell, BellRing, Check, Eye, EyeOff, KeyRound, Laptop, Lock, LogOut, Package, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
+import { ArrowRight, Bell, BellRing, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Package, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ORDER_STATUS } from '../config'
 import { getMyOrders } from '../lib/data'
 import { browserCanPush, enablePush, pushConfigured, pushEnabled } from '../lib/push'
 import { detectDevice } from '../lib/device'
+import { canPrompt, onInstallChange, promptInstall } from '../lib/install'
 import { useCart } from '../lib/cart'
 import Price from './ui/Price'
 import Modal from './ui/Modal'
@@ -22,8 +23,8 @@ const GROUPS = [
     ['datos', 'Mis datos', 'Perfil y contacto', User],
     ['contrasena', 'Contraseña', 'Seguridad', KeyRound],
   ]],
-  ['Preferencias', [
-    ['notificaciones', 'Notificaciones', 'Avisos de tu pedido', Bell],
+  ['Aplicación', [
+    ['app', 'App y avisos', 'Instalar y notificaciones', Smartphone],
   ]],
 ]
 const FLAT = GROUPS.flatMap(([, l]) => l)
@@ -35,7 +36,8 @@ export default function AccountPanel({ session }) {
   const meta = user.user_metadata || {}
   const [shownName, setShownName] = useState(meta.username || meta.full_name || meta.name || '')
   const [out, setOut] = useState(false)
-  const sec = FLAT.some(([k]) => k === q.get('s')) ? q.get('s') : 'compras'
+  const qs = q.get('s') === 'notificaciones' ? 'app' : q.get('s')
+  const sec = FLAT.some(([k]) => k === qs) ? qs : 'compras'
   const go = (k) => setQ(k === 'compras' ? {} : { s: k }, { replace: true })
   const label = shownName || user.email.split('@')[0]
 
@@ -46,7 +48,8 @@ export default function AccountPanel({ session }) {
       <aside className="acc-side">
         <div className="acc-who">
           <span className="acc-av" aria-hidden="true">{initials(label)}</span>
-          <div><b>{label}</b><small>{user.email}</small></div>
+          <b>{label}</b>
+          <small>{user.email}</small>
         </div>
         <nav className="acc-nav" aria-label="Mi cuenta">
           {GROUPS.map(([g, items]) => (
@@ -67,7 +70,7 @@ export default function AccountPanel({ session }) {
         {sec === 'pedido' && <CartSection />}
         {sec === 'datos' && <Data user={user} onName={setShownName} />}
         {sec === 'contrasena' && <Password user={user} />}
-        {sec === 'notificaciones' && <Notifications />}
+        {sec === 'app' && <AppSection user={user} />}
       </main>
       {out && (
         <Modal title="¿Cerrar sesión?" subtitle="Tendrás que ingresar de nuevo para ver tus pedidos." size="sm" onClose={() => setOut(false)}
@@ -234,47 +237,72 @@ function Password({ user }) {
   )
 }
 
-function steps(d, denied) {
+function installSteps(d) {
+  if (d.os === 'ios') return ['Abre esta página en Safari.', 'Toca el botón Compartir y elige Añadir a pantalla de inicio.', 'Abre MacBoom desde su nuevo ícono.']
+  if (d.os === 'android') return [`En el menú de ${d.browser} (los tres puntos) elige Instalar app o Añadir a pantalla de inicio.`, 'Confirma y abre MacBoom desde su ícono.']
+  return [`En ${d.browser}, busca el ícono de instalar al final de la barra de direcciones, o abre el menú y elige Instalar MacBoom.`, 'Confirma y se abrirá como una app aparte.']
+}
+function notifSteps(d, denied) {
   if (denied) return d.mobile
     ? ['Abre los ajustes del navegador o de la app.', 'Entra en Notificaciones del sitio macboom.vercel.app.', 'Cámbialo a Permitir y vuelve a esta página.']
     : ['Toca el candado a la izquierda de la dirección web.', 'Busca Notificaciones y cámbialo a Permitir.', 'Recarga la página y pulsa Activar.']
-  if (d.os === 'ios') return d.standalone
-    ? ['Pulsa Activar notificaciones.', 'Cuando iOS pregunte, toca Permitir.', 'Listo: te avisaremos cuando tu pedido cambie de etapa.']
-    : ['Abre esta página en Safari.', 'Toca el botón Compartir y elige Añadir a pantalla de inicio.', 'Abre MacBoom desde su nuevo ícono y vuelve a esta sección.', 'Pulsa Activar notificaciones y toca Permitir. (Requiere iOS 16.4 o superior.)']
-  if (d.os === 'android') return ['Pulsa Activar notificaciones.', 'Cuando aparezca el aviso, toca Permitir.', `Opcional: en el menú de ${d.browser} elige Instalar app para tener MacBoom como una app más.`]
-  return ['Pulsa Activar notificaciones.', `Junto a la barra de direcciones de ${d.browser} aparecerá un aviso: elige Permitir.`, 'Listo: te avisaremos aunque tengas la pestaña en segundo plano.']
+  return ['Pulsa Activar notificaciones.', d.mobile ? 'Cuando aparezca el aviso, toca Permitir.' : `Junto a la barra de direcciones de ${d.browser} aparecerá un aviso: elige Permitir.`, 'Listo: te avisaremos cada vez que tu pedido cambie de etapa.']
 }
 
-function Notifications() {
+function Step({ n, title, done, children }) {
+  return (
+    <section className={`acc-card acc-step ${done ? 'done' : ''}`}>
+      <span className="acc-step-n" aria-hidden="true">{done ? <Check size={16} /> : n}</span>
+      <div className="acc-step-b"><h3>{title}</h3>{children}</div>
+    </section>
+  )
+}
+
+function AppSection() {
   const d = useMemo(detectDevice, [])
+  const [, tick] = useState(0)
   const [on, setOn] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied'
   const configured = pushConfigured()
-  const can = browserCanPush() && configured
+  useEffect(() => onInstallChange(() => tick((x) => x + 1)), [])
   useEffect(() => { pushEnabled().then(setOn) }, [])
-  const act = async () => { setBusy(true); setErr(''); const r = await enablePush(); setOn(r.ok); if (!r.ok) setErr(r.reason); setBusy(false) }
+  const installed = d.standalone
+  const needsInstall = d.os === 'ios' && !installed
   const Dev = d.mobile ? Smartphone : Laptop
+  const act = async () => { setBusy(true); setErr(''); const r = await enablePush(); setOn(r.ok); if (!r.ok) setErr(r.reason); setBusy(false) }
   return (
     <>
-      <Head title="Notificaciones" sub="Te avisamos en tu dispositivo cada vez que tu pedido avanza." />
-      <section className="acc-card">
-        <div className="acc-dev"><Dev size={20} /><div><b>Detectamos: {d.label}</b><small>{d.browser}{d.standalone ? ' · app instalada' : ''}</small></div></div>
-        {on ? (
-          <p className="acc-msg ok"><BellRing size={16} /> Notificaciones activas en este dispositivo.</p>
+      <Head title="App y avisos" sub="Instala MacBoom como una app y entérate cuando tu pedido avance." />
+      <div className="acc-dev"><Dev size={20} /><div><b>Detectamos: {d.label}</b><small>{d.browser}{installed ? ' · app instalada' : ''}</small></div></div>
+
+      <Step n="1" title="Instala la app" done={installed}>
+        {installed ? <p className="acc-msg ok">Ya usas MacBoom como app en este dispositivo.</p> : (
+          <>
+            <p className="muted">Se abre más rápido, sin barra del navegador, y desde su ícono.</p>
+            {canPrompt() ? (
+              <div><button type="button" className="btn primary" onClick={promptInstall}><Download size={16} /> Instalar app</button></div>
+            ) : <ol className="acc-steps">{installSteps(d).map((t) => <li key={t}>{t}</li>)}</ol>}
+          </>
+        )}
+      </Step>
+
+      <Step n="2" title="Activa las notificaciones" done={on}>
+        {on ? <p className="acc-msg ok"><BellRing size={16} /> Notificaciones activas en este dispositivo.</p> : needsInstall ? (
+          <p className="muted">En iPhone y iPad, las notificaciones funcionan después de instalar la app (paso 1). Vuelve aquí desde su ícono.</p>
         ) : !browserCanPush() ? (
-          <p className="notice">Este navegador no admite notificaciones. Prueba con Chrome, Edge, Safari (iPhone con la app instalada) o Firefox.</p>
+          <p className="notice">Este navegador no admite notificaciones. Prueba con Chrome, Edge, Firefox o Safari.</p>
         ) : (
           <>
-            <h3>{configured ? `Cómo activarlas en tu ${d.label}` : `Así se activarán en tu ${d.label}`}</h3>
-            <ol className="acc-steps">{steps(d, denied).map((t) => <li key={t}>{t}</li>)}</ol>
-            {!configured && <p className="notice">Todavía no están disponibles. Cuando la tienda las habilite, aquí aparecerá el botón “Activar notificaciones”. Mientras tanto, sigue tu pedido en “Mis compras”.</p>}
-            {!denied && can && <div><button type="button" className="btn primary" disabled={busy} onClick={act}><Bell size={16} /> {busy ? 'Activando…' : 'Activar notificaciones'}</button></div>}
+            <p className="muted">Te avisamos en cada etapa: importación, envío y cuando tu equipo esté listo.</p>
+            <ol className="acc-steps">{notifSteps(d, denied).map((t) => <li key={t}>{t}</li>)}</ol>
+            {configured ? (!denied && <div><button type="button" className="btn primary" disabled={busy} onClick={act}><Bell size={16} /> {busy ? 'Activando…' : 'Activar notificaciones'}</button></div>)
+              : <p className="notice">Todavía no están disponibles. Cuando la tienda las habilite, aquí aparecerá el botón para activarlas.</p>}
             {err && <p className="acc-msg err">{err}</p>}
           </>
         )}
-      </section>
+      </Step>
     </>
   )
 }
