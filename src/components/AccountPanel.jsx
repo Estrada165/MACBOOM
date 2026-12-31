@@ -1,61 +1,86 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Bell, Check, Eye, EyeOff, Heart, KeyRound, LogOut, Package, ShoppingBag, Star, Trash2, User } from 'lucide-react'
+import { ArrowRight, Bell, BellRing, Check, Eye, EyeOff, KeyRound, Laptop, Lock, LogOut, Package, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ORDER_STATUS } from '../config'
 import { getMyOrders } from '../lib/data'
-import { pushSupported, enablePush, pushEnabled } from '../lib/push'
+import { browserCanPush, enablePush, pushConfigured, pushEnabled } from '../lib/push'
+import { detectDevice } from '../lib/device'
 import { useCart } from '../lib/cart'
 import Price from './ui/Price'
+import Modal from './ui/Modal'
+import PhoneField, { phoneDigits, phoneFull, phoneValid } from './ui/PhoneField'
 import { ReviewModal, usePendingReviews } from './Reviews'
 import { dateShort } from '../lib/format'
 
-const SECTIONS = [
-  ['pedidos', 'Mis pedidos', Package],
-  ['carrito', 'Mi pedido', ShoppingBag],
-  ['datos', 'Mis datos', User],
-  ['seguridad', 'Contraseña', KeyRound],
-  ['avisos', 'Avisos', Bell],
+const GROUPS = [
+  ['Compras', [
+    ['compras', 'Mis compras', 'Historial', Receipt],
+    ['pedido', 'Mi pedido', 'El que armas ahora', ShoppingBag],
+  ]],
+  ['Cuenta', [
+    ['datos', 'Mis datos', 'Perfil y contacto', User],
+    ['contrasena', 'Contraseña', 'Seguridad', KeyRound],
+  ]],
+  ['Preferencias', [
+    ['notificaciones', 'Notificaciones', 'Avisos de tu pedido', Bell],
+  ]],
 ]
-
+const FLAT = GROUPS.flatMap(([, l]) => l)
 const initials = (n) => (n || '?').trim().split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase()).join('') || '?'
 
 export default function AccountPanel({ session }) {
   const [q, setQ] = useSearchParams()
   const user = session.user
   const meta = user.user_metadata || {}
-  const [name, setName] = useState(meta.username || meta.full_name || meta.name || '')
-  const sec = SECTIONS.some(([k]) => k === q.get('s')) ? q.get('s') : 'pedidos'
-  const go = (k) => setQ(k === 'pedidos' ? {} : { s: k }, { replace: true })
-  useEffect(() => { document.querySelector('.acc-nav .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [sec])
-  const shown = name || user.email.split('@')[0]
+  const [shownName, setShownName] = useState(meta.username || meta.full_name || meta.name || '')
+  const [out, setOut] = useState(false)
+  const sec = FLAT.some(([k]) => k === q.get('s')) ? q.get('s') : 'compras'
+  const go = (k) => setQ(k === 'compras' ? {} : { s: k }, { replace: true })
+  const label = shownName || user.email.split('@')[0]
+
+  useEffect(() => { const nav = document.querySelector('.acc-nav'); const on = nav?.querySelector('.on'); if (nav && on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }) }, [sec])
 
   return (
-    <div className="wrap section acc">
+    <div className="acc">
       <aside className="acc-side">
         <div className="acc-who">
-          <span className="acc-av" aria-hidden="true">{initials(shown)}</span>
-          <div><b>{shown}</b><small>{user.email}</small></div>
+          <span className="acc-av" aria-hidden="true">{initials(label)}</span>
+          <div><b>{label}</b><small>{user.email}</small></div>
         </div>
         <nav className="acc-nav" aria-label="Mi cuenta">
-          {SECTIONS.map(([k, label, Icon]) => (
-            <button key={k} type="button" className={sec === k ? 'on' : ''} aria-current={sec === k ? 'page' : undefined} onClick={() => go(k)}><Icon size={18} /><span>{label}</span></button>
+          {GROUPS.map(([g, items]) => (
+            <div className="acc-grp" key={g} role="group" aria-label={g}>
+              <p>{g}</p>
+              {items.map(([k, name, sub, Icon]) => (
+                <button key={k} type="button" className={sec === k ? 'on' : ''} aria-current={sec === k ? 'page' : undefined} onClick={() => go(k)}>
+                  <Icon size={19} /><span><b>{name}</b><small>{sub}</small></span>
+                </button>
+              ))}
+            </div>
           ))}
-          <button type="button" className="out" onClick={() => supabase.auth.signOut()}><LogOut size={18} /><span>Cerrar sesión</span></button>
+          <button type="button" className="out" onClick={() => setOut(true)}><LogOut size={19} /><span><b>Cerrar sesión</b></span></button>
         </nav>
       </aside>
       <main className="acc-main" key={sec}>
-        {sec === 'pedidos' && <Orders />}
-        {sec === 'carrito' && <CartSection />}
-        {sec === 'datos' && <Data user={user} name={name} setName={setName} />}
-        {sec === 'seguridad' && <Password user={user} />}
-        {sec === 'avisos' && <Alerts />}
+        {sec === 'compras' && <Orders />}
+        {sec === 'pedido' && <CartSection />}
+        {sec === 'datos' && <Data user={user} onName={setShownName} />}
+        {sec === 'contrasena' && <Password user={user} />}
+        {sec === 'notificaciones' && <Notifications />}
       </main>
+      {out && (
+        <Modal title="¿Cerrar sesión?" subtitle="Tendrás que ingresar de nuevo para ver tus pedidos." size="sm" onClose={() => setOut(false)}
+          footer={<><button type="button" className="btn ghost" onClick={() => setOut(false)}>Cancelar</button><button type="button" className="btn primary" onClick={() => supabase.auth.signOut()}><LogOut size={16} /> Cerrar sesión</button></>}>
+          <p className="muted" style={{ margin: 0 }}>Tu pedido en curso y tus datos quedan guardados.</p>
+        </Modal>
+      )}
     </div>
   )
 }
 
 const Head = ({ title, sub }) => <header className="acc-head"><h1>{title}</h1>{sub && <p>{sub}</p>}</header>
+const Msg = ({ m }) => m && <p className={`acc-msg ${m[0]}`} role="status">{m[0] === 'ok' && <Check size={15} />} {m[1]}</p>
 
 function Orders() {
   const [orders, setOrders] = useState(null)
@@ -64,7 +89,7 @@ function Orders() {
   useEffect(() => { getMyOrders().then(setOrders).catch(() => setOrders([])) }, [])
   return (
     <>
-      <Head title="Mis pedidos" sub="Sigue cada compra etapa por etapa." />
+      <Head title="Mis compras" sub="Tu historial. Toca una compra para seguirla etapa por etapa." />
       {rv.pending.length > 0 && (
         <div className="acc-card rv-acc">
           <h3><Star size={18} /> Califica tu compra</h3>
@@ -74,8 +99,8 @@ function Orders() {
       )}
       {orders === null ? <div className="skeleton tall" /> : orders.length === 0 ? (
         <div className="acc-empty">
-          <Package size={30} />
-          <h3>Todavía no tienes pedidos</h3>
+          <span className="acc-empty-ic"><Package size={26} /></span>
+          <h3>Todavía no tienes compras</h3>
           <p>Cuando reserves un equipo con este correo, aparecerá aquí con su seguimiento.</p>
           <Link className="btn primary" to="/catalogo">Ver catálogo <ArrowRight size={17} /></Link>
         </div>
@@ -98,10 +123,10 @@ function CartSection() {
   const cart = useCart()
   return (
     <>
-      <Head title="Mi pedido" sub="Los equipos que elegiste. Aún no pagas nada: lo coordinas con un asesor." />
+      <Head title="Mi pedido" sub="Los equipos que estás eligiendo ahora. No pagas en línea: lo coordinas con un asesor." />
       {cart.items.length === 0 ? (
         <div className="acc-empty">
-          <ShoppingBag size={30} />
+          <span className="acc-empty-ic"><ShoppingBag size={26} /></span>
           <h3>Tu pedido está vacío</h3>
           <p>Agrega equipos desde el catálogo y envíalos por WhatsApp cuando estés listo.</p>
           <Link className="btn primary" to="/catalogo">Explorar equipos <ArrowRight size={17} /></Link>
@@ -125,31 +150,43 @@ function CartSection() {
   )
 }
 
-function Data({ user, name, setName }) {
+function Data({ user, onName }) {
   const meta = user.user_metadata || {}
   const [full, setFull] = useState(meta.full_name || meta.name || '')
   const [uname, setUname] = useState(meta.username || '')
-  const [phone, setPhone] = useState(meta.phone || '')
+  const [phone, setPhone] = useState(phoneDigits(meta.phone))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const save = async (e) => {
-    e.preventDefault(); setBusy(true); setMsg(null)
+    e.preventDefault(); setMsg(null)
     const u = uname.trim().replace(/^@/, '')
-    if (u && !/^[\p{L}\p{N}_.-]{3,24}$/u.test(u)) { setBusy(false); return setMsg(['err', 'El nombre de usuario debe tener de 3 a 24 caracteres: letras, números, punto, guion o guion bajo.']) }
-    const { error } = await supabase.auth.updateUser({ data: { full_name: full.trim(), username: u, phone: phone.trim() } })
-    if (!error) { await supabase.from('profiles').update({ full_name: full.trim() || null }).eq('id', user.id); setName(u || full.trim()) }
+    if (u && !/^[\p{L}\p{N}_.-]{3,24}$/u.test(u)) return setMsg(['err', 'El nombre de usuario debe tener de 3 a 24 caracteres: letras, números, punto, guion o guion bajo.'])
+    if (!phoneValid(phone)) return setMsg(['err', 'Revisa tu celular: 9 dígitos que empiecen con 9.'])
+    setBusy(true)
+    const { error } = await supabase.auth.updateUser({ data: { full_name: full.trim(), username: u, phone: phoneFull(phone) } })
+    if (!error) { await supabase.from('profiles').update({ full_name: full.trim() || null }).eq('id', user.id); onName(u || full.trim()) }
     setBusy(false)
     setMsg(error ? ['err', 'No se pudo guardar. Intenta de nuevo.'] : ['ok', 'Datos guardados'])
   }
   return (
     <>
-      <Head title="Mis datos" sub="Así te vemos en la tienda." />
-      <form className="acc-card acc-form" onSubmit={save}>
-        <label className="fld"><span>Correo</span><input value={user.email} disabled readOnly /><small className="muted">El correo es tu acceso y no se puede cambiar aquí.</small></label>
-        <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(e.target.value)} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
-        <label className="fld"><span>Nombre de usuario (opcional)</span><input value={uname} onChange={(e) => setUname(e.target.value)} maxLength={24} autoComplete="username" placeholder="ej. carlos_e" /><small className="muted">Es el nombre que se muestra en tu cuenta.</small></label>
-        <label className="fld"><span>Celular (opcional)</span><input value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+ ]/g, ''))} maxLength={16} inputMode="tel" autoComplete="tel" placeholder="9XX XXX XXX" /></label>
-        {msg && <p className={msg[0] === 'ok' ? 'ok' : 'error'} role="status">{msg[0] === 'ok' && <Check size={15} style={{ verticalAlign: '-2px' }} />} {msg[1]}</p>}
+      <Head title="Mis datos" sub="Así te ve la tienda y así podemos contactarte." />
+      <form className="acc-stack" onSubmit={save} noValidate>
+        <section className="acc-card">
+          <h3>Perfil</h3>
+          <div className="acc-grid">
+            <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(e.target.value)} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
+            <label className="fld"><span>Nombre de usuario <em>(opcional)</em></span><input value={uname} onChange={(e) => setUname(e.target.value)} maxLength={24} autoComplete="username" placeholder="ej. carlos_e" /><small className="muted">Es el que verás en tu cuenta.</small></label>
+          </div>
+        </section>
+        <section className="acc-card">
+          <h3>Contacto</h3>
+          <div className="acc-grid">
+            <label className="fld"><span>Correo</span><span className="acc-ro"><Lock size={15} /><input value={user.email} disabled readOnly /></span><small className="muted">Es tu acceso: no se puede cambiar aquí.</small></label>
+            <PhoneField id="acc-phone" value={phone} onChange={setPhone} label="Celular (opcional)" hint="Para avisarte de tu pedido." />
+          </div>
+        </section>
+        <Msg m={msg} />
         <div><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button></div>
       </form>
     </>
@@ -183,36 +220,61 @@ function Password({ user }) {
   return (
     <>
       <Head title="Contraseña" sub="Cámbiala cuando quieras." />
-      <form className="acc-card acc-form" onSubmit={submit}>
-        {hasPass && <label className="fld"><span>Contraseña actual</span><input type={type} value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" required /></label>}
-        <label className="fld"><span>Nueva contraseña</span><input type={type} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" minLength={6} required /></label>
-        <label className="fld"><span>Confirmar nueva contraseña</span><input type={type} value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" minLength={6} required /></label>
-        <button type="button" className="acc-eye" onClick={() => setShow(!show)}>{show ? <EyeOff size={16} /> : <Eye size={16} />} {show ? 'Ocultar' : 'Mostrar'} contraseñas</button>
-        {msg && <p className={msg[0] === 'ok' ? 'ok' : 'error'} role="status">{msg[0] === 'ok' && <Check size={15} style={{ verticalAlign: '-2px' }} />} {msg[1]}</p>}
+      <form className="acc-stack" onSubmit={submit}>
+        <section className="acc-card acc-narrow">
+          {hasPass && <label className="fld"><span>Contraseña actual</span><input type={type} value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" required /></label>}
+          <label className="fld"><span>Nueva contraseña</span><input type={type} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" minLength={6} required /></label>
+          <label className="fld"><span>Confirmar nueva contraseña</span><input type={type} value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" minLength={6} required /></label>
+          <button type="button" className="acc-eye" onClick={() => setShow(!show)}>{show ? <EyeOff size={16} /> : <Eye size={16} />} {show ? 'Ocultar' : 'Mostrar'} contraseñas</button>
+        </section>
+        <Msg m={msg} />
         <div><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Cambiar contraseña'}</button></div>
       </form>
     </>
   )
 }
 
-function Alerts() {
-  const [push, setPush] = useState(false)
-  const [msg, setMsg] = useState('')
-  useEffect(() => { pushEnabled().then(setPush) }, [])
+function steps(d, denied) {
+  if (denied) return d.mobile
+    ? ['Abre los ajustes del navegador o de la app.', 'Entra en Notificaciones del sitio macboom.vercel.app.', 'Cámbialo a Permitir y vuelve a esta página.']
+    : ['Toca el candado a la izquierda de la dirección web.', 'Busca Notificaciones y cámbialo a Permitir.', 'Recarga la página y pulsa Activar.']
+  if (d.os === 'ios') return d.standalone
+    ? ['Pulsa Activar notificaciones.', 'Cuando iOS pregunte, toca Permitir.', 'Listo: te avisaremos cuando tu pedido cambie de etapa.']
+    : ['Abre esta página en Safari.', 'Toca el botón Compartir y elige Añadir a pantalla de inicio.', 'Abre MacBoom desde su nuevo ícono y vuelve a esta sección.', 'Pulsa Activar notificaciones y toca Permitir. (Requiere iOS 16.4 o superior.)']
+  if (d.os === 'android') return ['Pulsa Activar notificaciones.', 'Cuando aparezca el aviso, toca Permitir.', `Opcional: en el menú de ${d.browser} elige Instalar app para tener MacBoom como una app más.`]
+  return ['Pulsa Activar notificaciones.', `Junto a la barra de direcciones de ${d.browser} aparecerá un aviso: elige Permitir.`, 'Listo: te avisaremos aunque tengas la pestaña en segundo plano.']
+}
+
+function Notifications() {
+  const d = useMemo(detectDevice, [])
+  const [on, setOn] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied'
+  const configured = pushConfigured()
+  const can = browserCanPush() && configured
+  useEffect(() => { pushEnabled().then(setOn) }, [])
+  const act = async () => { setBusy(true); setErr(''); const r = await enablePush(); setOn(r.ok); if (!r.ok) setErr(r.reason); setBusy(false) }
+  const Dev = d.mobile ? Smartphone : Laptop
   return (
     <>
-      <Head title="Avisos" sub="Entérate cuando tu pedido avance." />
-      <div className="acc-card">
-        {!pushSupported() ? <p className="muted">Este dispositivo no admite avisos. Prueba desde tu celular, con la web instalada.</p> : push ? (
-          <p className="ok"><Check size={15} style={{ verticalAlign: '-2px' }} /> Te avisaremos cuando tu pedido cambie de etapa.</p>
+      <Head title="Notificaciones" sub="Te avisamos en tu dispositivo cada vez que tu pedido avanza." />
+      <section className="acc-card">
+        <div className="acc-dev"><Dev size={20} /><div><b>Detectamos: {d.label}</b><small>{d.browser}{d.standalone ? ' · app instalada' : ''}</small></div></div>
+        {on ? (
+          <p className="acc-msg ok"><BellRing size={16} /> Notificaciones activas en este dispositivo.</p>
+        ) : !browserCanPush() ? (
+          <p className="notice">Este navegador no admite notificaciones. Prueba con Chrome, Edge, Safari (iPhone con la app instalada) o Firefox.</p>
         ) : (
           <>
-            <p className="muted">Recibe una notificación cada vez que avancemos tu pedido, como en una app de compras.</p>
-            <div><button className="btn primary" onClick={async () => { const r = await enablePush(); setPush(r.ok); setMsg(r.ok ? '' : r.reason) }}>Activar avisos</button></div>
-            {msg && <p className="error">{msg}</p>}
+            <h3>Cómo activarlas en tu {d.label}</h3>
+            <ol className="acc-steps">{steps(d, denied).map((t) => <li key={t}>{t}</li>)}</ol>
+            {!configured && <p className="notice">Esta función se está habilitando en la tienda: pronto podrás activarla desde aquí. La guía te deja listo el dispositivo.</p>}
+            {!denied && can && <div><button type="button" className="btn primary" disabled={busy} onClick={act}><Bell size={16} /> {busy ? 'Activando…' : 'Activar notificaciones'}</button></div>}
+            {err && <p className="acc-msg err">{err}</p>}
           </>
         )}
-      </div>
+      </section>
     </>
   )
 }

@@ -13,6 +13,7 @@ import { GoogleIcon, Wordmark } from '../components/ui/Brand'
 import SiteImg from '../components/ui/SiteImg'
 import Price from '../components/ui/Price'
 import AccountPanel from '../components/AccountPanel'
+import PhoneField, { phoneFull, phoneValid } from '../components/ui/PhoneField'
 import { dateShort } from '../lib/format'
 
 const BACK = () => `${window.location.origin}/cuenta`
@@ -61,6 +62,7 @@ const POINTS = [
 function AuthScreen({ s, methods, recovery, onRecovered }) {
   const [mode, setMode] = useState(recovery ? 'new' : new URLSearchParams(window.location.search).get('modo') === 'enlace' ? 'magic' : 'in') // in | up | magic | forgot | new
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
   const [show, setShow] = useState(false)
@@ -81,10 +83,11 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pass })
         if (error) throw error
       } else if (mode === 'up') {
+        if (!phoneValid(phone)) { setBusy(false); return setErr('Revisa tu celular: 9 dígitos que empiecen con 9.') }
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password: pass,
-          options: { data: { full_name: name.trim() || null }, emailRedirectTo: BACK() },
+          options: { data: { full_name: name.trim() || null, phone: phoneFull(phone) || null }, emailRedirectTo: BACK() },
         })
         if (error) throw error
         if (data.user && data.user.identities?.length === 0) throw { code: 'user_already_exists' }
@@ -197,6 +200,7 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
                     {mode === 'up' && <small className="muted">Usa un correo real al que tengas acceso: ahí te llegan tu enlace de seguimiento y los avisos de tu pedido.</small>}
                   </label>
                 )}
+                {mode === 'up' && <PhoneField id="su-phone" value={phone} onChange={setPhone} label="Celular (opcional)" hint="Para poder contactarte por tu pedido." />}
                 {showPass && (
                   <label className="fld">
                     <span className="fld-row">

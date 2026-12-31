@@ -5,6 +5,8 @@ import { supabase, noDb } from './supabase'
 // en la pantalla de inicio (iOS 16.4 o superior).
 const KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY
 
+export const pushConfigured = () => !noDb && !!KEY
+export const browserCanPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 export const pushSupported = () =>
   !noDb && !!KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
