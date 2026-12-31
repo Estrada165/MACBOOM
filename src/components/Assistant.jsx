@@ -32,6 +32,19 @@ function Rich({ text }) {
 
 const ASKS_ORDER = /\b(mi|mis|ver)\b.*\b(pedido|pedidos|compra|compras)\b|seguimiento|rastre|donde esta mi|estado de mi/i
 
+// Fila deslizable: se arrastra con el mouse (PC) y la rueda también la mueve de lado.
+function dragScroll() {
+  let down = false, x0 = 0, s0 = 0, moved = false
+  return {
+    onMouseDown: (e) => { down = true; moved = false; x0 = e.pageX; s0 = e.currentTarget.scrollLeft; e.currentTarget.classList.add('grabbing') },
+    onMouseMove: (e) => { if (!down) return; const dx = e.pageX - x0; if (Math.abs(dx) > 4) moved = true; e.currentTarget.scrollLeft = s0 - dx },
+    onMouseUp: (e) => { down = false; e.currentTarget.classList.remove('grabbing') },
+    onMouseLeave: (e) => { down = false; e.currentTarget.classList.remove('grabbing') },
+    onClickCapture: (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false } },
+    onWheel: (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY },
+  }
+}
+
 export default function Assistant() {
   const { products } = useCatalog()
   const [open, setOpen] = useState(false)
@@ -179,7 +192,7 @@ export default function Assistant() {
             </div>
 
             {msgs.length < 3 && !busy && (
-              <div className="ai-quick">
+              <div className="ai-quick" {...dragScroll()}>
                 <button className="ai-q-orders" onClick={() => send('Ver mis pedidos')}><PackageSearch size={14} /> Ver mis pedidos</button>
                 {QUICK.map((q) => <button key={q} onClick={() => send(q)}>{q}</button>)}
               </div>

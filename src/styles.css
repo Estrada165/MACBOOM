@@ -1983,3 +1983,58 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 .tour-act { display: flex; justify-content: flex-end; gap: 0.5rem; }
 @keyframes tourIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .tour-ring, .tour-pop { transition: none; animation: none; } }
+
+/* ===== Ronda 10b ===== */
+/* producto: sin sticky, "Sobre este equipo" bajo la foto */
+@media (min-width: 901px) { .pdp-left { position: static; } }
+.pdp-left .pdp-about { padding: 0.4rem 0.3rem 0; border: 0; background: none; box-shadow: none; }
+.pdp-left .pdp-about h2 { font-size: 1.1rem; margin: 0 0 0.45rem; }
+.pdp-left .pdp-about p { margin: 0; color: var(--muted); line-height: 1.7; }
+
+/* ofertas */
+.promo-tag { display: inline-flex; align-items: center; padding: 0.22rem 0.6rem; border-radius: 99px; background: #e5484d; color: #fff; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.01em; }
+.pill-tag.promo-tag { background: #e5484d; color: #fff; border-color: transparent; }
+.old-line { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.78rem; }
+.old-line em { font-style: normal; font-weight: 650; color: #d23a3f; }
+.old-line.big { margin-bottom: 0.15rem; }
+.pp-price { display: grid; gap: 0.1rem; }
+.promo-note { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.8rem 1rem; border-radius: 16px; border: 1px solid color-mix(in srgb, #e5484d 30%, var(--line)); background: color-mix(in srgb, #e5484d 7%, var(--surface)); color: #c93036; }
+.promo-note span { color: var(--ink); font-size: 0.9rem; }
+.offers-sec .section-head h2 { background: linear-gradient(90deg, var(--ink), #e5484d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* seguimiento: chips sin recortes, abonos con aire, documentos cuadrados */
+.t-chips { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.t-chips > div b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; flex-wrap: wrap; }
+.pay-list { gap: 0.75rem; padding: 0.15rem; }
+.pay-list li { margin: 0; border: 1px solid var(--line); background: var(--surface-2); padding: 0.95rem 1.1rem; box-shadow: none; }
+.pay-list li + li { border-top: 1px solid var(--line); }
+.doc-grid { align-items: stretch; gap: 1rem; }
+.doc-grid .doc-card { width: 100%; height: 100%; }
+.doc-grid.n1 { grid-template-columns: 1fr; max-width: 520px; }
+@media (max-width: 900px) and (min-width: 421px) { .doc-grid.n3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* seguimiento: portada */
+.trk-badge { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; background: var(--ink); color: var(--bg); margin-bottom: 1rem; box-shadow: var(--shadow); }
+.ai-quick { cursor: grab; user-select: none; } .ai-quick.grabbing { cursor: grabbing; scroll-snap-type: none; }
+
+/* admin: campañas */
+.camp-list { display: grid; gap: 0.8rem; }
+.camp { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); }
+.camp h3 { margin: 0.25rem 0; } .camp p { margin: 0; display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.88rem; }
+.camp-state { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 99px; font-size: 0.74rem; font-weight: 700; background: var(--surface-2); color: var(--muted); }
+.camp-state.live { background: color-mix(in srgb, #22a55b 16%, var(--surface)); color: #168a48; }
+.camp-state.soon { background: var(--brand-soft); color: var(--brand); }
+.camp-meta { display: grid; text-align: right; } .camp-meta b { font-size: 1.15rem; } .camp-meta small { color: var(--muted); }
+.camp-act { display: flex; gap: 0.4rem; align-items: center; }
+.camp-done, .camp-paused { opacity: 0.7; }
+.camp-prods { display: grid; gap: 0.5rem; max-height: 340px; overflow: auto; padding: 0.15rem; }
+.cp { display: grid; grid-template-columns: 1fr auto 130px; gap: 0.8rem; align-items: center; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.cp.on { border-color: var(--brand); background: var(--brand-soft); }
+.cp label { display: flex; gap: 0.6rem; align-items: center; cursor: pointer; } .cp small { display: block; color: var(--muted); font-size: 0.78rem; }
+.cp-price { font-size: 0.85rem; text-align: right; } .cp-price s { color: var(--muted); }
+.cp input[type="number"] { width: 130px; }
+@media (max-width: 700px) { .camp { grid-template-columns: 1fr; } .camp-meta { text-align: left; } .cp { grid-template-columns: 1fr; } .cp-price { text-align: left; } .cp input[type="number"] { width: 100%; } }
+#camp-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.1rem; }
+#camp-form .wide-col { grid-column: 1 / -1; }
+#camp-form .check { display: flex; gap: 0.6rem; align-items: center; }
+@media (max-width: 640px) { #camp-form { grid-template-columns: 1fr; } }

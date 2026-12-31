@@ -1,3 +1,4 @@
+import { promoOf } from '../lib/promo'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
@@ -134,6 +135,12 @@ export default function Product() {
       <div className="product-top">
         <div className="pdp-left">
           <Gallery key={p.id} images={p.images} title={p.title} />
+          {p.description && (
+            <div className="pdp-about">
+              <h2>Sobre este equipo</h2>
+              <p>{p.description}</p>
+            </div>
+          )}
         </div>
 
         <div className="buybox">
@@ -147,7 +154,10 @@ export default function Product() {
           <div className="price-panel glass">
             <small>{priceLabel}</small>
             <div className="pp-line">
-              <Price value={p.price} size="xl" />
+              <span className="pp-price">
+                {promoOf(p) && !sold && <span className="old-line big"><Price value={promoOf(p).old} size="md" strike /><b className="promo-tag">-{promoOf(p).pct}%</b></span>}
+                <Price value={p.price} size="xl" />
+              </span>
               <span className="pp-note"><Check size={14} /> {p.issues_receipt ? 'Incluye boleta o factura' : 'Sin boleta ni factura · precio sin IGV'}</span>
             </div>
             {sold ? (
@@ -174,6 +184,9 @@ export default function Product() {
           </div>
 
           <div className="bb-extra">
+            {promoOf(p) && !sold && (
+              <p className="promo-note"><Tag size={16} /> <span><b>{promoOf(p).label}</b>{promoOf(p).ends ? <> · hasta el {dateLong(promoOf(p).ends)}</> : null}</span></p>
+            )}
             {p.gift_available && p.gift_name && (
               <div className="gift"><span className="gi"><Gift size={18} /></span><span><b>Incluye de regalo</b> {p.gift_name}<em>Sujeto a disponibilidad</em></span></div>
             )}
@@ -189,12 +202,6 @@ export default function Product() {
               <li><Store size={17} /><b>Pruébalo</b><small>en tienda, Ica</small></li>
             </ul>
           </div>
-          {p.description && (
-            <div className="pdp-about">
-              <h2>Sobre este equipo</h2>
-              <p>{p.description}</p>
-            </div>
-          )}
         </div>
       </div>
 

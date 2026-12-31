@@ -24,6 +24,7 @@ export default function Account() {
   const [push, setPush] = useState(false)
   const [pushMsg, setPushMsg] = useState('')
   const [methods, setMethods] = useState(null)
+  const [mReady, setMReady] = useState(false)
 
   useEffect(() => {
     if (noDb) return setReady(true)
@@ -32,7 +33,7 @@ export default function Account() {
       setSession(sn)
       if (ev === 'PASSWORD_RECOVERY') setRecovery(true)
     })
-    authSettings().then(setMethods)
+    authSettings().then((m) => { setMethods(m); setMReady(true) })
     return () => sub.subscription.unsubscribe()
   }, [])
 
@@ -42,7 +43,7 @@ export default function Account() {
     pushEnabled().then(setPush)
   }, [session])
 
-  if (!ready) return <div className="wrap section"><div className="skeleton tall" /></div>
+  if (!ready || (!session && !noDb && !mReady)) return <div className="wrap section"><div className="skeleton tall" /></div>
 
   if (noDb)
     return (

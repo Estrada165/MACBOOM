@@ -35,6 +35,13 @@ export async function getProducts() {
   return data.map(normalize)
 }
 
+export async function getCampaigns() {
+  if (noDb) return []
+  const { data, error } = await supabase.from('campaigns').select('*, items:campaign_items(product_id,promo_price)').eq('active', true)
+  if (error) return [] // la tabla puede no existir todavía (SQL 008)
+  return data || []
+}
+
 export async function getLive() {
   if (noDb) return { active: false }
   const { data } = await supabase

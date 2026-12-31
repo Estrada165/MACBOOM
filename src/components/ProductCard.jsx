@@ -6,6 +6,7 @@ import Photo from './Photo'
 import Price from './ui/Price'
 import { useCart } from '../lib/cart'
 import { useTagMap } from '../lib/hooks'
+import { promoOf } from '../lib/promo'
 import { dateShort } from '../lib/format'
 import { CATEGORY_LABEL, MODALITIES } from '../config'
 
@@ -34,6 +35,7 @@ export default function ProductCard({ p }) {
       : p.modality === 'a_pedido'
       ? 'Llega por pedido'
       : 'Entrega inmediata'
+  const promo = !sold ? promoOf(p) : null
   const gift = p.gift_available && p.gift_name && !sold
 
   return (
@@ -42,6 +44,7 @@ export default function ProductCard({ p }) {
         <Photo src={p.images[0]} alt={p.title} thumb onLoad={(e) => setWide(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 1.2)} />
         <span className="card-badges">
           {mode && <span className={`pill-tag ${mode.cls}`}><i aria-hidden="true" /> {mode.short}</span>}
+          {promo && <span className="pill-tag promo-tag">-{promo.pct}%</span>}
           {tags.map((t) => <TagChip key={t.id} tag={t} />)}
         </span>
         {sold && <span className="sash">{p.status === 'vendido' ? 'Vendido' : 'Separado'}</span>}
@@ -58,6 +61,7 @@ export default function ProductCard({ p }) {
         <div className="pc-price">
           <div>
             <small>{p.modality === 'preventa' ? 'Precio de preventa' : p.modality === 'a_pedido' ? 'Precio referencial' : 'Precio'}</small>
+            {promo && <span className="old-line"><Price value={promo.old} size="sm" strike /></span>}
             <Price value={p.price} size="md" />
           </div>
           <small className="pc-note">{note}</small>

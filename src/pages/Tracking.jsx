@@ -87,7 +87,7 @@ export default function Tracking() {
       <div className="wrap page-head section">
         <div className="trk-land">
           <div className="trk-copy">
-            <p className="eyebrow">Seguimiento</p>
+            <span className="trk-badge"><MapPin size={22} /></span>
             <h1>Sigue tu compra</h1>
             <p className="lead">Tus pagos, la importación y el envío, en un solo lugar.</p>
             <form className="trk-find" onSubmit={go}>

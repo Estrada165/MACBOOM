@@ -1,3 +1,5 @@
+import { promoOf } from '../lib/promo'
+import { dateLong } from '../lib/format'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowRight, BadgeCheck, Headset, PackageCheck, Receipt, ShieldCheck, Sparkles, Store, Truck } from 'lucide-react'
@@ -42,6 +44,7 @@ const CAT_DESC = {
 export default function Home() {
   const { loading, products, categories } = useCatalog()
   const available = products.filter((p) => p.status === 'disponible')
+  const offers = available.filter((p) => promoOf(p))
   const cats = categories.length ? categories : FALLBACK_CATEGORIES
   const counts = Object.fromEntries(cats.map((c) => [c.slug, available.filter((p) => p.category === c.slug).length]))
 
@@ -129,6 +132,19 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {offers.length > 0 && (
+        <section className="wrap section tight offers-sec">
+          <Reveal className="section-head">
+            <div>
+              <h2>{promoOf(offers[0]).label}: precios especiales</h2>
+              <p>Equipos con descuento por tiempo limitado{promoOf(offers[0]).ends ? `, hasta el ${dateLong(promoOf(offers[0]).ends)}` : ''}.</p>
+            </div>
+            <Link to="/catalogo" className="link">Ver catálogo <ArrowRight size={16} /></Link>
+          </Reveal>
+          <div className="grid">{offers.slice(0, 3).map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        </section>
+      )}
 
       <section className="wrap section">
         <Reveal className="section-head">

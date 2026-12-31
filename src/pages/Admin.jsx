@@ -4,9 +4,10 @@ import OrdersTab from './admin/OrdersTab'
 import ProductsTab from './admin/ProductsTab'
 import SettingsTab from './admin/SettingsTab'
 import LiveTab from './admin/LiveTab'
+import CampaignsTab from './admin/CampaignsTab'
 import { GoogleIcon } from '../components/ui/Brand'
 
-const TABS = [['pedidos', 'Pedidos'], ['equipos', 'Equipos'], ['ajustes', 'Ajustes'], ['live', 'En vivo']]
+const TABS = [['pedidos', 'Pedidos'], ['equipos', 'Equipos'], ['ofertas', 'Ofertas'], ['ajustes', 'Ajustes'], ['live', 'En vivo']]
 
 export default function Admin() {
   const [session, setSession] = useState(undefined)
@@ -92,6 +93,7 @@ export default function Admin() {
       </div>
       {tab === 'pedidos' && <OrdersTab flash={flash} methods={refs.methods} />}
       {tab === 'equipos' && <ProductsTab flash={flash} categories={refs.categories} gifts={refs.gifts} tags={refs.tags} />}
+      {tab === 'ofertas' && <CampaignsTab flash={flash} />}
       {tab === 'ajustes' && <SettingsTab flash={flash} {...refs} reload={loadRefs} />}
       {tab === 'live' && <LiveTab flash={flash} />}
     </div>
