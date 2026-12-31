@@ -1,21 +1,7 @@
 import { motion } from 'motion/react'
-import { BadgeCheck } from 'lucide-react'
 import { LaptopArt } from './Devices'
 import SiteImg from '../ui/SiteImg'
 import { DEFAULT_IMAGES, useSite } from '../../lib/site'
-
-// Insignia fija de garantía.
-function Seal() {
-  return (
-    <motion.div className="seal" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-      <span className="seal-core"><BadgeCheck size={22} /></span>
-      <div className="seal-txt">
-        <strong>Garantía MacBoom</strong>
-        <small>Revisado y probado · Ica, Perú</small>
-      </div>
-    </motion.div>
-  )
-}
 
 function Fallback() {
   return (
@@ -37,7 +23,6 @@ export default function HeroScene() {
         <SiteImg className="ph" src={src} fallback={<Fallback />} />
         <div className="shade" />
       </motion.div>
-      <Seal />
     </div>
   )
 }

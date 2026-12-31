@@ -38,6 +38,11 @@ export default function Assistant() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [session, setSession] = useState(false)
+  const [hint, setHint] = useState(false)
+  useEffect(() => {
+    const a = setTimeout(() => setHint(true), 3500), b = setTimeout(() => setHint(false), 9500)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [])
   const end = useRef(null)
   const input = useRef(null)
 
@@ -110,7 +115,7 @@ export default function Assistant() {
     <>
       <AnimatePresence>
         {!open && (
-          <motion.button className="ai-fab" onClick={() => setOpen(true)} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} aria-label="Abrir asistente MacAI">
+          <motion.button className={`ai-fab ${hint ? 'hint' : ''}`} onClick={() => setOpen(true)} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} aria-label="Abrir asistente MacAI">
             <span className="ai-fab-ic"><Sparkles size={20} /></span>
             <span className="ai-fab-t">Pregunta a MacAI</span>
           </motion.button>

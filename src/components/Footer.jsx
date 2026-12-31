@@ -42,11 +42,6 @@ export default function Footer() {
             <Wordmark />
             <p>Equipos Apple revisados, con garantía. Boleta o factura. Tienda en Ica, envíos a todo el Perú.</p>
             <div className="foot-contact" aria-label="Redes y contacto">
-              <a className="fc-wa" href={wa('Hola MacBoom')} target="_blank" rel="noreferrer">
-                <span className="fc-ic"><WhatsAppIcon size={22} /></span>
-                <span><b>Escríbenos por WhatsApp</b><small>Respuesta rápida · asesoría sin costo</small></span>
-                <ArrowRight size={18} />
-              </a>
               {social.length > 0 && (
                 <div className="fc-soc">
                   {social.map(([url, label, Icon]) => (
@@ -61,7 +56,6 @@ export default function Footer() {
             <Link className="lk" to="/catalogo"><Store size={16} /> Catálogo</Link>
             <Link className="lk" to="/como-comprar"><CircleHelp size={16} /> Cómo comprar</Link>
             <Link className="lk" to="/envios"><Truck size={16} /> Envíos</Link>
-            <Link className="lk" to="/asesoria"><WhatsAppIcon size={16} /> Asesoría gratuita</Link>
           </div>
           <div>
             <h4>Tu pedido</h4>
@@ -74,7 +68,7 @@ export default function Footer() {
             <div className="foot-info">
               <div><MapPin size={17} /><span>{s.address || 'Ica, Perú'}<small>Atención en tienda</small></span></div>
               <div><Clock size={17} /><span>{s.hours || 'Escríbenos para coordinar tu visita'}<small>Horario</small></span></div>
-              <div><WhatsAppIcon size={17} /><span>Respuesta por WhatsApp<small>Asesoría sin costo</small></span></div>
+              <div><Truck size={17} /><span>Envíos con Shalom<small>A todo el Perú, con seguimiento</small></span></div>
             </div>
           </div>
         </div>

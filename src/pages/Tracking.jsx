@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wand2 } from 'lucide-react'
 import ImageViewer from '../components/ImageViewer'
@@ -21,6 +21,8 @@ import ProductCard from '../components/ProductCard'
 // El enlace lleva solo un token. El DNI se escribe aquí y se valida en el servidor.
 export default function Tracking() {
   const [params] = useSearchParams()
+  const nav = useNavigate()
+  const [code, setCode] = useState('')
   const token = params.get('t') || ''
   const isExample = token === EXAMPLE_TOKEN
   const [dni, setDni] = useState('')
@@ -63,23 +65,55 @@ export default function Tracking() {
     }
   }
 
+  const go = (e) => {
+    e.preventDefault()
+    const raw = code.trim()
+    if (!raw) return
+    let t = raw
+    try { t = new URL(raw).searchParams.get('t') || raw } catch {}
+    nav(`/seguimiento?t=${encodeURIComponent(t)}`)
+  }
+
+  if (!order && !token)
+    return (
+      <div className="wrap page-head section">
+        <div className="trk-land">
+          <div className="trk-copy">
+            <p className="eyebrow">Seguimiento</p>
+            <h1>Sigue tu compra</h1>
+            <p className="lead">Tus pagos, la importación y el envío, en un solo lugar.</p>
+            <form className="trk-find" onSubmit={go}>
+              <label htmlFor="trk-code">Código o enlace de seguimiento</label>
+              <div className="trk-field">
+                <input id="trk-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Pega aquí el enlace que te enviamos" autoComplete="off" />
+                <button className="btn primary" type="submit">Buscar <ArrowRight size={16} /></button>
+              </div>
+              <p className="trk-help">
+                ¿No lo tienes? <a className="link" href={wa('Hola MacBoom, necesito mi enlace de seguimiento.')} target="_blank" rel="noreferrer">Escríbenos por WhatsApp</a> o entra a <Link className="link" to="/cuenta">Mi cuenta</Link> para ver todos tus pedidos.
+              </p>
+            </form>
+          </div>
+          <aside className="trk-steps" aria-label="Qué verás en tu seguimiento">
+            <h2>Qué verás aquí</h2>
+            <ol>
+              <li><span><PackageCheck size={18} /></span><div><b>Importación USA → Perú</b><small>Compra, almacén, embarque, aduana y llegada a tienda.</small></div></li>
+              <li><span><Truck size={18} /></span><div><b>Envío en Perú</b><small>Guía, entrega a Shalom y código para rastrearlo.</small></div></li>
+              <li><span><KeyRound size={18} /></span><div><b>Pagos y clave de recojo</b><small>Cada abono registrado y tu clave al completar el pago.</small></div></li>
+            </ol>
+            <a className="btn" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={16} /></a>
+          </aside>
+        </div>
+      </div>
+    )
+
   if (!order)
     return (
       <div className="wrap page-head section narrow">
         <p className="eyebrow">Seguimiento</p>
         <h1>Sigue tu compra</h1>
         <p className="lead">Tus pagos, la importación y el envío, en un solo lugar.</p>
-        {!token ? (
-          <div className="notice">
-            Abre el enlace de seguimiento que te enviamos por WhatsApp. ¿No lo tienes?{' '}
-            <a className="link" href={wa('Hola MacBoom, necesito mi enlace de seguimiento.')} target="_blank" rel="noreferrer">Escríbenos</a>.
-            <div style={{ marginTop: '0.8rem' }}>
-              <a className="link" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={15} /></a>
-            </div>
-          </div>
-        ) : (
-          <>
-            {isExample && (
+        {isExample && (
+
               <div className="demo-hint">
                 <p><b>Este es un pedido de ejemplo.</b> Así verá un cliente su compra completa. El DNI es {EXAMPLE_DNI}.</p>
                 <button className="btn sm" type="button" onClick={() => setDni(EXAMPLE_DNI)}><Wand2 size={15} /> Usar el DNI de ejemplo</button>
@@ -97,8 +131,6 @@ export default function Tracking() {
               {state === 'error' && <p className="error">Hubo un problema de conexión. Intenta de nuevo.</p>}
               <small className="muted"><ShieldCheck size={14} style={{ verticalAlign: '-2px' }} /> Tu DNI se verifica en el servidor y nunca aparece en el enlace.</small>
             </form>
-          </>
-        )}
       </div>
     )
 

@@ -64,11 +64,10 @@ export default function Home() {
                 <WhatsAppIcon size={18} /> Asesoría gratis
               </button>
             </motion.div>
-            <motion.ul className="trust" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
-              <li><BadgeCheck size={17} /> Revisado y probado</li>
-              <li><ShieldCheck size={17} /> Garantía incluida</li>
-              <li><Truck size={17} /> Envío a todo el Perú</li>
-            </motion.ul>
+            <motion.div className="hero-seal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.05 }}>
+              <span className="hs-core"><BadgeCheck size={22} /></span>
+              <span className="hs-txt"><strong>Garantía MacBoom</strong><small>Revisado y probado · Boleta o factura · Envío a todo el Perú</small></span>
+            </motion.div>
           </div>
           <HeroScene />
         </div>

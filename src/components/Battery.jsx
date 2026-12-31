@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BatteryCharging, Info, RefreshCw, ShieldCheck } from 'lucide-react'
 import Modal from './ui/Modal'
 
@@ -9,13 +9,23 @@ const level = (h) => (h >= 90 ? { k: 'ok', t: 'Excelente' } : h >= 85 ? { k: 'go
 
 export default function Battery({ health, cycles, kind = 'laptop' }) {
   const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || seen) return
+    if (!('IntersectionObserver' in window)) return setSeen(true)
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.35 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen])
   if (health == null) return null
   const lv = level(health)
   const rated = RATED[kind] || 1000
   const used = cycles != null ? Math.min(100, Math.round((cycles / rated) * 100)) : null
 
   return (
-    <div className={`batt b-${lv.k}`}>
+    <div ref={ref} className={`batt b-${lv.k} ${seen ? 'in' : ''}`}>
       <div className="batt-top">
         <span className="batt-ic"><BatteryCharging size={17} /></span>
         <div className="batt-title">

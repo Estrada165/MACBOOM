@@ -55,7 +55,15 @@ export default function Product() {
       </nav>
 
       <div className="product-top">
-        <Gallery key={p.id} images={p.images} title={p.title} />
+        <div className="pdp-left">
+          <Gallery key={p.id} images={p.images} title={p.title} />
+          {p.description && (
+            <div className="pdp-about">
+              <h2>Sobre este equipo</h2>
+              <p>{p.description}</p>
+            </div>
+          )}
+        </div>
 
         <div className="buybox">
           <div className="badge-row">
@@ -64,23 +72,13 @@ export default function Product() {
           </div>
           <h1>{name}</h1>
           {spec && <p className="pdp-spec">{spec}</p>}
-          {p.description && <p className="lead">{p.description}</p>}
 
           <div className="price-panel glass">
             <small>{priceLabel}</small>
-            <Price value={p.price} size="xl" />
-            <small>
-              {p.issues_receipt ? 'Incluye boleta o factura' : 'Sin boleta ni factura · precio sin IGV'}
-            </small>
-            {p.gift_available && p.gift_name && (
-              <div className="gift"><span className="gi"><Gift size={17} /></span><span><b>Incluye de regalo</b> {p.gift_name}<em>Sujeto a disponibilidad</em></span></div>
-            )}
-            {p.modality === 'preventa' && p.eta_date && (
-              <p className="eta">
-                <Clock size={17} />
-                <span>Llegada referencial: <b>{dateLong(p.eta_date)}</b> (puede variar ± 1 semana) · reserva {p.reserve_pct}%</span>
-              </p>
-            )}
+            <div className="pp-line">
+              <Price value={p.price} size="xl" />
+              <span className="pp-note"><Check size={14} /> {p.issues_receipt ? 'Incluye boleta o factura' : 'Sin boleta ni factura · precio sin IGV'}</span>
+            </div>
             {sold ? (
               <>
                 <p className="notice">Este equipo está {p.status}. Podemos cotizarte uno igual y traerlo desde Estados Unidos.</p>
@@ -102,12 +100,22 @@ export default function Product() {
                 </button>
               </div>
             )}
+            {p.gift_available && p.gift_name && (
+              <div className="gift"><span className="gi"><Gift size={17} /></span><span><b>Incluye de regalo</b> {p.gift_name}<em>Sujeto a disponibilidad</em></span></div>
+            )}
+            {p.modality === 'preventa' && p.eta_date && (
+              <p className="eta">
+                <Clock size={17} />
+                <span>Llegada referencial: <b>{dateLong(p.eta_date)}</b> (puede variar ± 1 semana) · reserva {p.reserve_pct}%</span>
+              </p>
+            )}
             <ul className="trust small">
               <li><ShieldCheck size={15} /> Garantía incluida</li>
               <li><Truck size={15} /> Envío a todo el Perú</li>
               <li><Store size={15} /> Pruébalo en tienda (Ica)</li>
             </ul>
           </div>
+          <Battery health={p.battery_health} cycles={p.battery_cycles} kind={kind} />
         </div>
       </div>
 
@@ -121,7 +129,16 @@ export default function Product() {
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>
-          <Battery health={p.battery_health} cycles={p.battery_cycles} kind={kind} />
+        
+          <h3 className="inc-h"><BadgeCheck size={16} /> Qué revisamos antes de entregarlo</h3>
+          <ul className="checks inc">
+            {CHECKS[kind].map((c) => <li key={c}><span className="ck"><Check size={14} /></span> {c}</li>)}
+          </ul>
+          {p.modality === 'preventa' && (
+            <div className="notice">
+              <strong>Condiciones de entrega en preventa.</strong> La fecha es referencial y puede adelantarse o retrasarse hasta 1 semana por reprogramación de vuelos, temporada alta o tiempos de aduana. Te mantenemos informado en cada etapa.
+            </div>
+          )}
         </section>
 
         <section className="box">
@@ -133,6 +150,13 @@ export default function Product() {
             <div><dt><ShieldCheck size={16} /> Garantía</dt><dd>Garantía MacBoom, revisado y probado</dd></div>
             <div><dt><Tag size={16} /> Comprobante</dt><dd>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</dd></div>
           </dl>
+          <h3 className="inc-h">Qué incluye tu compra</h3>
+          <ul className="checks inc">
+            <li><span className="ck"><Check size={14} /></span> Equipo revisado y probado uno a uno</li>
+            {p.gift_available && p.gift_name && <li><span className="ck"><Check size={14} /></span> Regalo: {p.gift_name}</li>}
+            <li><span className="ck"><Check size={14} /></span> Garantía MacBoom desde la entrega</li>
+            <li><span className="ck"><Check size={14} /></span> Seguimiento de tu pedido, etapa por etapa</li>
+          </ul>
         </section>
 
         <section className="box wide pay-box">
@@ -147,17 +171,6 @@ export default function Product() {
                 </span>
         </section>
 
-        <section className="box wide">
-          <h2><BadgeCheck size={19} /> Qué revisamos antes de entregarlo</h2>
-          <ul className="checks grid2">
-            {CHECKS[kind].map((c) => <li key={c}><span className="ck"><Check size={14} /></span> {c}</li>)}
-          </ul>
-          {p.modality === 'preventa' && (
-            <div className="notice">
-              <strong>Condiciones de entrega en preventa.</strong> La fecha es referencial y puede adelantarse o retrasarse hasta 1 semana por reprogramación de vuelos, temporada alta o tiempos de aduana. Te mantenemos informado en cada etapa.
-            </div>
-          )}
-        </section>
       </div>
 
       {related.length > 0 && (
