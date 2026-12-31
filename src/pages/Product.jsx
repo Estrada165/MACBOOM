@@ -75,17 +75,24 @@ function InfoTabs({ p, kind, specs, pays }) {
             </div>
           )}
           {tab === 'pago' && (
-            <>
-              <p className="muted">Separas tu equipo con un adelanto y pagas el saldo después. Cada abono queda registrado en tu seguimiento.</p>
-              <span className="pay-chips">
-                {methods.map((m) => {
-                  const Icon = payIcon(m.kind)
-                  return m.logo_url
-                    ? <span key={m.id} className="pay-chip"><img src={m.logo_url} alt="" /> {m.label}</span>
-                    : <span key={m.id} className="pay-chip"><Icon size={14} /> {m.label}</span>
-                })}
-              </span>
-            </>
+            <div className="pago-wrap">
+              <div className="pago-flow">
+                {[['Separas', 'Con un adelanto, tu equipo queda reservado.'], ['Abonas', 'Pagas el saldo cuando puedas. Cada abono queda registrado.'], ['Recibes', 'Con el pago completo se libera tu entrega y tu clave.']].map(([t, d], i) => (
+                  <div key={t}><span>{i + 1}</span><b>{t}</b><small>{d}</small></div>
+                ))}
+              </div>
+              <div className="pago-methods">
+                <small className="muted">Medios de pago</small>
+                <span className="pay-chips">
+                  {methods.map((m) => {
+                    const Icon = payIcon(m.kind)
+                    return m.logo_url
+                      ? <span key={m.id} className="pay-chip"><img src={m.logo_url} alt="" /> {m.label}</span>
+                      : <span key={m.id} className="pay-chip"><Icon size={15} /> {m.label}</span>
+                  })}
+                </span>
+              </div>
+            </div>
           )}
         </motion.div>
       </AnimatePresence>
@@ -127,12 +134,6 @@ export default function Product() {
       <div className="product-top">
         <div className="pdp-left">
           <Gallery key={p.id} images={p.images} title={p.title} />
-          {p.description && (
-            <div className="pdp-about">
-              <h2>Sobre este equipo</h2>
-              <p>{p.description}</p>
-            </div>
-          )}
         </div>
 
         <div className="buybox">
@@ -170,8 +171,11 @@ export default function Product() {
                 </button>
               </div>
             )}
+          </div>
+
+          <div className="bb-extra">
             {p.gift_available && p.gift_name && (
-              <div className="gift"><span className="gi"><Gift size={17} /></span><span><b>Incluye de regalo</b> {p.gift_name}<em>Sujeto a disponibilidad</em></span></div>
+              <div className="gift"><span className="gi"><Gift size={18} /></span><span><b>Incluye de regalo</b> {p.gift_name}<em>Sujeto a disponibilidad</em></span></div>
             )}
             {p.modality === 'preventa' && p.eta_date && (
               <p className="eta">
@@ -180,11 +184,17 @@ export default function Product() {
               </p>
             )}
             <ul className="trust small">
-              <li><ShieldCheck size={15} /> Garantía incluida</li>
-              <li><Truck size={15} /> Envío a todo el Perú</li>
-              <li><Store size={15} /> Pruébalo en tienda (Ica)</li>
+              <li><ShieldCheck size={17} /><b>Garantía</b><small>incluida</small></li>
+              <li><Truck size={17} /><b>Envío</b><small>a todo el Perú</small></li>
+              <li><Store size={17} /><b>Pruébalo</b><small>en tienda, Ica</small></li>
             </ul>
           </div>
+          {p.description && (
+            <div className="pdp-about">
+              <h2>Sobre este equipo</h2>
+              <p>{p.description}</p>
+            </div>
+          )}
         </div>
       </div>
 

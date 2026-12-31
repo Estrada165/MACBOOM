@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ArrowUp, ChevronRight, MessageSquareQuote, PackageSearch, Sparkles, UserRound, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -128,6 +129,7 @@ export default function Assistant() {
             <header>
               <span className="ai-av"><Sparkles size={18} /></span>
               <div><strong>MacAI</strong><small>Asistente de MacBoom</small></div>
+              <button className="icon-btn" onClick={() => { setMsgs([HELLO]); setText(''); setBusy(false) }} aria-label="Reiniciar chat" title="Reiniciar chat"><RotateCcw size={17} /></button>
               <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Cerrar asistente"><X size={18} /></button>
             </header>
 
@@ -176,7 +178,7 @@ export default function Assistant() {
               <div ref={end} />
             </div>
 
-            {msgs.length < 3 && (
+            {msgs.length < 3 && !busy && (
               <div className="ai-quick">
                 <button className="ai-q-orders" onClick={() => send('Ver mis pedidos')}><PackageSearch size={14} /> Ver mis pedidos</button>
                 {QUICK.map((q) => <button key={q} onClick={() => send(q)}>{q}</button>)}

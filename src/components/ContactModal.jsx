@@ -64,6 +64,13 @@ export default function ContactModal() {
       title={order ? 'Antes de enviar tu pedido' : state?.title || 'Consulta o cotización'}
       subtitle={order ? 'Así el asesor sabe con quién habla y desde dónde.' : 'Cuéntanos qué buscas y te respondemos por WhatsApp. Si no está en el catálogo, lo cotizamos y lo traemos.'}
     >
+      {!order && (
+        <ul className="cf-perks">
+          <li><b>Sin compromiso</b><small>Solo orientamos</small></li>
+          <li><b>Persona real</b><small>No es un bot</small></li>
+          <li><b>Si no hay, lo traemos</b><small>Cotizamos desde EE. UU.</small></li>
+        </ul>
+      )}
       <form className="contact-form" onSubmit={submit}>
         <div className="cf-grid">
           <label className="fld"><span><User size={13} /> Tu nombre</span><input value={f.name} onChange={set('name')} autoComplete="name" placeholder="Ej. Carlos Pérez" /></label>

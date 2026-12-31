@@ -52,7 +52,8 @@ export default function CartDrawer() {
                     <motion.div className="line" key={i.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: 0.2 }}>
                       <div className="thumb"><CategoryArt slug={i.category} /></div>
                       <div>
-                        <strong>{i.title}</strong>
+                        <strong>{i.title.split('|')[0].trim()}</strong>
+                        {i.title.includes('|') && <small className="ci-spec">{i.title.split('|').slice(1).map((x) => x.trim()).join(' · ')}</small>}
                         <Price value={i.price} size="sm" />
                         {i.modality && <small> · {i.modality}</small>}
                       </div>

@@ -4,11 +4,10 @@ import { thumbOf } from '../lib/images'
 import { Check, Gift, ShoppingBag } from 'lucide-react'
 import Photo from './Photo'
 import Price from './ui/Price'
-import { WhatsAppIcon } from './ui/Brand'
 import { useCart } from '../lib/cart'
 import { useTagMap } from '../lib/hooks'
 import { dateShort } from '../lib/format'
-import { CATEGORY_LABEL, MODALITIES, wa } from '../config'
+import { CATEGORY_LABEL, MODALITIES } from '../config'
 
 // El título del equipo trae el nombre y, después de "|", sus datos clave.
 export const splitTitle = (t = '') => {
@@ -29,7 +28,6 @@ export default function ProductCard({ p }) {
   const [name, spec] = splitTitle(p.title)
   const mode = MODALITIES[p.modality]
   const tags = (p.tag_ids || []).map((id) => tagMap[id]).filter(Boolean).slice(0, 2)
-  const chips = Object.values(p.specs || {}).map(String).filter((c) => c.length <= 12).slice(0, 3)
   const note =
     p.modality === 'preventa' && p.eta_date
       ? `Llega ${dateShort(p.eta_date)} · reserva ${p.reserve_pct}%`
@@ -37,7 +35,6 @@ export default function ProductCard({ p }) {
       ? 'Llega por pedido'
       : 'Entrega inmediata'
   const gift = p.gift_available && p.gift_name && !sold
-  const msg = `Hola MacBoom, quiero ${p.modality === 'preventa' ? 'reservar' : 'comprar'}: ${p.title}. Código ${p.code}.`
 
   return (
     <article className={`card pc ${mode?.cls || ''} ${sold ? 'is-sold' : ''}`}>
@@ -57,7 +54,6 @@ export default function ProductCard({ p }) {
         </div>
         <h3 className="pc-title"><Link to={`/producto/${p.slug}`}>{name}</Link></h3>
         <p className="pc-spec">{spec || '\u00a0'}</p>
-        <ul className="pc-chips">{chips.map((c) => <li key={c}>{c}</li>)}</ul>
 
         <div className="pc-price">
           <div>
@@ -84,7 +80,6 @@ export default function ProductCard({ p }) {
               {inCart ? <Check size={18} /> : <ShoppingBag size={18} />}
             </button>
           )}
-          <a className="icon-btn bordered wa-btn" href={wa(msg)} target="_blank" rel="noreferrer" aria-label="Consultar por WhatsApp" title="Consultar por WhatsApp"><WhatsAppIcon size={21} /></a>
         </div>
       </div>
     </article>

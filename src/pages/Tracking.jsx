@@ -192,7 +192,7 @@ export default function Tracking() {
         <div className="t-chips">
           <div><small>Pedido</small><b><code>{order.code}</code></b></div>
           <div><small>Precio acordado</small><b>{money(order.agreed_price)}</b></div>
-          <div className={done ? 'ok' : ''}><small>Pago</small><b>{done ? <><Check size={15} /> Pagado al 100%</> : `${pct}% pagado`}</b></div>
+          <div className={done ? 'ok' : ''}><small>Pago</small><b>{done ? <><Check size={15} /> Pago completo</> : `${pct}% pagado`}</b></div>
           <div><small>Modalidad</small><b>{mode?.label}</b></div>
         </div>
 
@@ -219,21 +219,38 @@ export default function Tracking() {
 
         <section className="t-sec">
           <h2 className="t-h"><span className="ic"><Receipt size={16} /></span> Pagos</h2>
-          <div className="row-between t-line">
-            <span className="muted">Separado el {dateLong(bought)}</span>
-            <span>Abonado <b>{money(order.paid)}</b> de {money(order.agreed_price)}</span>
+          <div className="pay-sum">
+            <div className="ps-top">
+              <div><small>Abonado</small><strong>{money(order.paid)}</strong></div>
+              <div className="ps-pct"><b>{pct}%</b></div>
+            </div>
+            <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Avance del pago"><i style={{ width: `${pct}%` }} /></div>
+            <div className="ps-meta">
+              <span><small>Total</small><b>{money(order.agreed_price)}</b></span>
+              <span><small>Saldo</small><b>{left > 0 ? money(left) : 'S/ 0.00'}</b></span>
+              <span><small>Separado el</small><b>{dateShort(bought)}</b></span>
+            </div>
           </div>
-          <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Avance del pago"><i style={{ width: `${pct}%` }} /></div>
-          <ul className="plain pay-list">
-            {order.payments.map((p, i) => (
-              <li key={i}>
-                <span>{dateShort(p.paid_at)}{p.reference ? ` · Op. ${p.reference}` : ''}</span>
-                <b>{money(p.amount)}</b>
-              </li>
-            ))}
-          </ul>
+          {order.payments.length > 0 && (
+            <>
+              <h3 className="t-sub">Abonos registrados</h3>
+              <ul className="plain pay-list">
+                {order.payments.map((p, i) => (
+                  <li key={i}>
+                    <span className="pl-n">{i + 1}</span>
+                    <span className="pl-d"><b>{dateShort(p.paid_at)}</b>{p.reference && <small>Operación {p.reference}</small>}</span>
+                    <b className="pl-a">{money(p.amount)}</b>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {order.gift && (
-            <p className="gift-line"><Gift size={18} /> {order.gift.name}: {order.gift.delivered ? <b>entregado</b> : <b>se entrega junto con tu equipo</b>}</p>
+            <div className="gift-card">
+              <span className="gi"><Gift size={20} /></span>
+              <div><small>Regalo incluido</small><b>{order.gift.name}</b></div>
+              <em className={order.gift.delivered ? 'ok' : ''}>{order.gift.delivered ? 'Entregado' : 'Va con tu equipo'}</em>
+            </div>
           )}
 
           {left > 0 && order.pay_methods?.length > 0 && (
@@ -304,10 +321,10 @@ export default function Tracking() {
             </div>
             {order.pickup_key ? (
               <div className="key">
-                <KeyRound size={20} />
+                <span className="k-ic"><KeyRound size={20} /></span>
                 <div>
                   <small>Clave de recojo</small>
-                  <strong>{showKey ? order.pickup_key : '••••'}</strong>
+                  <strong className="k-code">{(showKey ? String(order.pickup_key) : '••••').split('').map((c, i) => <i key={i}>{c}</i>)}</strong>
                 </div>
                 <button className="btn sm" onClick={() => setShowKey((x) => !x)}>
                   {showKey ? <><EyeOff size={15} /> Ocultar</> : <><Eye size={15} /> Mostrar</>}

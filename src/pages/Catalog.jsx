@@ -1,3 +1,4 @@
+import Tour from '../components/Tour'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
@@ -40,6 +41,12 @@ export default function Catalog() {
         <Link to="/">Inicio</Link> <ChevronRight size={14} /> <span>{current?.name || 'Catálogo'}</span>
       </nav>
       <h1>{current?.name || 'Catálogo'}</h1>
+      <Tour id="catalogo" steps={[
+        { sel: '.filters .pills', title: 'Elige cómo comprar', text: 'Inmediata: lo tienes ya. Preventa: reservas y llega en una fecha. A pedido: lo traemos para ti.' },
+        { sel: '.card.pc:not(.is-sold) .pc-price', title: 'Precio claro', text: 'Cada equipo muestra su precio y cuándo lo recibes. Toca la tarjeta para ver batería, specs y regalo.' },
+        { sel: '.card.pc:not(.is-sold) .add-btn', title: 'Arma tu pedido', text: 'Agrega varios equipos y envíalos juntos por WhatsApp. No pagas en línea.' },
+        { sel: '.ai-fab', title: 'Pregunta a MacAI', text: 'Dile tu presupuesto o uso y te sugiere equipos. También te muestra tus pedidos.' },
+      ]} />
 
       <div className="filters">
         <div className="pills" role="group" aria-label="Filtrar por modalidad">

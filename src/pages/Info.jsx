@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Sparkles } from 'lucide-react'
+import { Sparkles, Home, LayoutGrid, PackageSearch, LifeBuoy } from 'lucide-react'
 import { useCatalog } from '../lib/hooks'
 import { openContact } from '../lib/contact'
 import ProductCard from '../components/ProductCard'
@@ -9,6 +9,20 @@ import { ModalityBadge } from '../components/Badges'
 import Reveal from '../components/ui/Reveal'
 import Faq from '../components/Faq'
 import { WhatsAppIcon } from '../components/ui/Brand'
+
+const Back = ({ here }) => (
+  <nav className="crumbs info-back" aria-label="Ruta"><Link to="/"><Home size={14} /> Inicio</Link> <span aria-hidden="true">/</span> <span>{here}</span></nav>
+)
+
+const Next = ({ skip }) => (
+  <div className="info-next" aria-label="Seguir navegando">
+    {[['/', Home, 'Inicio', 'Volver al principio'], ['/catalogo', LayoutGrid, 'Catálogo', 'Ver los equipos'], ['/seguimiento', PackageSearch, 'Mi pedido', 'Seguir mi compra'], ['/asesoria', LifeBuoy, 'Asesoría', 'Te ayudamos a elegir']]
+      .filter(([to]) => to !== skip)
+      .map(([to, Icon, t, d]) => (
+        <Link key={to} to={to}><span><Icon size={18} /></span><b>{t}</b><small>{d}</small></Link>
+      ))}
+  </div>
+)
 
 const Steps = ({ items }) => (
   <ol className="steps">
@@ -26,7 +40,8 @@ const Steps = ({ items }) => (
 
 export function HowToBuy() {
   return (
-    <div className="wrap page-head section narrow">
+    <div className="wrap page-head section info-page">
+      <Back here="Cómo comprar" />
       <p className="eyebrow">Guía</p>
       <h1>Cómo comprar</h1>
       <p className="lead">Un proceso simple, con garantía y comprobante en cada compra.</p>
@@ -46,14 +61,16 @@ export function HowToBuy() {
       </div>
       <h2>Preguntas frecuentes</h2>
       <Faq />
-      <p style={{ marginTop: '1.6rem' }}><Link className="link" to="/envios">¿Vives fuera de Ica? Mira cómo coordinamos el envío <ArrowRight size={15} /></Link></p>
+      <p className="info-more"><Link className="link" to="/envios">¿Vives fuera de Ica? Mira cómo coordinamos el envío <ArrowRight size={15} /></Link></p>
+      <Next skip="/" />
     </div>
   )
 }
 
 export function Shipping() {
   return (
-    <div className="wrap page-head section narrow">
+    <div className="wrap page-head section info-page">
+      <Back here="Envíos" />
       <p className="eyebrow">Shalom</p>
       <h1>Envíos a todo el Perú</h1>
       <p className="lead">Tu equipo, hasta la puerta de tu agencia Shalom, con seguimiento.</p>
@@ -67,9 +84,11 @@ export function Shipping() {
           ['Clave de recojo', 'Confirmado el pago final, se libera tu clave en el seguimiento para retirarlo en la agencia.'],
         ]}
       />
-      <a className="btn wa big" href={wa('Hola MacBoom, quiero coordinar el envío de un equipo a provincia.')} target="_blank" rel="noreferrer">
-        <WhatsAppIcon size={19} /> Coordinar mi envío por WhatsApp
-      </a>
+      <div className="info-cta">
+        <div><h3>¿Listo para coordinar?</h3><p>Escríbenos y armamos el envío a tu agencia Shalom.</p></div>
+        <a className="btn wa big" href={wa('Hola MacBoom, quiero coordinar el envío de un equipo a provincia.')} target="_blank" rel="noreferrer"><WhatsAppIcon size={19} /> Coordinar por WhatsApp</a>
+      </div>
+      <Next skip="/envios" />
     </div>
   )
 }
@@ -79,6 +98,7 @@ export function Advice() {
   const picks = products.filter((p) => p.status === 'disponible').slice(0, 4)
   return (
     <div className="wrap page-head section">
+      <Back here="Asesoría" />
       <div className="adv">
         <div className="adv-copy">
           <p className="eyebrow">Sin compromiso</p>
