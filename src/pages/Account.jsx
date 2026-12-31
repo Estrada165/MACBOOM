@@ -12,7 +12,7 @@ import { LaptopArt } from '../components/art/Devices'
 import { GoogleIcon, Wordmark } from '../components/ui/Brand'
 import SiteImg from '../components/ui/SiteImg'
 import Price from '../components/ui/Price'
-import { ReviewModal, usePendingReviews } from '../components/Reviews'
+import AccountPanel from '../components/AccountPanel'
 import { dateShort } from '../lib/format'
 
 const BACK = () => `${window.location.origin}/cuenta`
@@ -22,13 +22,8 @@ export default function Account() {
   const [session, setSession] = useState(null)
   const [ready, setReady] = useState(false)
   const [recovery, setRecovery] = useState(false)
-  const [orders, setOrders] = useState([])
-  const [push, setPush] = useState(false)
-  const [pushMsg, setPushMsg] = useState('')
   const [methods, setMethods] = useState(null)
   const [mReady, setMReady] = useState(false)
-  const rv = usePendingReviews()
-  const [rate, setRate] = useState(null)
 
   useEffect(() => {
     if (noDb) return setReady(true)
@@ -40,12 +35,6 @@ export default function Account() {
     authSettings().then((m) => { setMethods(m); setMReady(true) })
     return () => sub.subscription.unsubscribe()
   }, [])
-
-  useEffect(() => {
-    if (!session) return
-    getMyOrders().then(setOrders).catch(() => setOrders([]))
-    pushEnabled().then(setPush)
-  }, [session])
 
   if (!ready || (!session && !noDb && !mReady)) return <div className="wrap section"><div className="skeleton tall" /></div>
 
@@ -60,54 +49,7 @@ export default function Account() {
   if (!session || recovery)
     return <AuthScreen s={s} methods={methods} recovery={recovery} onRecovered={() => setRecovery(false)} />
 
-  return (
-    <div className="wrap page-head section narrow">
-      <p className="eyebrow">{session.user.email}</p>
-      <h1>Mis pedidos</h1>
-      {orders.length === 0 && (
-        <div className="empty-block">
-          <h3>Todavía no tienes pedidos en esta cuenta</h3>
-          <p>Cuando reserves un equipo con este correo, aparecerá aquí.</p>
-          <Link className="btn primary" to="/catalogo">Ver catálogo <ArrowRight size={17} /></Link>
-        </div>
-      )}
-      <div className="stack">
-        {orders.map((o) => (
-          <Link key={o.id} to={`/seguimiento?t=${o.tracking_token}`} className="order-link">
-            <div>
-              <small className="muted">{o.code} · {dateShort(o.created_at)}</small>
-              <h3>{o.product_title}</h3>
-              <Price value={o.agreed_price} size="sm" />
-            </div>
-            <span className="status-badge">{ORDER_STATUS[o.status]}</span>
-          </Link>
-        ))}
-      </div>
-      {rv.pending.length > 0 && (
-        <div className="glass panel rv-acc">
-          <h3><Star size={18} style={{ verticalAlign: '-3px' }} /> Califica tu compra</h3>
-          <p className="muted">Ya recibiste tu equipo. Cuéntanos cómo te fue.</p>
-          {rv.pending.map((o) => <button key={o.id} type="button" className="btn primary" onClick={() => setRate(o)}>Calificar {o.product_title}</button>)}
-        </div>
-      )}
-      {rate && <ReviewModal order={rate} user={rv.user} onClose={() => setRate(null)} onDone={rv.reload} />}
-      {pushSupported() && (
-        <div className="glass panel">
-          <h3><Bell size={18} style={{ verticalAlign: '-3px' }} /> Avisos en este dispositivo</h3>
-          {push ? (
-            <p className="ok"><Check size={15} style={{ verticalAlign: '-2px' }} /> Te avisaremos cuando tu pedido cambie de etapa.</p>
-          ) : (
-            <>
-              <p className="muted">Recibe una notificación cada vez que avancemos tu pedido, como en una app de compras.</p>
-              <button className="btn primary" onClick={async () => { const r = await enablePush(); setPush(r.ok); setPushMsg(r.ok ? '' : r.reason) }}>Activar avisos</button>
-              {pushMsg && <p className="error">{pushMsg}</p>}
-            </>
-          )}
-        </div>
-      )}
-      <button className="btn ghost" onClick={() => supabase.auth.signOut()}><LogOut size={16} /> Cerrar sesión</button>
-    </div>
-  )
+  return <AccountPanel session={session} />
 }
 
 const POINTS = [
