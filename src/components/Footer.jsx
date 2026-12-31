@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUp, CircleHelp, Clock, MapPin, PackageSearch, Store, Truck, User } from 'lucide-react'
+import { ArrowRight, CircleHelp, Clock, MapPin, PackageSearch, Store, Truck, User } from 'lucide-react'
 import { openContact } from '../lib/contact'
 import { wa } from '../config'
 import { usePayments } from '../lib/hooks'
@@ -86,7 +86,6 @@ export default function Footer() {
 
         <div className="legal">
           <span>© 2026 MacBoom · Precios en soles</span>
-          <button className="up" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><ArrowUp size={14} /> Volver arriba</button>
         </div>
       </div>
     </footer>

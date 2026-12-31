@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import { BadgeCheck, Banknote, Check, ChevronRight, Clock, Cpu, FileText, Gift, MapPin, ShieldCheck, Store, Tag, Truck, Zap } from 'lucide-react'
 import { payIcon } from '../components/ui/PayIcon'
 import { splitTitle } from '../components/ProductCard'
@@ -21,6 +23,74 @@ const CHECKS = {
   laptop: ['Diagnóstico de placa, batería y almacenamiento', 'Pantalla sin píxeles muertos ni manchas', 'Teclado, trackpad y puertos probados uno a uno', 'Limpieza interna y revisión general'],
   acc: ['Funcionamiento probado uno a uno', 'Estado físico revisado', 'Compatibilidad verificada con tu equipo'],
   tablet: ['Diagnóstico de placa, batería y almacenamiento', 'Pantalla táctil sin píxeles muertos ni manchas', 'Botones, cámaras, altavoces y puerto de carga probados', 'Revisión de conectividad Wi-Fi y celular'],
+}
+
+const TABS = [['esp', Cpu, 'Especificaciones'], ['rev', BadgeCheck, 'Qué revisamos'], ['cond', FileText, 'Condiciones'], ['pago', Banknote, 'Pagos']]
+
+function InfoTabs({ p, kind, specs, pays }) {
+  const [tab, setTab] = useState('esp')
+  const methods = pays.length ? pays : [{ id: 'y', kind: 'yape', label: 'Yape' }, { id: 'p', kind: 'plin', label: 'Plin' }, { id: 't', kind: 'transferencia', label: 'Transferencia' }, { id: 'c', kind: 'tarjeta', label: 'Tarjeta' }]
+  return (
+    <section className="box itabs">
+      <div className="it-bar" role="tablist">
+        {TABS.map(([k, Icon, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Icon size={16} /> <span>{label}</span></button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={tab} className="it-body" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
+          {tab === 'esp' && (
+            <div className="spec-grid">
+              {specs.map(([k, v]) => <div key={k} className="spec-tile"><small>{k}</small><b>{v}</b></div>)}
+            </div>
+          )}
+          {tab === 'rev' && (
+            <>
+              <ul className="checks grid2">
+                {CHECKS[kind].map((c) => <li key={c}><span className="ck"><Check size={14} /></span> {c}</li>)}
+              </ul>
+              {p.modality === 'preventa' && (
+                <div className="notice"><strong>Condiciones de entrega en preventa.</strong> La fecha es referencial y puede adelantarse o retrasarse hasta 1 semana por reprogramación de vuelos, temporada alta o tiempos de aduana. Te mantenemos informado en cada etapa.</div>
+              )}
+            </>
+          )}
+          {tab === 'cond' && (
+            <div className="cond-grid">
+              <dl className="kv2 with-ic">
+                <div><dt><Zap size={16} /> Modalidad</dt><dd>{MODALITIES[p.modality].label}</dd></div>
+                {p.condition && <div><dt><BadgeCheck size={16} /> Estado</dt><dd>{CONDITIONS[p.condition]}</dd></div>}
+                <div><dt><MapPin size={16} /> Ubicación</dt><dd>{p.location}</dd></div>
+                <div><dt><ShieldCheck size={16} /> Garantía</dt><dd>Garantía MacBoom, revisado y probado</dd></div>
+                <div><dt><Tag size={16} /> Comprobante</dt><dd>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</dd></div>
+              </dl>
+              <div className="inc-card">
+                <h3>Qué incluye tu compra</h3>
+                <ul className="checks inc">
+                  <li><span className="ck"><Check size={14} /></span> Equipo revisado y probado uno a uno</li>
+                  {p.gift_available && p.gift_name && <li><span className="ck"><Check size={14} /></span> Regalo: {p.gift_name}</li>}
+                  <li><span className="ck"><Check size={14} /></span> Garantía MacBoom desde la entrega</li>
+                  <li><span className="ck"><Check size={14} /></span> Seguimiento etapa por etapa</li>
+                </ul>
+              </div>
+            </div>
+          )}
+          {tab === 'pago' && (
+            <>
+              <p className="muted">Separas tu equipo con un adelanto y pagas el saldo después. Cada abono queda registrado en tu seguimiento.</p>
+              <span className="pay-chips">
+                {methods.map((m) => {
+                  const Icon = payIcon(m.kind)
+                  return m.logo_url
+                    ? <span key={m.id} className="pay-chip"><img src={m.logo_url} alt="" /> {m.label}</span>
+                    : <span key={m.id} className="pay-chip"><Icon size={14} /> {m.label}</span>
+                })}
+              </span>
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </section>
+  )
 }
 
 export default function Product() {
@@ -115,63 +185,14 @@ export default function Product() {
               <li><Store size={15} /> Pruébalo en tienda (Ica)</li>
             </ul>
           </div>
-          <Battery health={p.battery_health} cycles={p.battery_cycles} kind={kind} />
         </div>
       </div>
 
+      <Battery health={p.battery_health} cycles={p.battery_cycles} kind={kind} />
+
       {!sold && p.modality !== 'inmediata' && <PayPlan product={p} />}
 
-      <div className="two">
-        <section className="box">
-          <h2><Cpu size={19} /> Especificaciones</h2>
-          <dl className="kv2">
-            {specs.map(([k, v]) => (
-              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-            ))}
-          </dl>
-        
-          <h3 className="inc-h"><BadgeCheck size={16} /> Qué revisamos antes de entregarlo</h3>
-          <ul className="checks inc">
-            {CHECKS[kind].map((c) => <li key={c}><span className="ck"><Check size={14} /></span> {c}</li>)}
-          </ul>
-          {p.modality === 'preventa' && (
-            <div className="notice">
-              <strong>Condiciones de entrega en preventa.</strong> La fecha es referencial y puede adelantarse o retrasarse hasta 1 semana por reprogramación de vuelos, temporada alta o tiempos de aduana. Te mantenemos informado en cada etapa.
-            </div>
-          )}
-        </section>
-
-        <section className="box">
-          <h2><FileText size={19} /> Condiciones de compra</h2>
-          <dl className="kv2 with-ic">
-            <div><dt><Zap size={16} /> Modalidad</dt><dd>{MODALITIES[p.modality].label}</dd></div>
-            {p.condition && <div><dt><BadgeCheck size={16} /> Estado</dt><dd>{CONDITIONS[p.condition]}</dd></div>}
-            <div><dt><MapPin size={16} /> Ubicación</dt><dd>{p.location}</dd></div>
-            <div><dt><ShieldCheck size={16} /> Garantía</dt><dd>Garantía MacBoom, revisado y probado</dd></div>
-            <div><dt><Tag size={16} /> Comprobante</dt><dd>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</dd></div>
-          </dl>
-          <h3 className="inc-h">Qué incluye tu compra</h3>
-          <ul className="checks inc">
-            <li><span className="ck"><Check size={14} /></span> Equipo revisado y probado uno a uno</li>
-            {p.gift_available && p.gift_name && <li><span className="ck"><Check size={14} /></span> Regalo: {p.gift_name}</li>}
-            <li><span className="ck"><Check size={14} /></span> Garantía MacBoom desde la entrega</li>
-            <li><span className="ck"><Check size={14} /></span> Seguimiento de tu pedido, etapa por etapa</li>
-          </ul>
-        </section>
-
-        <section className="box wide pay-box">
-          <h2><Banknote size={19} /> Medios de pago</h2>
-          <span className="pay-chips">
-          {(pays.length ? pays : [{ id: 'y', kind: 'yape', label: 'Yape' }, { id: 'p', kind: 'plin', label: 'Plin' }, { id: 't', kind: 'transferencia', label: 'Transferencia' }, { id: 'c', kind: 'tarjeta', label: 'Tarjeta' }]).map((m) => {
-            const Icon = payIcon(m.kind)
-            return m.logo_url
-              ? <span key={m.id} className="pay-chip"><img src={m.logo_url} alt="" /> {m.label}</span>
-              : <span key={m.id} className="pay-chip"><Icon size={14} /> {m.label}</span>
-          })}
-                </span>
-        </section>
-
-      </div>
+      <InfoTabs p={p} kind={kind} specs={specs} pays={pays} />
 
       {related.length > 0 && (
         <section className="section">

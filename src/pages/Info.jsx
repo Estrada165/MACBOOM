@@ -1,4 +1,8 @@
 import { Link } from 'react-router-dom'
+import { Sparkles } from 'lucide-react'
+import { useCatalog } from '../lib/hooks'
+import { openContact } from '../lib/contact'
+import ProductCard from '../components/ProductCard'
 import { ArrowRight } from 'lucide-react'
 import { MODALITIES, wa } from '../config'
 import { ModalityBadge } from '../components/Badges'
@@ -71,23 +75,36 @@ export function Shipping() {
 }
 
 export function Advice() {
+  const { products } = useCatalog()
+  const picks = products.filter((p) => p.status === 'disponible').slice(0, 4)
   return (
-    <div className="wrap page-head section narrow">
-      <p className="eyebrow">Sin compromiso</p>
-      <h1>Te ayudamos a elegir</h1>
-      <p className="lead">
-        Escríbenos por WhatsApp y conversas con alguien del equipo, no con un bot. Te decimos qué equipo te conviene según tu uso y presupuesto, incluso si al final no compras con nosotros.
-      </p>
-      <Steps
-        items={[
-          ['Nos cuentas tu uso', 'Para qué lo necesitas, qué programas usas y cuánto quieres invertir.'],
-          ['Te damos 2 o 3 opciones', 'Con las diferencias reales entre ellas y su modalidad: stock, preventa o a pedido.'],
-          ['Decides con calma', 'Si eliges uno, coordinamos entrega o prueba en tienda. Si no, no pasa nada.'],
-        ]}
-      />
-      <a className="btn wa big" href={wa('Hola MacBoom, quiero asesoría para elegir un equipo.')} target="_blank" rel="noreferrer">
-        <WhatsAppIcon size={19} /> Escribir por WhatsApp
-      </a>
+    <div className="wrap page-head section">
+      <div className="adv">
+        <div className="adv-copy">
+          <p className="eyebrow">Sin compromiso</p>
+          <h1>Te ayudamos a elegir</h1>
+          <p className="lead">Conversas con alguien del equipo, no con un bot. Te decimos qué equipo te conviene según tu uso y presupuesto, incluso si al final no compras con nosotros.</p>
+          <div className="row">
+            <button type="button" className="btn wa big" onClick={() => openContact({ mode: 'consulta', title: 'Te asesoramos gratis', subject: 'asesoría para elegir un equipo' })}><WhatsAppIcon size={19} /> Pedir asesoría</button>
+            <button type="button" className="btn big" onClick={() => window.dispatchEvent(new Event('mb:assistant'))}><Sparkles size={18} /> Preguntar a MacAI</button>
+          </div>
+        </div>
+        <ol className="adv-steps">
+          {[
+            ['Nos cuentas tu uso', 'Para qué lo necesitas, qué programas usas y cuánto quieres invertir.'],
+            ['Te damos 2 o 3 opciones', 'Con las diferencias reales y su modalidad: stock, preventa o a pedido.'],
+            ['Decides con calma', 'Si eliges uno, coordinamos entrega o prueba en tienda. Si no, no pasa nada.'],
+          ].map(([t, d], i) => (
+            <li key={t}><span>{String(i + 1).padStart(2, '0')}</span><div><b>{t}</b><small>{d}</small></div></li>
+          ))}
+        </ol>
+      </div>
+      {picks.length > 0 && (
+        <section className="adv-picks">
+          <div className="section-head"><div><h2>Para empezar a mirar</h2><p>Equipos disponibles ahora, con su precio.</p></div><Link className="link" to="/catalogo">Ver catálogo <ArrowRight size={15} /></Link></div>
+          <div className="grid">{picks.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        </section>
+      )}
     </div>
   )
 }

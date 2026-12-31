@@ -66,3 +66,21 @@ export const CATEGORY_LABEL = {
 // Etapas del seguimiento (igual que la web original): importación desde USA y envío en Perú.
 export const IMPORT_STEPS = ['Comprado en USA', 'Rumbo al almacén USA', 'En almacén USA', 'Embarcado a Perú', 'Llegó a Lima', 'En courier / aduana', 'Rumbo a tienda', 'En tienda']
 export const SHIP_STEPS = ['Preparando envío', 'Guía creada', 'Entregado a Shalom', 'En camino', 'Listo para recoger', 'Entregado']
+
+// Explicación corta de cada etapa (se muestra al tocarla en el seguimiento).
+export const STEP_INFO = {
+  'comprado en usa': 'Compramos tu equipo en Estados Unidos y lo inspeccionamos antes de enviarlo.',
+  'rumbo al almacén usa': 'El vendedor lo envía a nuestro almacén en Estados Unidos.',
+  'en almacén usa': 'Ya llegó a nuestro almacén. Lo revisamos y lo preparamos para el viaje.',
+  'embarcado a perú': 'Sale de Estados Unidos con destino a Lima.',
+  'llegó a lima': 'Aterrizó en Lima. Falta pasar por aduana.',
+  'en courier / aduana': 'Está en trámite de aduana. Esta etapa suele tomar unos días.',
+  'rumbo a tienda': 'Ya salió de Lima hacia nuestra tienda en Ica.',
+  'en tienda': 'Llegó a Ica. Lo revisamos y probamos de nuevo antes de entregártelo.',
+  'preparando envío': 'Lo embalamos con protección antigolpes.',
+  'guía creada': 'Se generó la guía de envío con Shalom.',
+  'entregado a shalom': 'Shalom ya tiene tu paquete. Con tu orden y código lo rastreas en su web.',
+  'en camino': 'Tu paquete viaja hacia la agencia Shalom de tu ciudad.',
+  'listo para recoger': 'Ya puedes recogerlo en la agencia con tu DNI y tu clave de recojo.',
+  entregado: 'Recogiste tu equipo. Tu garantía MacBoom ya está activa.',
+}

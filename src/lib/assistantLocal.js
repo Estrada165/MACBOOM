@@ -18,9 +18,13 @@ export function budgetOf(text) {
   return n.length ? n[0] : null
 }
 
+const OFF = /\b(imagen|imagenes|foto de|dibuja|genera|generame|tesis|ensayo|poema|cancion|codigo|programa en|python|javascript|receta|tarea|traduce|chiste|horoscopo|politica|presidente|futbol|clima)\b/
+
 export function localAnswer(text, products) {
   const t = norm(text)
   const words = t.split(/[^a-z0-9]+/).filter(Boolean)
+  if (OFF.test(t) && !/(mac|ipad|apple|bateria|precio|equipo)/.test(t))
+    return { reply: 'Solo puedo ayudarte con equipos Apple y compras en MacBoom. ¿Qué presupuesto tienes o para qué lo usarás?', products: [], cotizar: false }
 
   if (/bateri|ciclo|salud/.test(t) || near(words, 'bateria'))
     return { reply: 'La salud de la batería (%) indica cuánta carga aguanta hoy frente a cuando era nueva. Un ciclo es usar el 100% de la batería, aunque sea en varias cargas parciales. Los 1000 ciclos son solo una referencia de Apple, no una promesa de duración. Con 85% o más, el uso diario suele ser normal. En cada ficha verás ambos datos medidos.', products: [], cotizar: false }

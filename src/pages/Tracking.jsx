@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wand2 } from 'lucide-react'
 import ImageViewer from '../components/ImageViewer'
 import Stepper from '../components/Stepper'
 import Certificate from '../components/Certificate'
@@ -18,6 +18,12 @@ import { noDb, supabase } from '../lib/supabase'
 import { dateLong, dateShort, dateTime, money } from '../lib/format'
 import ProductCard from '../components/ProductCard'
 
+const LEARN = [
+  ['usa', PackageCheck, 'Importación', 'Sigues tu equipo desde que lo compramos en Estados Unidos hasta que llega a nuestra tienda en Ica.'],
+  ['peru', Truck, 'Envío en Perú', 'Ves la guía, la entrega a Shalom y el código para rastrearlo en su web.'],
+  ['pagos', KeyRound, 'Pagos y clave', 'Cada abono queda registrado y, con el pago completo, se libera tu clave de recojo.'],
+]
+
 // El enlace lleva solo un token. El DNI se escribe aquí y se valida en el servidor.
 export default function Tracking() {
   const [params] = useSearchParams()
@@ -32,6 +38,8 @@ export default function Tracking() {
   const [file, setFile] = useState(null)
   const [copied, setCopied] = useState(-1)
   const [cert, setCert] = useState(false)
+  const [route, setRoute] = useState(null)
+  const [learn, setLearn] = useState('')
   const { products } = useCatalog()
 
   useEffect(() => {
@@ -93,15 +101,15 @@ export default function Tracking() {
               </p>
             </form>
           </div>
-          <aside className="trk-steps" aria-label="Qué verás en tu seguimiento">
-            <h2>Qué verás aquí</h2>
-            <ol>
-              <li><span><PackageCheck size={18} /></span><div><b>Importación USA → Perú</b><small>Compra, almacén, embarque, aduana y llegada a tienda.</small></div></li>
-              <li><span><Truck size={18} /></span><div><b>Envío en Perú</b><small>Guía, entrega a Shalom y código para rastrearlo.</small></div></li>
-              <li><span><KeyRound size={18} /></span><div><b>Pagos y clave de recojo</b><small>Cada abono registrado y tu clave al completar el pago.</small></div></li>
-            </ol>
-            <a className="btn" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={16} /></a>
-          </aside>
+          <div className="trk-learn">
+            <div className="trk-pills" role="tablist" aria-label="Qué verás en tu seguimiento">
+              {LEARN.map(([k, Icon, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={learn === k} className={learn === k ? 'on' : ''} onClick={() => setLearn(learn === k ? '' : k)}><Icon size={17} /> {label}</button>
+              ))}
+            </div>
+            <p className={`trk-cap ${learn ? 'on' : ''}`}>{learn ? LEARN.find((x) => x[0] === learn)[3] : 'Toca una opción para ver qué encontrarás en tu seguimiento.'}</p>
+            <a className="link" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={15} /></a>
+          </div>
         </div>
       </div>
     )
@@ -156,40 +164,66 @@ export default function Tracking() {
   const docs = [
     ['Boleta de compra', order.receipt_url, Receipt, 'Aparece cuando emitimos tu comprobante'],
     ['Ticket de Shalom', order.shalom_ticket_url, Truck, 'Se sube al despachar tu equipo'],
-    ['Rótulo del envío', order.shalom_label_url, Tag, 'Se sube junto con la guía'],
+    ...(order.shalom_label_url ? [['Rótulo del envío', order.shalom_label_url, Tag, '']] : []),
   ]
   const bought = order.purchase_date || order.created_at
+  const shipReached = order.events.some((e) => e.done !== false && SHIP_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
+  const routes = [...(hasImport ? [['usa', 'Importación USA → Perú', PackageCheck]] : []), ...((hasShip || hasShalom) ? [['peru', 'Envío en Perú', MapPin]] : [])]
+  const curRoute = routes.some((r) => r[0] === route) ? route : shipReached || !hasImport ? 'peru' : 'usa'
+  const delivered = order.status === 'entregado'
 
   return (
     <div className="wrap page-head section track">
-      {isExample && <div className="demo-hint"><p><b>Pedido de ejemplo.</b> Los datos son ficticios y sirven para mostrar cómo se ve un seguimiento completo.</p></div>}
-      <p className="track-hello">Hola <b>{order.customer_name.split(' ')[0]}</b>, esta es tu compra</p>
+      <p className="track-hello">Hola <b>{order.customer_name.split(' ')[0]}</b>, esta es tu compra {isExample && <span className="ex-pill">Pedido de ejemplo</span>}</p>
 
       <motion.div className="tcard" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <section className="t-head">
+        <section className="t-hero">
           <div className="t-thumb"><Photo src={order.product.images?.[0]} thumb label="" /></div>
           <div className="t-title">
             <h1>{name}</h1>
             {spec && <p>{spec}</p>}
+          </div>
+          <div className="t-state">
             <span className={`status-badge st-${order.status}`}>{ORDER_STATUS[order.status]}</span>
+            <small>{delivered ? `Entregado el ${dateLong(order.updated_at)}` : `Actualizado ${dateTime(order.updated_at)}`}</small>
           </div>
         </section>
 
-        <dl className="t-meta">
-          <div><dt>Pedido</dt><dd><code>{order.code}</code></dd></div>
-          <div><dt>Modalidad</dt><dd>{mode?.label}</dd></div>
-          {order.product.condition && <div><dt>Condición</dt><dd>{CONDITIONS[order.product.condition]}</dd></div>}
-          <div><dt>Precio acordado</dt><dd>{money(order.agreed_price)}</dd></div>
-        </dl>
+        <div className="t-chips">
+          <div><small>Pedido</small><b><code>{order.code}</code></b></div>
+          <div><small>Precio acordado</small><b>{money(order.agreed_price)}</b></div>
+          <div className={done ? 'ok' : ''}><small>Pago</small><b>{done ? <><Check size={15} /> Pagado al 100%</> : `${pct}% pagado`}</b></div>
+          <div><small>Modalidad</small><b>{mode?.label}</b></div>
+        </div>
+
+        {routes.length > 0 && (
+          <section className="t-sec">
+            <div className="t-h-row">
+              <h2 className="t-h"><span className="ic"><MapPin size={16} /></span> Dónde está tu equipo</h2>
+              {routes.length > 1 && (
+                <div className="route-tabs" role="tablist">
+                  {routes.map(([k, label, Icon]) => (
+                    <button key={k} role="tab" aria-selected={curRoute === k} className={curRoute === k ? 'on' : ''} onClick={() => setRoute(k)}><Icon size={15} /> <span>{label}</span></button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <p className="route-lead">
+              {curRoute === 'usa'
+                ? 'Tu equipo viaja desde Estados Unidos hasta nuestra tienda en Ica. Toca una etapa para saber qué significa.'
+                : `De nuestra tienda en Ica a tu agencia Shalom${order.shalom_destination ? ` (${order.shalom_destination})` : ''}. Toca una etapa para saber qué significa.`}
+            </p>
+            <Stepper key={curRoute} steps={curRoute === 'usa' ? IMPORT_STEPS : SHIP_STEPS} events={order.events} onFile={(f) => setFile(f)} />
+          </section>
+        )}
 
         <section className="t-sec">
-          <h2 className="t-h"><span className="ic"><Receipt size={16} /></span> Tu compra</h2>
+          <h2 className="t-h"><span className="ic"><Receipt size={16} /></span> Pagos</h2>
           <div className="row-between t-line">
             <span className="muted">Separado el {dateLong(bought)}</span>
             <span>Abonado <b>{money(order.paid)}</b> de {money(order.agreed_price)}</span>
           </div>
           <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Avance del pago"><i style={{ width: `${pct}%` }} /></div>
-          {done && <p className="ok"><Check size={15} style={{ verticalAlign: '-2px' }} /> Pagado al 100%</p>}
           <ul className="plain pay-list">
             {order.payments.map((p, i) => (
               <li key={i}>
@@ -198,7 +232,6 @@ export default function Tracking() {
               </li>
             ))}
           </ul>
-          {done && order.status === 'entregado' && <p className="ok">Compra completada el {dateShort(order.updated_at).replace(/\.$/, '')}.</p>}
           {order.gift && (
             <p className="gift-line"><Gift size={18} /> {order.gift.name}: {order.gift.delivered ? <b>entregado</b> : <b>se entrega junto con tu equipo</b>}</p>
           )}
@@ -235,41 +268,26 @@ export default function Tracking() {
           )}
         </section>
 
-        {hasImport && (
-          <section className="t-sec">
-            <h2 className="t-h"><span className="ic"><PackageCheck size={16} /></span> Importación · USA → Perú</h2>
-            <Stepper steps={IMPORT_STEPS} events={order.events} onFile={(f) => setFile(f)} />
-          </section>
-        )}
-
-        {(hasShip || hasShalom) && (
-          <section className="t-sec">
-            <h2 className="t-h"><span className="ic"><MapPin size={16} /></span> Envío en Perú{order.shalom_destination ? ` · ${order.shalom_destination}` : ''}</h2>
-            {hasShip && <Stepper steps={SHIP_STEPS} events={order.events} onFile={(f) => setFile(f)} />}
-          </section>
-        )}
-
         {hasShalom && (
           <section className="t-sec">
-            <h2 className="t-h"><span className="ic"><Tag size={16} /></span> Datos de tu envío Shalom</h2>
-            <dl className="t-meta flat">
-              <div><dt>N.º de orden</dt><dd>{order.shalom_order || 'Lo agregamos en breve'}{order.shalom_order && <button className="copy-i" onClick={() => copy(order.shalom_order, 99)} aria-label="Copiar"><Copy size={13} /></button>}</dd></div>
-              <div><dt>Código</dt><dd>{order.shalom_code || 'Lo agregamos en breve'}</dd></div>
-              <div><dt>Serie</dt><dd>{order.shalom_serial || 'Lo agregamos en breve'}</dd></div>
+            <h2 className="t-h"><span className="ic"><Tag size={16} /></span> Tu envío con Shalom</h2>
+            <dl className="sh-data">
+              <div><dt>N.º de orden</dt><dd>{order.shalom_order || <em>Lo agregamos en breve</em>}{order.shalom_order && <button className="copy-i" onClick={() => copy(order.shalom_order, 99)} aria-label="Copiar"><Copy size={13} /></button>}</dd></div>
+              <div><dt>Código</dt><dd>{order.shalom_code || <em>Lo agregamos en breve</em>}</dd></div>
+              <div><dt>Serie</dt><dd>{order.shalom_serial || <em>Lo agregamos en breve</em>}</dd></div>
             </dl>
-            <div className="shalom-guide">
-              <div className="sg-head">
-                <span className="ic"><Truck size={17} /></span>
-                <div><strong>Cómo ver tu envío en Shalom</strong><small>El estado del paquete en Perú lo muestra Shalom, no esta página.</small></div>
-              </div>
+
+            <details className="sg-acc">
+              <summary><span className="ic"><Truck size={16} /></span> Cómo ver el estado en Shalom <ChevronDown size={16} className="chev" /></summary>
               <ol>
                 <li><span>1</span><p>Entra a <a className="link" href="https://shalom.com.pe/rastrea" target="_blank" rel="noreferrer">shalom.com.pe/rastrea <ExternalLink size={13} /></a></p></li>
-                <li><span>2</span><p>Escribe tu <b>N.° de orden</b> y tu <b>código</b> (están arriba). Verás el estado general.</p></li>
-                <li><span>3</span><p>Para ver todo el detalle, <b>regístrate o inicia sesión</b> en Shalom con tu DNI y los mismos datos que nos diste. Solo el titular puede verlo.</p></li>
+                <li><span>2</span><p>Escribe tu <b>N.° de orden</b> y tu <b>código</b>. Verás el estado general.</p></li>
+                <li><span>3</span><p>Para el detalle completo, <b>inicia sesión en Shalom</b> con tu DNI y los datos que nos diste. Solo el titular puede verlo.</p></li>
               </ol>
               <a className="btn sm" href="https://shalom.com.pe/rastrea" target="_blank" rel="noreferrer">Abrir rastreo de Shalom <ExternalLink size={14} /></a>
-            </div>
-            <div className="doc-grid">
+            </details>
+
+            <div className={`doc-grid n${docs.length}`}>
               {docs.map(([label, url, Icon, empty]) =>
                 url ? (
                   <button key={label} className="doc-card" onClick={() => (isPdf(url) ? window.open(url, '_blank') : setFile({ src: url, title: label }))}>
@@ -278,7 +296,7 @@ export default function Tracking() {
                   </button>
                 ) : (
                   <div key={label} className="doc-card empty">
-                    <span className="doc-prev"><Icon size={30} /><small>{empty}</small></span>
+                    <span className="doc-prev"><Icon size={26} /><small>{empty}</small></span>
                     <span className="doc-foot"><span><Icon size={15} /> {label}</span><em>Pendiente</em></span>
                   </div>
                 )
@@ -292,7 +310,7 @@ export default function Tracking() {
                   <strong>{showKey ? order.pickup_key : '••••'}</strong>
                 </div>
                 <button className="btn sm" onClick={() => setShowKey((x) => !x)}>
-                  {showKey ? <><EyeOff size={15} /> Ocultar</> : <><Eye size={15} /> Mostrar clave</>}
+                  {showKey ? <><EyeOff size={15} /> Ocultar</> : <><Eye size={15} /> Mostrar</>}
                 </button>
               </div>
             ) : (
@@ -322,7 +340,6 @@ export default function Tracking() {
 
         {order.warranty_until && (
           <section className="t-sec">
-            <h2 className="t-h"><span className="ic"><ShieldCheck size={16} /></span> Garantía</h2>
             <button className="warranty" onClick={() => setCert(true)}>
               <span className="w-ic"><ShieldCheck size={22} /></span>
               <span><b>Ver certificado de garantía</b><small>Válida hasta el {dateShort(order.warranty_until)}</small></span>
@@ -330,24 +347,17 @@ export default function Tracking() {
             </button>
           </section>
         )}
-
-        <p className="t-updated">Actualizado {dateTime(order.updated_at)}</p>
       </motion.div>
 
       {extras.length > 0 && (
         <section className="t-extras">
           <div className="section-head">
-            <div><h2>Complementa tu equipo</h2><p>Accesorios que nuestros clientes usan con su Mac. Agrégalos y te los enviamos juntos.</p></div>
-            <Link className="link" to="/catalogo?categoria=accesorios">Ver todos los accesorios <ArrowRight size={15} /></Link>
+            <div><h2>Complementa tu equipo</h2><p>Accesorios que nuestros clientes usan con su Mac. Te los enviamos juntos.</p></div>
+            <Link className="link" to="/catalogo?categoria=accesorios">Ver todos <ArrowRight size={15} /></Link>
           </div>
           <div className="grid">{extras.map((p) => <ProductCard key={p.id} p={p} />)}</div>
         </section>
       )}
-
-      <p className="muted center">
-        ¿Dudas con tu compra?{' '}
-        <a className="link" href={wa(`Hola MacBoom, consulto por mi pedido ${order.code}.`)} target="_blank" rel="noreferrer"><WhatsAppIcon size={15} /> Escríbenos por WhatsApp</a>
-      </p>
 
       {file && <ImageViewer src={file.src} title={file.title} onClose={() => setFile(null)} />}
       {cert && <Certificate order={order} onClose={() => setCert(false)} />}

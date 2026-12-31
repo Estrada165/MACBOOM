@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowUpRight, CircleHelp, Menu, ShoppingBag, User, X } from 'lucide-react'
+import { ArrowUpRight, CircleHelp, Menu, ShoppingBag, User, X, Moon, Sun } from 'lucide-react'
 import { toggleTheme } from '../lib/theme'
 import { useCart } from '../lib/cart'
 import { useGuide } from '../lib/guide'
@@ -44,11 +44,8 @@ export default function Navbar() {
             <button className="icon-btn hide-sm" onClick={() => guide.setOpen(true)} aria-label="Ver la guía de compra" title="Guía de compra">
               <CircleHelp size={19} />
             </button>
-            <button ref={themeBtn} className="icon-btn" onClick={() => toggleTheme(themeBtn.current)} aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro">
-              <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" />
-                <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
-              </svg>
+            <button ref={themeBtn} className="icon-btn" onClick={() => toggleTheme(themeBtn.current)} aria-label="Cambiar entre modo claro y oscuro" title="Cambiar a modo oscuro / claro">
+              <Sun size={19} className="ti-sun" /><Moon size={19} className="ti-moon" />
             </button>
             <Link to="/cuenta" className="icon-btn hide-sm" aria-label="Mi cuenta" title="Mi cuenta">
               <User size={19} />

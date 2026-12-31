@@ -30,6 +30,15 @@ const STEPS = [
   ['Recibe', 'Recoges en tienda o en la agencia Shalom con tu clave y tu DNI.'],
 ]
 
+const CAT_DESC = {
+  'macbook-pro': 'Potencia para crear y programar',
+  'macbook-air': 'Ligera, para el día a día',
+  'macbook-neo': 'La nueva Mac, accesible',
+  neo: 'La nueva Mac, accesible',
+  ipad: 'Tablet para estudiar y crear',
+  accesorios: 'Cargadores, estuches y más',
+}
+
 export default function Home() {
   const { loading, products, categories } = useCatalog()
   const available = products.filter((p) => p.status === 'disponible')
@@ -88,6 +97,7 @@ export default function Home() {
                 <div>
                   <small>{counts[c.slug] ? `${counts[c.slug]} disponibles` : 'Próximamente'}</small>
                   <h3>{c.name}</h3>
+                  {CAT_DESC[c.slug] && <p className="tile-d">{CAT_DESC[c.slug]}</p>}
                 </div>
                 {!c.image_url && <CategoryArt slug={c.slug} />}
                 <span className="go"><ArrowRight size={18} /></span>

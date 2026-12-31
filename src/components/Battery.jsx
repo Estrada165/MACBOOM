@@ -1,80 +1,104 @@
 import { useEffect, useRef, useState } from 'react'
-import { BatteryCharging, Info, RefreshCw, ShieldCheck } from 'lucide-react'
-import Modal from './ui/Modal'
+import { AnimatePresence, motion } from 'motion/react'
+import { BatteryCharging, Gauge, RefreshCw, ShieldCheck, Zap } from 'lucide-react'
 
 // Ciclos de carga nominales que Apple indica antes de llegar al 80 % de capacidad.
 const RATED = { laptop: 1000, tablet: 1000, acc: 500 }
-
-const level = (h) => (h >= 90 ? { k: 'ok', t: 'Excelente' } : h >= 85 ? { k: 'good', t: 'Muy buena' } : h >= 80 ? { k: 'mid', t: 'Buena' } : { k: 'low', t: 'Desgastada' })
+const SCALE = [
+  { min: 90, k: 'ok', t: 'Excelente', d: 'Casi como nueva' },
+  { min: 85, k: 'good', t: 'Muy buena', d: 'Uso normal de todo el día' },
+  { min: 80, k: 'mid', t: 'Buena', d: 'Dura algo menos que nueva' },
+  { min: 0, k: 'low', t: 'Desgastada', d: 'Se nota que dura menos' },
+]
+const level = (h) => SCALE.find((s) => h >= s.min)
 
 export default function Battery({ health, cycles, kind = 'laptop' }) {
-  const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(false)
+  const [tab, setTab] = useState('salud')
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
     if (!el || seen) return
     if (!('IntersectionObserver' in window)) return setSeen(true)
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.35 })
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.3 })
     io.observe(el)
     return () => io.disconnect()
   }, [seen])
   if (health == null) return null
+
   const lv = level(health)
   const rated = RATED[kind] || 1000
   const used = cycles != null ? Math.min(100, Math.round((cycles / rated) * 100)) : null
+  const tabs = [['salud', Gauge, 'Salud'], ...(cycles != null ? [['ciclos', RefreshCw, 'Ciclos']] : []), ['escala', ShieldCheck, 'Cómo leerla']]
 
   return (
-    <div ref={ref} className={`batt b-${lv.k} ${seen ? 'in' : ''}`}>
-      <div className="batt-top">
-        <span className="batt-ic"><BatteryCharging size={17} /></span>
-        <div className="batt-title">
-          <strong>Salud de la batería</strong>
-          <small>{lv.t}</small>
+    <section ref={ref} className={`bt box b-${lv.k} ${seen ? 'in' : ''}`} aria-label="Salud de la batería">
+      <div className="bt-viz">
+        <div className="bt-shell" role="img" aria-label={`Salud de la batería ${health}%`}>
+          <span className="bt-fill" style={{ '--h': `${Math.max(4, Math.min(100, health))}%` }} />
+          <span className="bt-bolt"><Zap size={30} /></span>
+          <b className="bt-num">{health}<small>%</small></b>
         </div>
-        <button type="button" className="batt-info" onClick={() => setOpen(true)} aria-label="¿Qué significa la salud de la batería y los ciclos?" title="¿Qué significa esto?">
-          <Info size={16} />
-        </button>
+        <span className="bt-nub" aria-hidden="true" />
+        <p className="bt-lv"><strong>{lv.t}</strong><span>{lv.d}</span></p>
       </div>
 
-      <div className="batt-main">
-        <div className="batt-cell" role="img" aria-label={`Salud de la batería ${health}%`}>
-          <span style={{ width: `${Math.max(4, Math.min(100, health))}%` }} />
-          <b>{health}%</b>
+      <div className="bt-info">
+        <h2><BatteryCharging size={19} /> Salud de la batería</h2>
+        <div className="bt-tabs" role="tablist">
+          {tabs.map(([k, Icon, label]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Icon size={15} /> {label}</button>
+          ))}
         </div>
-        <span className="batt-cap" aria-hidden="true" />
+
+        <div className="bt-panel">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
+              {tab === 'salud' && (
+                <>
+                  <p>Es cuánta carga aguanta hoy comparada con cuando era nueva. Este equipo conserva el <strong>{health}%</strong>.</p>
+                  <div className="bt-cmp">
+                    <div><small>Batería nueva</small><span className="bar"><i style={{ '--w': '100%' }} /></span><b>100%</b></div>
+                    <div className="me"><small>Este equipo</small><span className="bar"><i style={{ '--w': `${health}%` }} /></span><b>{health}%</b></div>
+                  </div>
+                  <p className="bt-tip">Por cada 10 horas que duraba nueva, hoy te da unas <strong>{(health / 10).toFixed(1).replace('.0', '')}</strong>.</p>
+                </>
+              )}
+              {tab === 'ciclos' && (
+                <>
+                  <p>Un ciclo es gastar el 100% de la batería, aunque sea en varias cargas parciales. Este equipo lleva <strong>{cycles}</strong>.</p>
+                  <div className="bt-demo" aria-hidden="true">
+                    <span className="mini"><i style={{ '--w': '50%' }} /></span>
+                    <em>+</em>
+                    <span className="mini"><i style={{ '--w': '50%' }} /></span>
+                    <em>=</em>
+                    <b>1 ciclo</b>
+                  </div>
+                  <div className="bt-cyc">
+                    <div><span>{cycles} ciclos</span><span>referencia: {rated}</span></div>
+                    <span className="bar"><i style={{ '--w': `${Math.max(2, used)}%` }} /></span>
+                    <small>Equivale al {used}% del uso de referencia de Apple. Es una guía, no una promesa de duración.</small>
+                  </div>
+                </>
+              )}
+              {tab === 'escala' && (
+                <>
+                  <p>Así leemos el porcentaje. Medimos la salud antes de publicar cada equipo.</p>
+                  <ul className="bt-scale">
+                    {SCALE.map((s) => (
+                      <li key={s.k} className={`${s.k} ${s.k === lv.k ? 'cur' : ''}`}>
+                        <i />
+                        <span><b>{s.t}</b> <small>{s.min ? `${s.min}% o más` : 'menos de 80%'}</small></span>
+                        <em>{s.d}</em>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
-      <p className="batt-line">Conserva el <strong>{health}%</strong> de su capacidad original.</p>
-
-      {cycles != null && (
-        <div className="batt-cycles">
-          <div className="batt-cyc-head">
-            <span><RefreshCw size={14} /> Ciclos de carga</span>
-            <strong>{cycles} <small>de {rated} (referencial)</small></strong>
-          </div>
-          <div className="batt-bar"><span style={{ width: `${Math.max(2, used)}%` }} /></div>
-          <small>Equivale al {used}% del uso de referencia. Es una guía, no una garantía de duración.</small>
-        </div>
-      )}
-
-      <Modal open={open} onClose={() => setOpen(false)} title="Entiende la batería" subtitle="Dos datos que te dicen cuánto le queda" size="sm">
-        <div className="batt-help">
-          <section>
-            <h4><BatteryCharging size={16} /> Salud (porcentaje)</h4>
-            <p>Es cuánta carga aguanta hoy comparada con cuando era nueva. Una batería al <strong>{health}%</strong> dura {health}% de lo que duraba de fábrica. Sobre 85% es un uso normal del día a día; bajo 80% ya se nota que dura menos.</p>
-          </section>
-          {cycles != null && (
-            <section>
-              <h4><RefreshCw size={16} /> Ciclos de carga</h4>
-              <p>Un ciclo es usar el 100% de la batería, aunque sea en varias cargas parciales (por ejemplo 50% hoy y 50% mañana). No importa cuántas veces lo conectes, solo cuánta energía gastas. Este equipo lleva <strong>{cycles}</strong>; Como referencia, Apple indica unos <strong>{rated}</strong> ciclos antes de bajar al 80% de capacidad; es un valor orientativo y no asegura cuánto durará este equipo.</p>
-            </section>
-          )}
-          <section className="batt-good">
-            <h4><ShieldCheck size={16} /> Qué ganas con esto</h4>
-            <p>Medimos ambos datos antes de publicar el equipo, así sabes exactamente lo que compras. Si algo no coincide al recibirlo, la garantía MacBoom te cubre.</p>
-          </section>
-        </div>
-      </Modal>
-    </div>
+    </section>
   )
 }
