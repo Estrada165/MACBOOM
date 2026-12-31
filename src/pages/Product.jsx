@@ -19,16 +19,13 @@ import { CATEGORY_LABEL, CONDITIONS, MODALITIES, wa } from '../config'
 import { useCart } from '../lib/cart'
 import { useCatalog, usePayments } from '../lib/hooks'
 import { dateLong, money } from '../lib/format'
-
-const CHECKS = {
-  laptop: ['Diagnóstico de placa, batería y almacenamiento', 'Pantalla sin píxeles muertos ni manchas', 'Teclado, trackpad y puertos probados uno a uno', 'Limpieza interna y revisión general'],
-  acc: ['Funcionamiento probado uno a uno', 'Estado físico revisado', 'Compatibilidad verificada con tu equipo'],
-  tablet: ['Diagnóstico de placa, batería y almacenamiento', 'Pantalla táctil sin píxeles muertos ni manchas', 'Botones, cámaras, altavoces y puerto de carga probados', 'Revisión de conectividad Wi-Fi y celular'],
-}
+import { ICONS, checksFor } from '../lib/templates'
+import { useSite } from '../lib/site'
 
 const TABS = [['esp', Cpu, 'Especificaciones'], ['rev', BadgeCheck, 'Qué revisamos'], ['cond', FileText, 'Condiciones'], ['pago', Banknote, 'Pagos']]
 
 function InfoTabs({ p, kind, specs, pays }) {
+  const site = useSite()
   const [tab, setTab] = useState('esp')
   const methods = pays.length ? pays : [{ id: 'y', kind: 'yape', label: 'Yape' }, { id: 'p', kind: 'plin', label: 'Plin' }, { id: 't', kind: 'transferencia', label: 'Transferencia' }, { id: 'c', kind: 'tarjeta', label: 'Tarjeta' }]
   return (
@@ -48,7 +45,7 @@ function InfoTabs({ p, kind, specs, pays }) {
           {tab === 'rev' && (
             <>
               <ul className="checks grid2">
-                {CHECKS[kind].map((c) => <li key={c}><span className="ck"><Check size={14} /></span> {c}</li>)}
+                {checksFor(kind, site.s).map((c) => { const Ic = ICONS[c.i] || Check; return <li key={c.t}><span className="ck"><Ic size={14} /></span> {c.t}</li> })}
               </ul>
               {p.modality === 'preventa' && (
                 <div className="notice"><strong>Condiciones de entrega en preventa.</strong> La fecha es referencial y puede adelantarse o retrasarse hasta 1 semana por reprogramación de vuelos, temporada alta o tiempos de aduana. Te mantenemos informado en cada etapa.</div>

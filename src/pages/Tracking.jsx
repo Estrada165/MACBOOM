@@ -12,6 +12,7 @@ import { useCatalog } from '../lib/hooks'
 import { Link } from 'react-router-dom'
 import Price from '../components/ui/Price'
 import { WhatsAppIcon } from '../components/ui/Brand'
+import { useSite } from '../lib/site'
 import { CONDITIONS, EXAMPLE_DNI, EXAMPLE_TOKEN, IMPORT_STEPS, MODALITIES, ORDER_STATUS, SHIP_STEPS, wa } from '../config'
 import { getMyTracking, getTracking } from '../lib/data'
 import { noDb, supabase } from '../lib/supabase'
@@ -31,6 +32,8 @@ export default function Tracking() {
   const [code, setCode] = useState('')
   const token = params.get('t') || ''
   const isExample = token === EXAMPLE_TOKEN
+  const { s: site } = useSite()
+  const showEx = site.show_examples !== '0'
   const [dni, setDni] = useState('')
   const [order, setOrder] = useState(null)
   const [state, setState] = useState('idle') // idle | loading | notfound | error
@@ -108,7 +111,7 @@ export default function Tracking() {
               ))}
             </div>
             <p className={`trk-cap ${learn ? 'on' : ''}`}>{learn ? LEARN.find((x) => x[0] === learn)[3] : 'Toca una opción para ver qué encontrarás en tu seguimiento.'}</p>
-            <a className="link" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={15} /></a>
+            {showEx && <a className="link" href={`/seguimiento?t=${EXAMPLE_TOKEN}`}>Ver un pedido de ejemplo <ArrowRight size={15} /></a>}
           </div>
         </div>
       </div>
@@ -120,7 +123,7 @@ export default function Tracking() {
         <p className="eyebrow">Seguimiento</p>
         <h1>Sigue tu compra</h1>
         <p className="lead">Tus pagos, la importación y el envío, en un solo lugar.</p>
-        {isExample && (
+        {isExample && showEx && (
 
               <div className="demo-hint">
                 <p><b>Este es un pedido de ejemplo.</b> Así verá un cliente su compra completa. El DNI es {EXAMPLE_DNI}.</p>

@@ -9,6 +9,7 @@ import CartDrawer from './components/CartDrawer'
 import ContactModal from './components/ContactModal'
 import Assistant from './components/Assistant'
 import Intro from './components/Intro'
+import ReviewPrompt from './components/ReviewPrompt'
 import Onboarding from './components/Onboarding'
 import { GUIDE_KEY, useGuide } from './lib/guide'
 import Home from './pages/Home'
@@ -63,13 +64,14 @@ function FirstVisit() {
 }
 
 export default function App() {
+  const admin = useLocation().pathname.startsWith('/admin')
   return (
     <>
       <ScrollTop />
       <FirstVisit />
       <Onboarding />
-      <LiveBanner />
-      <Navbar />
+      {!admin && <LiveBanner />}
+      {!admin && <Navbar />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -85,10 +87,11 @@ export default function App() {
           <Route path="*" element={<div className="wrap page-head section"><h1>Página no encontrada</h1></div>} />
         </Routes>
       </main>
-      <Footer />
-      <CartDrawer />
-      <ContactModal />
-      <Assistant />
+      {!admin && <Footer />}
+      {!admin && <CartDrawer />}
+      {!admin && <ContactModal />}
+      {!admin && <Assistant />}
+      {!admin && <ReviewPrompt />}
     </>
   )
 }

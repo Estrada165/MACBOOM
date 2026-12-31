@@ -18,6 +18,17 @@ export default function ProductPicker({ products, value, onPick, taken = [], lab
   const [cat, setCat] = useState('')
   const [pos, setPos] = useState(null)
   const [mobile, setMobile] = useState(false)
+  const drag = useRef(null)
+  // Arrastrar los filtros con el mouse (en pantalla táctil ya se desliza solo)
+  const catDown = (e) => {
+    if (e.pointerType === 'touch') return
+    const el = e.currentTarget
+    drag.current = { x: e.clientX, left: el.scrollLeft, moved: false }
+    const move = (ev) => { const d = drag.current; if (!d) return; const dx = ev.clientX - d.x; if (Math.abs(dx) > 4) d.moved = true; el.scrollLeft = d.left - dx }
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); setTimeout(() => (drag.current = null), 0) }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
+  }
+  const catClick = (e) => { if (drag.current?.moved) e.stopPropagation() }
 
   const current = products.find((p) => p.slug === value)
   const cats = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean))], [products])
@@ -75,7 +86,7 @@ export default function ProductPicker({ products, value, onPick, taken = [], lab
         {q && <button type="button" onClick={() => setQ('')} aria-label="Borrar búsqueda"><X size={15} /></button>}
       </div>
       {cats.length > 1 && (
-        <div className="pp-cats" role="group" aria-label="Tipo de equipo">
+        <div className="pp-cats" role="group" aria-label="Tipo de equipo" onPointerDown={catDown} onClickCapture={catClick}>
           <button type="button" className={!cat ? 'on' : ''} onClick={() => setCat('')}>Todos</button>
           {cats.map((c) => <button key={c} type="button" className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{CATEGORY_LABEL[c] || c}</button>)}
         </div>

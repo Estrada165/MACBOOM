@@ -40,7 +40,7 @@ export default function Certificate({ order, onClose }) {
       const ah = area.current.clientHeight - 8
       const w = doc.current.offsetWidth
       const h = doc.current.offsetHeight
-      const k = Math.max(0.4, Math.min(1, aw / w, ah / h))
+      const k = Math.max(0.4, window.innerWidth < 700 ? Math.min(1, aw / w) : Math.min(1, aw / w, ah / h))
       setFit({ k, w, h })
     }
     calc()

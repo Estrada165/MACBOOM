@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, BadgeCheck, Bell, Check, Eye, EyeOff, KeyRound, LogOut, Mail, ShieldCheck, Truck } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Bell, Check, Eye, EyeOff, KeyRound, LogOut, Mail, ShieldCheck, Star, Truck } from 'lucide-react'
 import { supabase, noDb } from '../lib/supabase'
 import { ORDER_STATUS } from '../config'
 import { getMyOrders } from '../lib/data'
@@ -12,6 +12,8 @@ import { LaptopArt } from '../components/art/Devices'
 import { GoogleIcon, Wordmark } from '../components/ui/Brand'
 import SiteImg from '../components/ui/SiteImg'
 import Price from '../components/ui/Price'
+import { ReviewModal, usePendingReviews } from '../components/Reviews'
+import { dateShort } from '../lib/format'
 
 const BACK = () => `${window.location.origin}/cuenta`
 
@@ -25,6 +27,8 @@ export default function Account() {
   const [pushMsg, setPushMsg] = useState('')
   const [methods, setMethods] = useState(null)
   const [mReady, setMReady] = useState(false)
+  const rv = usePendingReviews()
+  const [rate, setRate] = useState(null)
 
   useEffect(() => {
     if (noDb) return setReady(true)
@@ -71,7 +75,7 @@ export default function Account() {
         {orders.map((o) => (
           <Link key={o.id} to={`/seguimiento?t=${o.tracking_token}`} className="order-link">
             <div>
-              <small className="muted">{o.code}</small>
+              <small className="muted">{o.code} · {dateShort(o.created_at)}</small>
               <h3>{o.product_title}</h3>
               <Price value={o.agreed_price} size="sm" />
             </div>
@@ -79,6 +83,14 @@ export default function Account() {
           </Link>
         ))}
       </div>
+      {rv.pending.length > 0 && (
+        <div className="glass panel rv-acc">
+          <h3><Star size={18} style={{ verticalAlign: '-3px' }} /> Califica tu compra</h3>
+          <p className="muted">Ya recibiste tu equipo. Cuéntanos cómo te fue.</p>
+          {rv.pending.map((o) => <button key={o.id} type="button" className="btn primary" onClick={() => setRate(o)}>Calificar {o.product_title}</button>)}
+        </div>
+      )}
+      {rate && <ReviewModal order={rate} user={rv.user} onClose={() => setRate(null)} onDone={rv.reload} />}
       {pushSupported() && (
         <div className="glass panel">
           <h3><Bell size={18} style={{ verticalAlign: '-3px' }} /> Avisos en este dispositivo</h3>
@@ -240,6 +252,7 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
                   <label className="fld">
                     <span>Correo</span>
                     <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" autoComplete="email" inputMode="email" />
+                    {mode === 'up' && <small className="muted">Usa un correo real al que tengas acceso: ahí te llegan tu enlace de seguimiento y los avisos de tu pedido.</small>}
                   </label>
                 )}
                 {showPass && (

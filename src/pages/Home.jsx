@@ -8,6 +8,7 @@ import HeroScene from '../components/art/HeroScene'
 import { CategoryArt } from '../components/art/Devices'
 import Faq from '../components/Faq'
 import Reveal from '../components/ui/Reveal'
+import Reviews from '../components/Reviews'
 import { openContact } from '../lib/contact'
 import { WhatsAppIcon } from '../components/ui/Brand'
 import { FALLBACK_CATEGORIES, MODALITIES, wa } from '../config'
@@ -218,6 +219,8 @@ export default function Home() {
           </a>
         </Reveal>
       </section>
+
+      <Reviews />
 
       <section className="wrap section narrow">
         <Reveal className="section-head">

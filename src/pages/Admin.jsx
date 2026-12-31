@@ -1,21 +1,45 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ClipboardList, ExternalLink, Laptop, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, Percent, QrCode, Radio, Settings, Star, Users, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { supabase, noDb } from '../lib/supabase'
 import OrdersTab from './admin/OrdersTab'
 import ProductsTab from './admin/ProductsTab'
 import SettingsTab from './admin/SettingsTab'
 import LiveTab from './admin/LiveTab'
 import CampaignsTab from './admin/CampaignsTab'
-import { GoogleIcon } from '../components/ui/Brand'
+import OverviewTab from './admin/OverviewTab'
+import ReviewsTab from './admin/ReviewsTab'
+import UsersTab from './admin/UsersTab'
+import ShareTab from './admin/ShareTab'
+import ContentTab from './admin/ContentTab'
+import AdminLogin from './admin/AdminLogin'
+import { Wordmark } from '../components/ui/Brand'
 
-const TABS = [['pedidos', 'Pedidos'], ['equipos', 'Equipos'], ['ofertas', 'Ofertas'], ['ajustes', 'Ajustes'], ['live', 'En vivo']]
+const TABS = [
+  ['resumen', 'Resumen', LayoutDashboard, 'Cómo va tu tienda hoy'],
+  ['pedidos', 'Pedidos', ClipboardList, 'Reservas, pagos y envíos'],
+  ['equipos', 'Equipos', Laptop, 'Catálogo, fotos y precios'],
+  ['ofertas', 'Ofertas', Percent, 'Campañas con fecha y hora'],
+  ['resenas', 'Reseñas', Star, 'Opiniones de tus clientes'],
+  ['usuarios', 'Usuarios', Users, 'Cuentas y compras'],
+  ['contenido', 'Contenido', ListChecks, 'Plantillas y ejemplos'],
+  ['compartir', 'Compartir', QrCode, 'Código QR del catálogo'],
+  ['ajustes', 'Ajustes', Settings, 'Tienda, pagos y regalos'],
+  ['live', 'En vivo', Radio, 'Aviso de transmisión'],
+]
+const MAIN = ['resumen', 'pedidos', 'equipos']
 
 export default function Admin() {
   const [session, setSession] = useState(undefined)
   const [isAdmin, setIsAdmin] = useState(null)
-  const [tab, setTab] = useState('pedidos')
+  const [q, setQ] = useSearchParams()
+  const tab = TABS.some(([k]) => k === q.get('tab')) ? q.get('tab') : 'resumen'
+  const [more, setMore] = useState(false)
   const [msg, setMsg] = useState('')
   const [refs, setRefs] = useState({ gifts: [], methods: [], categories: [], tags: [] })
 
+  const go = useCallback((k) => { setQ({ tab: k }, { replace: false }); setMore(false); window.scrollTo(0, 0) }, [setQ])
   const flash = useCallback((t) => {
     setMsg(t)
     clearTimeout(flash.t)
@@ -34,7 +58,6 @@ export default function Admin() {
     supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle().then(({ data }) => setIsAdmin(data?.role === 'admin'))
   }, [session])
 
-  // Tablas de apoyo que usan varias pestañas
   const loadRefs = useCallback(async () => {
     const [g, m, c, t] = await Promise.all([
       supabase.from('gifts').select('*').order('id'),
@@ -46,6 +69,8 @@ export default function Admin() {
   }, [])
   useEffect(() => { if (isAdmin) loadRefs() }, [isAdmin, loadRefs])
 
+  useEffect(() => { document.documentElement.classList.add('is-admin'); return () => document.documentElement.classList.remove('is-admin') }, [])
+
   if (noDb)
     return (
       <div className="wrap page-head section narrow">
@@ -54,48 +79,86 @@ export default function Admin() {
       </div>
     )
 
-  if (session === undefined) return <div className="wrap section"><div className="skeleton tall" /></div>
-
-  if (!session)
-    return (
-      <div className="wrap page-head section narrow">
-        <p className="eyebrow">Solo administradores</p>
-        <h1>Panel de administración</h1>
-        <p className="lead">Entra con la cuenta de Google autorizada.</p>
-        <button className="btn primary big" onClick={() => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href } })}>
-          <GoogleIcon /> Entrar con Google
-        </button>
-      </div>
-    )
-
-  if (isAdmin === null) return <div className="wrap section"><div className="skeleton tall" /></div>
+  if (session === undefined || (session && isAdmin === null)) return <div className="adm-gate"><div className="skeleton tall" /></div>
+  if (!session) return <AdminLogin />
 
   if (!isAdmin)
     return (
-      <div className="wrap page-head section narrow">
-        <h1>Sin acceso</h1>
-        <p className="notice">La cuenta {session.user.email} no tiene permisos de administrador.</p>
-        <button className="btn" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
+      <div className="adm-gate">
+        <div className="adm-card">
+          <h1>Sin acceso</h1>
+          <p className="muted">La cuenta <b>{session.user.email}</b> no tiene permisos de administrador. Si es tu tienda, asígnale el rol en Supabase (README, paso del administrador).</p>
+          <div className="row"><button className="btn" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button><Link className="btn ghost" to="/">Ir a la tienda</Link></div>
+        </div>
       </div>
     )
 
+  const cur = TABS.find(([k]) => k === tab)
+  const Item = ({ k, label, Icon, cls = '' }) => (
+    <button type="button" role="tab" aria-selected={tab === k} className={`adm-item ${tab === k ? 'on' : ''} ${cls}`} onClick={() => go(k)}><Icon size={19} /><span>{label}</span></button>
+  )
+
   return (
-    <div className="wrap page-head section">
-      <div className="admin-bar">
-        <h1>Panel de administración</h1>
-        <button className="btn sm ghost" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
+    <div className="adm">
+      <aside className="adm-side">
+        <Link to="/admin" className="adm-brand" aria-label="MacBoom, panel"><Wordmark /><em>Panel</em></Link>
+        <nav className="adm-nav" role="tablist" aria-label="Secciones del panel">
+          {TABS.map(([k, label, Icon]) => <Item key={k} k={k} label={label} Icon={Icon} />)}
+        </nav>
+        <div className="adm-foot">
+          <a className="adm-item" href="/" target="_blank" rel="noreferrer"><ExternalLink size={19} /><span>Ver la tienda</span></a>
+          <button type="button" className="adm-item" onClick={() => supabase.auth.signOut()}><LogOut size={19} /><span>Cerrar sesión</span></button>
+          <small title={session.user.email}>{session.user.email}</small>
+        </div>
+      </aside>
+
+      <div className="adm-main">
+        <header className="adm-top">
+          <div>
+            <h1>{cur[1]}</h1>
+            <p>{cur[3]}</p>
+          </div>
+          <div className="adm-top-act">
+            <a className="btn sm" href="/" target="_blank" rel="noreferrer"><ExternalLink size={15} /> Ver tienda</a>
+          </div>
+        </header>
+        <div className="adm-body" key={tab}>
+          {tab === 'resumen' && <OverviewTab go={go} />}
+          {tab === 'pedidos' && <OrdersTab flash={flash} methods={refs.methods} />}
+          {tab === 'equipos' && <ProductsTab flash={flash} categories={refs.categories} gifts={refs.gifts} tags={refs.tags} />}
+          {tab === 'ofertas' && <CampaignsTab flash={flash} />}
+          {tab === 'resenas' && <ReviewsTab flash={flash} />}
+          {tab === 'usuarios' && <UsersTab flash={flash} />}
+          {tab === 'contenido' && <ContentTab flash={flash} />}
+          {tab === 'compartir' && <ShareTab />}
+          {tab === 'ajustes' && <SettingsTab flash={flash} {...refs} reload={loadRefs} />}
+          {tab === 'live' && <LiveTab flash={flash} />}
+        </div>
       </div>
+
+      <nav className="adm-bottom" aria-label="Secciones">
+        {MAIN.map((k) => { const [, label, Icon] = TABS.find(([x]) => x === k); return <Item key={k} k={k} label={label} Icon={Icon} /> })}
+        <button type="button" className={`adm-item ${!MAIN.includes(tab) ? 'on' : ''}`} onClick={() => setMore(true)} aria-haspopup="dialog"><MoreHorizontal size={19} /><span>Más</span></button>
+      </nav>
+
+      <AnimatePresence>
+        {more && (
+          <motion.div className="pp-back adm-more-back" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
+            <motion.div className="pp-sheet adm-more" role="dialog" aria-label="Más secciones" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 38 }}>
+              <span className="pp-grip" aria-hidden="true" />
+              <div className="pp-top"><b>Secciones</b><button type="button" onClick={() => setMore(false)} aria-label="Cerrar"><X size={18} /></button></div>
+              <div className="adm-more-grid">
+                {TABS.filter(([k]) => !MAIN.includes(k)).map(([k, label, Icon, d]) => (
+                  <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => go(k)}><Icon size={20} /><b>{label}</b><small>{d}</small></button>
+                ))}
+                <a href="/" target="_blank" rel="noreferrer"><ExternalLink size={20} /><b>Ver tienda</b><small>Se abre en otra pestaña</small></a>
+                <button type="button" onClick={() => supabase.auth.signOut()}><LogOut size={20} /><b>Cerrar sesión</b><small>{session.user.email}</small></button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {msg && <div className="toast" role="status">{msg}</div>}
-      <div className="admin-tabs" role="tablist">
-        {TABS.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={`pill ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
-        ))}
-      </div>
-      {tab === 'pedidos' && <OrdersTab flash={flash} methods={refs.methods} />}
-      {tab === 'equipos' && <ProductsTab flash={flash} categories={refs.categories} gifts={refs.gifts} tags={refs.tags} />}
-      {tab === 'ofertas' && <CampaignsTab flash={flash} />}
-      {tab === 'ajustes' && <SettingsTab flash={flash} {...refs} reload={loadRefs} />}
-      {tab === 'live' && <LiveTab flash={flash} />}
     </div>
   )
 }
