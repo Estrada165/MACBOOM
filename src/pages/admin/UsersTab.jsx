@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { KeyRound, Mail, Search, ShieldCheck } from 'lucide-react'
+import { Check, Copy, KeyRound, Mail, Search, ShieldCheck } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { dateShort, money } from '../../lib/format'
 import { ORDER_STATUS } from '../../config'
@@ -11,6 +11,8 @@ export default function UsersTab({ flash }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
   const [orders, setOrders] = useState([])
+  const [temp, setTemp] = useState(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     supabase.rpc('admin_users').then(({ data, error }) => (error ? setMissing(true) : setList(data || [])))
@@ -31,6 +33,20 @@ export default function UsersTab({ flash }) {
     const { error } = await supabase.auth.resetPasswordForEmail(u.email, { redirectTo: `${window.location.origin}/cuenta` })
     flash(error ? friendly(error) : `Enlace de restablecimiento enviado a ${u.email}`)
   }
+
+  const makeTemp = async (u) => {
+    if (!window.confirm(`Se cambiará la contraseña de ${u.email}. La actual dejará de funcionar. ¿Continuar?`)) return
+    setBusy(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const r = await fetch('/api/admin-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ userId: u.id }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error === 'sin_service_role' ? 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel y volver a desplegar.' : j.error || 'No se pudo generar la contraseña')
+      setTemp(j.password)
+    } catch (e) { flash(e.message) }
+    setBusy(false)
+  }
+  const copyTemp = async () => { try { await navigator.clipboard.writeText(temp); flash('Contraseña copiada') } catch { flash('Cópiala manualmente') } }
 
   if (missing) return <div className="adm-box"><p className="notice">Falta ejecutar <code>009_resenas_usuarios.sql</code> en Supabase para ver la lista de usuarios.</p></div>
   if (!list) return <div className="skeleton tall" />
@@ -65,7 +81,7 @@ export default function UsersTab({ flash }) {
       </div>
 
       {open && (
-        <Modal title={open.full_name || 'Usuario'} subtitle={open.email} onClose={() => setOpen(null)}>
+        <Modal title={open.full_name || 'Usuario'} subtitle={open.email} onClose={() => (setOpen(null), setTemp(null))}>
           <div className="adm-kv">
             <div><small>Se registró</small><b>{dateShort(open.created_at)}</b></div>
             <div><small>Compras</small><b>{open.orders_count}</b></div>
@@ -80,8 +96,16 @@ export default function UsersTab({ flash }) {
             </ul>
           )}
           <h3 className="adm-h3">Acceso a la cuenta</h3>
-          <p className="adm-hint">Las contraseñas nunca se pueden ver: Supabase solo guarda una huella cifrada. Si el cliente la olvidó, envíale un enlace para crear una nueva.</p>
+          <p className="adm-hint">Las contraseñas actuales no se pueden ver (se guardan cifradas). Si el cliente la olvidó, envíale un enlace o genera una contraseña temporal para dársela por WhatsApp; que la cambie al entrar.</p>
+          {temp && (
+            <div className="adm-temp" role="status">
+              <small>Contraseña temporal (se muestra una sola vez)</small>
+              <code>{temp}</code>
+              <button type="button" className="btn sm" onClick={copyTemp}><Copy size={15} /> Copiar</button>
+            </div>
+          )}
           <div className="row">
+            {open.role !== 'admin' && <button className="btn" disabled={busy} onClick={() => makeTemp(open)}><KeyRound size={16} /> {busy ? 'Generando…' : 'Generar contraseña temporal'}</button>}
             <button className="btn primary" onClick={() => sendReset(open)}><KeyRound size={16} /> Enviar enlace de nueva contraseña</button>
             {open.email && <a className="btn" href={`mailto:${open.email}`}><Mail size={16} /> Escribirle</a>}
           </div>

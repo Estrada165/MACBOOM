@@ -19,7 +19,7 @@ import { CATEGORY_LABEL, CONDITIONS, MODALITIES, wa } from '../config'
 import { useCart } from '../lib/cart'
 import { useCatalog, usePayments } from '../lib/hooks'
 import { dateLong, money } from '../lib/format'
-import { ICONS, checksFor } from '../lib/templates'
+import { ICONS, checksFor, condFor, payStepsFor } from '../lib/templates'
 import { useSite } from '../lib/site'
 
 const TABS = [['esp', Cpu, 'Especificaciones'], ['rev', BadgeCheck, 'Qué revisamos'], ['cond', FileText, 'Condiciones'], ['pago', Banknote, 'Pagos']]
@@ -58,16 +58,14 @@ function InfoTabs({ p, kind, specs, pays }) {
                 <div><dt><Zap size={16} /> Modalidad</dt><dd>{MODALITIES[p.modality].label}</dd></div>
                 {p.condition && <div><dt><BadgeCheck size={16} /> Estado</dt><dd>{CONDITIONS[p.condition]}</dd></div>}
                 <div><dt><MapPin size={16} /> Ubicación</dt><dd>{p.location}</dd></div>
-                <div><dt><ShieldCheck size={16} /> Garantía</dt><dd>Garantía MacBoom, revisado y probado</dd></div>
+                <div><dt><ShieldCheck size={16} /> Garantía</dt><dd>{condFor(site.s).warranty}</dd></div>
                 <div><dt><Tag size={16} /> Comprobante</dt><dd>{p.issues_receipt ? 'Boleta o factura' : 'No incluye boleta ni factura'}</dd></div>
               </dl>
               <div className="inc-card">
                 <h3>Qué incluye tu compra</h3>
                 <ul className="checks inc">
-                  <li><span className="ck"><Check size={14} /></span> Equipo revisado y probado uno a uno</li>
-                  {p.gift_available && p.gift_name && <li><span className="ck"><Check size={14} /></span> Regalo: {p.gift_name}</li>}
-                  <li><span className="ck"><Check size={14} /></span> Garantía MacBoom desde la entrega</li>
-                  <li><span className="ck"><Check size={14} /></span> Seguimiento etapa por etapa</li>
+                  {condFor(site.s).includes.map((x, i) => { const Ic = ICONS[x.i] || Check; return <li key={i}><span className="ck"><Ic size={14} /></span> {x.t}</li> })}
+                  {p.gift_available && p.gift_name && <li><span className="ck"><Gift size={14} /></span> Regalo: {p.gift_name}</li>}
                 </ul>
               </div>
             </div>
@@ -75,8 +73,8 @@ function InfoTabs({ p, kind, specs, pays }) {
           {tab === 'pago' && (
             <div className="pago-wrap">
               <div className="pago-flow">
-                {[['Separas', 'Con un adelanto, tu equipo queda reservado.'], ['Abonas', 'Pagas el saldo cuando puedas. Cada abono queda registrado.'], ['Recibes', 'Con el pago completo se libera tu entrega y tu clave.']].map(([t, d], i) => (
-                  <div key={t}><span>{i + 1}</span><b>{t}</b><small>{d}</small></div>
+                {payStepsFor(site.s).map((x, i) => (
+                  <div key={i}><span>{i + 1}</span><b>{x.t}</b><small>{x.d}</small></div>
                 ))}
               </div>
               <div className="pago-methods">

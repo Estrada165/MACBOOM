@@ -21,3 +21,24 @@ export function checksFor(kind, settings) {
   } catch { /* JSON inválido: se usa la plantilla de fábrica */ }
   return DEFAULT_CHECKS[kind] || DEFAULT_CHECKS.laptop
 }
+
+// Condiciones y pagos editables (site_settings.tpl_cond y tpl_pay)
+export const DEFAULT_INCLUDES = d([['check', 'Equipo revisado y probado uno a uno'], ['shield', 'Garantía MacBoom desde la entrega'], ['truck', 'Seguimiento etapa por etapa']])
+export const DEFAULT_WARRANTY = 'Garantía MacBoom, revisado y probado'
+export const DEFAULT_PAYSTEPS = [
+  { t: 'Separas', d: 'Con un adelanto, tu equipo queda reservado.' },
+  { t: 'Abonas', d: 'Pagas el saldo cuando puedas. Cada abono queda registrado.' },
+  { t: 'Recibes', d: 'Con el pago completo se libera tu entrega y tu clave.' },
+]
+const parse = (v) => { try { return v ? JSON.parse(v) : null } catch { return null } }
+export function condFor(settings) {
+  const c = parse(settings?.tpl_cond) || {}
+  return {
+    warranty: typeof c.warranty === 'string' && c.warranty.trim() ? c.warranty : DEFAULT_WARRANTY,
+    includes: Array.isArray(c.includes) && c.includes.length ? c.includes.filter((x) => x?.t) : DEFAULT_INCLUDES,
+  }
+}
+export function payStepsFor(settings) {
+  const l = parse(settings?.tpl_pay)
+  return Array.isArray(l) && l.length ? l.filter((x) => x?.t) : DEFAULT_PAYSTEPS
+}

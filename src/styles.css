@@ -2447,3 +2447,31 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 @media (min-width: 861px) { .is-admin .toast { bottom: 1.4rem; } }
 .adm-body .glass.panel.table-wrap { padding: 0; display: block; overflow-x: auto; border-radius: 20px; }
 .adm-body .glass.panel.table-wrap .table { margin: 0; }
+
+/* Ronda 14 · asistente del admin, contraseña temporal, plantillas de pagos */
+.adm-tasks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.adm-task{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.adm-task svg{color:var(--muted);margin-bottom:6px}
+.adm-task b{font-size:15px}
+.adm-task small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.adm-task.on{border-color:var(--ink);box-shadow:var(--shadow)}
+.adm-task.on svg{color:var(--ink)}
+.adm-result{margin-top:14px;display:grid;gap:12px}
+.adm-result textarea{width:100%;line-height:1.55}
+.adm-temp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px;border:1px dashed var(--line-2);border-radius:14px;background:var(--surface-2)}
+.adm-temp small{flex-basis:100%;color:var(--muted)}
+.adm-temp code{font-size:18px;font-weight:700;letter-spacing:.04em;word-break:break-all}
+.adm-tpl-row.two{display:grid;grid-template-columns:28px minmax(90px,.7fr) minmax(0,2fr) auto auto auto;gap:8px;align-items:center}
+.adm-num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);font-size:13px;font-weight:700}
+@media (max-width:760px){
+  .adm-tasks{grid-template-columns:1fr}
+  .adm-task{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px}
+  .adm-task svg{margin:0}
+  .adm-task small{flex-basis:100%;padding-left:30px}
+  .adm-tpl-row.two{grid-template-columns:28px minmax(0,1fr) auto auto auto}
+  .adm-tpl-row.two input:nth-of-type(2){grid-column:2 / -1;grid-row:2}
+}
+.adm-body .fld select{width:100%;min-height:46px;padding:0 40px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}
+.adm-body .fld select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+:root[data-theme='dark'] .adm-body .fld select{background-color:var(--surface-2)}
+.adm-body .fld{margin-bottom:14px}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ClipboardList, ExternalLink, Laptop, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, Percent, QrCode, Radio, Settings, Star, Users, X } from 'lucide-react'
+import { ClipboardList, ExternalLink, Laptop, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, Percent, QrCode, Radio, Settings, Sparkles, Star, Users, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { supabase, noDb } from '../lib/supabase'
 import OrdersTab from './admin/OrdersTab'
@@ -13,6 +13,7 @@ import ReviewsTab from './admin/ReviewsTab'
 import UsersTab from './admin/UsersTab'
 import ShareTab from './admin/ShareTab'
 import ContentTab from './admin/ContentTab'
+import AssistantTab from './admin/AssistantTab'
 import AdminLogin from './admin/AdminLogin'
 import { Wordmark } from '../components/ui/Brand'
 
@@ -23,6 +24,7 @@ const TABS = [
   ['ofertas', 'Ofertas', Percent, 'Campañas con fecha y hora'],
   ['resenas', 'Reseñas', Star, 'Opiniones de tus clientes'],
   ['usuarios', 'Usuarios', Users, 'Cuentas y compras'],
+  ['asistente', 'Asistente', Sparkles, 'Textos con IA'],
   ['contenido', 'Contenido', ListChecks, 'Plantillas y ejemplos'],
   ['compartir', 'Compartir', QrCode, 'Código QR del catálogo'],
   ['ajustes', 'Ajustes', Settings, 'Tienda, pagos y regalos'],
@@ -129,6 +131,7 @@ export default function Admin() {
           {tab === 'ofertas' && <CampaignsTab flash={flash} />}
           {tab === 'resenas' && <ReviewsTab flash={flash} />}
           {tab === 'usuarios' && <UsersTab flash={flash} />}
+          {tab === 'asistente' && <AssistantTab flash={flash} />}
           {tab === 'contenido' && <ContentTab flash={flash} />}
           {tab === 'compartir' && <ShareTab />}
           {tab === 'ajustes' && <SettingsTab flash={flash} {...refs} reload={loadRefs} />}
