@@ -38,6 +38,7 @@ export default function Navbar() {
               </NavLink>
             ))}
             <NavLink to="/asesoria">Asesoría</NavLink>
+            <NavLink to="/comparar">Comparar</NavLink>
           </nav>
 
           <div className="nav-actions">
@@ -76,7 +77,7 @@ export default function Navbar() {
             </div>
             <p className="mn-h">Tu compra</p>
             <div className="mn-list">
-              {[['/seguimiento', 'Seguir mi pedido'], ['/cuenta', 'Mi cuenta'], ['/como-comprar', 'Cómo comprar'], ['/asesoria', 'Asesoría gratuita']].map(([to, label]) => (
+              {[['/seguimiento', 'Seguir mi pedido'], ['/cuenta', 'Mi cuenta'], ['/como-comprar', 'Cómo comprar'], ['/comparar', 'Comparar equipos'], ['/asesoria', 'Asesoría gratuita']].map(([to, label]) => (
                 <Link key={to} to={to} onClick={() => setMenu(false)}>{label} <ArrowUpRight size={17} /></Link>
               ))}
             </div>

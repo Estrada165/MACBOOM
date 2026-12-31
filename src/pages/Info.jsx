@@ -42,7 +42,6 @@ export function HowToBuy() {
   return (
     <div className="wrap page-head section info-page">
       <Back here="Cómo comprar" />
-      <p className="eyebrow">Guía</p>
       <h1>Cómo comprar</h1>
       <p className="lead">Un proceso simple, con garantía y comprobante en cada compra.</p>
       <Steps

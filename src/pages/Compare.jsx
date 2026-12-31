@@ -1,10 +1,9 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, BatteryCharging, Gift, Home, Plus, Sparkles, X } from 'lucide-react'
-import Select from '../components/ui/Select'
+import { ArrowRight, BatteryCharging, Code2, Gift, GraduationCap, Home, Palette, Plus, Sparkles, Wallet, X } from 'lucide-react'
+import ProductPicker from '../components/ProductPicker'
 import Photo from '../components/Photo'
 import Price from '../components/ui/Price'
-import { ModalityBadge } from '../components/Badges'
 import { splitTitle } from '../components/ProductCard'
 import { useCatalog } from '../lib/hooks'
 import { promoOf } from '../lib/promo'
@@ -12,7 +11,7 @@ import { dateLong, money } from '../lib/format'
 import { CONDITIONS, MODALITIES } from '../config'
 
 const KEYS = ['a', 'b', 'c']
-const USES = [['Diseño y video', 'diseño gráfico y edición de video'], ['Programar', 'programar y correr varias apps a la vez'], ['Estudiar y oficina', 'estudiar, documentos y videollamadas'], ['Cuidar mi presupuesto', 'gastar lo menos posible sin arrepentirme']]
+const USES = [[Palette, 'Diseño y video', 'Edición y creación', 'diseño gráfico y edición de video'], [Code2, 'Programar', 'Varias apps a la vez', 'programar y correr varias apps a la vez'], [GraduationCap, 'Estudiar y oficina', 'Documentos y clases', 'estudiar, documentos y videollamadas'], [Wallet, 'Cuidar mi presupuesto', 'Gastar lo justo', 'gastar lo menos posible sin arrepentirme']]
 
 const arrival = (p) => (p.modality === 'preventa' ? (p.eta_date ? `Llega ${dateLong(p.eta_date)} (reserva ${p.reserve_pct}%)` : 'Preventa') : p.modality === 'a_pedido' ? 'Lo traemos por pedido' : 'Entrega inmediata')
 
@@ -59,14 +58,16 @@ export default function Compare() {
     window.dispatchEvent(new CustomEvent('mb:assistant', { detail: { ask: text.slice(0, 390) } }))
   }
 
-  const cols = { gridTemplateColumns: `repeat(${chosen.length || 2}, minmax(0, 1fr))` }
+  const n = chosen.length || 2
+  const cols = { '--n': n }
   const Row = ({ label, children, hint }) => (
     <div className="cmp-row">
       <h3>{label}{hint && <small>{hint}</small>}</h3>
-      <div className="cmp-vals" style={cols}>{children}</div>
+      <div className="cmp-vals">{children}</div>
     </div>
   )
   const Val = ({ top, children }) => <div className={`cmp-val ${top ? 'top' : ''}`}>{children}{top && <em>Mejor</em>}</div>
+  const Sec = ({ title, children }) => <section className="cmp-sec"><h2>{title}</h2>{children}</section>
 
   return (
     <div className="wrap page-head section cmp-page">
@@ -75,16 +76,13 @@ export default function Compare() {
       <h1>Compara equipos</h1>
       <p className="lead">Elige 2 o 3 equipos y míralos lado a lado, con los datos reales de cada uno. Después pregúntale a MacAI cuál te conviene.</p>
 
-      <div className="cmp-slots" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>
+      <div className="cmp-slots" style={{ '--n': slots }}>
         {Array.from({ length: slots }).map((_, i) => {
           const p = picked[i]
           return (
             <div key={i} className={`cmp-slot ${p ? 'on' : ''}`}>
               <small>Equipo {i + 1}</small>
-              <Select aria-label={`Elegir equipo ${i + 1}`} value={p?.slug || ''} onChange={(e) => set(i, e.target.value)} placeholder="Elegir equipo…">
-                <option value="">Elegir equipo…</option>
-                {avail.map((x) => <option key={x.id} value={x.slug} disabled={chosen.some((c) => c.slug === x.slug && c.slug !== p?.slug)}>{splitTitle(x.title).join(' · ')} — {money(x.price)}</option>)}
-              </Select>
+              <ProductPicker label={`Elegir equipo ${i + 1}`} products={avail} value={p?.slug || ''} taken={chosen.map((c) => c.slug)} onPick={(slug) => set(i, slug)} />
               {p && <button className="cmp-x" onClick={() => set(i, '')} aria-label={`Quitar ${splitTitle(p.title)[0]}`}><X size={15} /></button>}
             </div>
           )
@@ -104,13 +102,13 @@ export default function Compare() {
 
       {chosen.length >= 2 && (
         <>
-          <div className="cmp-heads" style={cols}>
+          <div className="cmp-table" style={cols}>
+          <div className="cmp-heads">
             {chosen.map((p) => {
               const [name, spec] = splitTitle(p.title)
               return (
                 <Link key={p.id} to={`/producto/${p.slug}`} className="cmp-head">
                   <span className="cmp-ph"><Photo src={p.images?.[0]} alt={p.title} thumb /></span>
-                  <ModalityBadge modality={p.modality} />
                   <b>{name}</b>
                   <small>{spec}</small>
                 </Link>
@@ -118,6 +116,7 @@ export default function Compare() {
             })}
           </div>
 
+          <Sec title="Resumen">
           <Row label="Precio">
             {chosen.map((p) => (
               <Val key={p.id} top={p.price === best.price}>
@@ -144,19 +143,26 @@ export default function Compare() {
           <Row label="Regalo">
             {chosen.map((p) => <Val key={p.id}>{p.gift_available && p.gift_name ? <><Gift size={15} /> {p.gift_name}</> : 'Sin regalo'}</Val>)}
           </Row>
+          </Sec>
+          {specKeys.length > 0 && <Sec title="Especificaciones">
           {specKeys.map((k) => (
             <Row key={k} label={k}>
               {chosen.map((p) => <Val key={p.id}>{p.specs?.[k] || '—'}</Val>)}
             </Row>
           ))}
+          </Sec>}
+          </div>
 
           <section className="cmp-ask">
-            <div>
-              <h2><Sparkles size={20} /> ¿Cuál me conviene?</h2>
-              <p>Dime para qué lo vas a usar y MacAI te responde con estos mismos datos.</p>
+            <div className="cmp-ask-h">
+              <span><Sparkles size={20} /></span>
+              <div>
+                <h2>¿Cuál me conviene?</h2>
+                <p>Elige para qué lo usarás y MacAI te responde con estos mismos datos.</p>
+              </div>
             </div>
             <div className="cmp-chips">
-              {USES.map(([l, u]) => <button key={l} className="btn" onClick={() => ask(u)}>{l}</button>)}
+              {USES.map(([Icon, l, sub, u]) => <button key={l} type="button" onClick={() => ask(u)}><Icon size={19} /><b>{l}</b><small>{sub}</small></button>)}
             </div>
           </section>
           <p className="muted cmp-note">Datos tomados de la ficha de cada equipo. Si algo no aparece, es porque aún no se registró. <Link className="link" to="/catalogo">Ver catálogo <ArrowRight size={14} /></Link></p>

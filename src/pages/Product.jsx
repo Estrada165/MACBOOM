@@ -138,12 +138,12 @@ export default function Product() {
         </div>
 
         <div className="buybox">
-          <div className="badge-row">
-            <ModalityBadge modality={p.modality} />
+          <div className={`badge-row ${(p.tag_ids || []).length ? '' : 'no-tags'}`}>
+            <span className="m-desk"><ModalityBadge modality={p.modality} /></span>
             {(p.tag_ids || []).map((id) => tagMap[id]).filter(Boolean).map((t) => <TagChip key={t.id} tag={t} />)}
           </div>
           <h1>{name}</h1>
-          {spec && <p className="pdp-spec">{spec}</p>}
+          {(spec || true) && <p className="pdp-spec">{spec}<span className="m-mob"><ModalityBadge modality={p.modality} /></span></p>}
 
           <div className="price-panel glass">
             <small>{priceLabel}</small>

@@ -97,7 +97,7 @@ export default function Tracking() {
                 <button className="btn primary" type="submit">Buscar <ArrowRight size={16} /></button>
               </div>
               <p className="trk-help">
-                ¿No lo tienes? <a className="link" href={wa('Hola MacBoom, necesito mi enlace de seguimiento.')} target="_blank" rel="noreferrer">Escríbenos por WhatsApp</a> o <Link className="link" to="/cuenta?modo=enlace">recibe un enlace en tu correo</Link> para ver todos tus pedidos.
+                ¿Sin enlace? <Link className="link" to="/cuenta?modo=enlace">Recíbelo en tu correo</Link> o <a className="link" href={wa('Hola MacBoom, necesito mi enlace de seguimiento.')} target="_blank" rel="noreferrer">escríbenos</a>.
               </p>
             </form>
           </div>
