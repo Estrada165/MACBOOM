@@ -135,12 +135,6 @@ export default function Product() {
       <div className="product-top">
         <div className="pdp-left">
           <Gallery key={p.id} images={p.images} title={p.title} />
-          {p.description && (
-            <div className="pdp-about">
-              <h2>Sobre este equipo</h2>
-              <p>{p.description}</p>
-            </div>
-          )}
         </div>
 
         <div className="buybox">
@@ -196,14 +190,22 @@ export default function Product() {
                 <span>Llegada referencial: <b>{dateLong(p.eta_date)}</b> (puede variar ± 1 semana) · reserva {p.reserve_pct}%</span>
               </p>
             )}
+            <Link className="cmp-link" to={`/comparar?a=${p.slug}`}>Comparar con otro equipo <ChevronRight size={14} /></Link>
             <ul className="trust small">
-              <li><ShieldCheck size={17} /><b>Garantía</b><small>incluida</small></li>
-              <li><Truck size={17} /><b>Envío</b><small>a todo el Perú</small></li>
-              <li><Store size={17} /><b>Pruébalo</b><small>en tienda, Ica</small></li>
+              <li><ShieldCheck size={17} /><span><b>Garantía</b> incluida</span></li>
+              <li><Truck size={17} /><span><b>Envío</b> a todo el Perú</span></li>
+              <li><Store size={17} /><span><b>Pruébalo</b> en Ica</span></li>
             </ul>
           </div>
         </div>
       </div>
+
+      {p.description && (
+        <section className="pdp-about-wide box">
+          <h2>Sobre este equipo</h2>
+          <p>{p.description}</p>
+        </section>
+      )}
 
       <Battery health={p.battery_health} cycles={p.battery_cycles} kind={kind} />
 

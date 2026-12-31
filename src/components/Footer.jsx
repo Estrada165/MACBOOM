@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, CircleHelp, Clock, MapPin, PackageSearch, Store, Truck, User } from 'lucide-react'
+import { ArrowRight, CircleHelp, Clock, MapPin, PackageSearch, Store, Truck, User, Scale } from 'lucide-react'
 import { openContact } from '../lib/contact'
 import { wa } from '../config'
 import { usePayments } from '../lib/hooks'
@@ -54,6 +54,7 @@ export default function Footer() {
           <div>
             <h4>Comprar</h4>
             <Link className="lk" to="/catalogo"><Store size={16} /> Catálogo</Link>
+            <Link className="lk" to="/comparar"><Scale size={16} /> Comparar equipos</Link>
             <Link className="lk" to="/como-comprar"><CircleHelp size={16} /> Cómo comprar</Link>
             <Link className="lk" to="/envios"><Truck size={16} /> Envíos</Link>
           </div>

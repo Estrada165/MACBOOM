@@ -105,7 +105,7 @@ const POINTS = [
 ]
 
 function AuthScreen({ s, methods, recovery, onRecovered }) {
-  const [mode, setMode] = useState(recovery ? 'new' : 'in') // in | up | magic | forgot | new
+  const [mode, setMode] = useState(recovery ? 'new' : new URLSearchParams(window.location.search).get('modo') === 'enlace' ? 'magic' : 'in') // in | up | magic | forgot | new
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Sparkles, Home, LayoutGrid, PackageSearch, LifeBuoy } from 'lucide-react'
+import { Sparkles, Scale, Home, LayoutGrid, PackageSearch, LifeBuoy } from 'lucide-react'
 import { useCatalog } from '../lib/hooks'
 import { openContact } from '../lib/contact'
 import ProductCard from '../components/ProductCard'
@@ -107,6 +107,7 @@ export function Advice() {
           <div className="row">
             <button type="button" className="btn wa big" onClick={() => openContact({ mode: 'consulta', title: 'Te asesoramos gratis', subject: 'asesoría para elegir un equipo' })}><WhatsAppIcon size={19} /> Pedir asesoría</button>
             <button type="button" className="btn big" onClick={() => window.dispatchEvent(new Event('mb:assistant'))}><Sparkles size={18} /> Preguntar a MacAI</button>
+            <Link className="btn big" to="/comparar"><Scale size={18} /> Comparar equipos</Link>
           </div>
         </div>
         <ol className="adv-steps">

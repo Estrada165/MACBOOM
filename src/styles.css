@@ -2038,3 +2038,87 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 #camp-form .wide-col { grid-column: 1 / -1; }
 #camp-form .check { display: flex; gap: 0.6rem; align-items: center; }
 @media (max-width: 640px) { #camp-form { grid-template-columns: 1fr; } }
+
+/* ===== Ronda 11 ===== */
+.trk-copy { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.trk-copy .lead { text-align: center; }
+.trk-badge { margin-inline: auto; }
+
+/* producto (PC): fila superior compacta; descripción en su propia franja */
+.pdp-left .pdp-about { display: none; }
+.buybox { gap: 0.8rem; }
+.price-panel { padding: 1.15rem 1.3rem; gap: 0.85rem; }
+.bb-extra { gap: 0.6rem; }
+.bb-extra .gift { padding: 0.65rem 0.9rem; border-radius: 16px; }
+.bb-extra .gift .gi { width: 34px; height: 34px; }
+.bb-extra .gift > span:last-child { display: block; line-height: 1.35; }
+.bb-extra .gift b, .bb-extra .gift em { display: inline; } .bb-extra .gift em { display: block; font-size: 0.78rem; }
+.bb-extra .eta { padding: 0.65rem 0.9rem; border-radius: 16px; font-size: 0.9rem; }
+.bb-extra .trust { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.bb-extra .trust li { display: flex; align-items: center; gap: 0.45rem; padding: 0; border: 0; background: none; font-size: 0.86rem; color: var(--muted); }
+.bb-extra .trust li svg { margin: 0; flex: none; } .bb-extra .trust li b { color: var(--ink); font-weight: 650; }
+.pdp-about-wide { margin-top: 1.4rem; padding: clamp(1.2rem, 2.6vw, 1.8rem); border-radius: 26px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.pdp-about-wide h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+.pdp-about-wide p { margin: 0; color: var(--muted); line-height: 1.75; max-width: 80ch; }
+.it-body { min-height: 0; }
+.bt { padding-bottom: clamp(1.2rem, 2.6vw, 1.7rem); }
+
+/* comparador */
+.cmp-link { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.86rem; font-weight: 600; color: var(--brand); padding: 0.1rem 0.2rem; }
+.cmp-link:hover { text-decoration: underline; }
+.cmp-slots { display: grid; gap: 0.9rem; margin-top: 1.6rem; }
+.cmp-slot { position: relative; display: grid; gap: 0.4rem; padding: 0.9rem 1rem 1rem; border-radius: 20px; border: 1px dashed var(--line-2); background: var(--surface); }
+.cmp-slot.on { border-style: solid; border-color: var(--brand); background: color-mix(in srgb, var(--brand) 5%, var(--surface)); }
+.cmp-slot small { color: var(--muted); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.cmp-x { position: absolute; top: 0.6rem; right: 0.6rem; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.cmp-empty { display: grid; justify-items: center; gap: 0.5rem; text-align: center; margin-top: 1.6rem; padding: clamp(1.8rem, 5vw, 3rem) 1.4rem; border-radius: 26px; border: 1px dashed var(--line-2); background: var(--surface); }
+.cmp-empty > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--brand-soft); color: var(--brand); }
+.cmp-empty h3 { margin: 0.3rem 0 0; } .cmp-empty p { margin: 0 0 0.5rem; color: var(--muted); max-width: 46ch; }
+.cmp-heads { display: grid; gap: 0.9rem; margin-top: 1.6rem; }
+.cmp-head { display: grid; gap: 0.35rem; align-content: start; padding: 0.8rem; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); transition: transform 0.25s, box-shadow 0.25s; min-width: 0; }
+.cmp-head:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.cmp-head b { font-size: 1.05rem; } .cmp-head small { color: var(--muted); }
+.cmp-ph { display: block; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--surface-2); margin-bottom: 0.3rem; }
+.cmp-ph img { width: 100%; height: 100%; object-fit: cover; }
+.cmp-row { margin-top: 0.8rem; padding: 0.9rem 1rem 1rem; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); }
+.cmp-row h3 { margin: 0 0 0.6rem; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; align-items: baseline; }
+.cmp-row h3 small { text-transform: none; letter-spacing: 0; font-weight: 450; font-size: 0.8rem; }
+.cmp-vals { display: grid; gap: 0.9rem; }
+.cmp-val { position: relative; display: grid; gap: 0.2rem; align-content: start; min-width: 0; padding: 0.7rem 0.8rem; border-radius: 14px; background: var(--surface-2); font-weight: 560; overflow-wrap: anywhere; }
+.cmp-val small { color: var(--muted); font-weight: 450; }
+.cmp-val.top { background: color-mix(in srgb, #22a55b 10%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #22a55b 32%, transparent); }
+.cmp-val em { position: absolute; top: 0.45rem; right: 0.55rem; font-style: normal; font-size: 0.68rem; font-weight: 700; color: #168a48; }
+.cmp-big { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 1.25rem; font-weight: 700; }
+.cmp-ask { display: grid; gap: 1rem; margin-top: 1.4rem; padding: clamp(1.2rem, 3vw, 1.8rem); border-radius: 26px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--surface), var(--brand-soft)); }
+.cmp-ask h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.2rem; font-size: 1.3rem; } .cmp-ask p { margin: 0; color: var(--muted); }
+.cmp-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cmp-note { margin-top: 1rem; font-size: 0.86rem; }
+@media (max-width: 640px) {
+  .cmp-slots { grid-template-columns: 1fr !important; }
+  .cmp-head { padding: 0.55rem; } .cmp-head b { font-size: 0.92rem; } .cmp-ph { aspect-ratio: 1; }
+  .cmp-row { padding: 0.8rem; } .cmp-vals { gap: 0.5rem; } .cmp-val { padding: 0.6rem; font-size: 0.88rem; }
+  .cmp-val em { position: static; }
+}
+
+/* ===== Ronda 11: correcciones de la auditoría de responsividad ===== */
+.hero-in > *, .hero-copy, .hero-copy > * { min-width: 0; }
+.hero-copy .btn { min-width: 0; }
+.hero-seal .hs-txt { min-width: 0; overflow-wrap: anywhere; }
+.bt, .bt > *, .bt-info, .bt-viz { min-width: 0; }
+.bt-tabs { flex-wrap: wrap; max-width: 100%; }
+.bt-tabs button { flex: 1 1 auto; justify-content: center; }
+@media (max-width: 400px) { .bt-tabs button { padding-inline: 0.6rem; font-size: 0.82rem; } }
+.product-top > *, .buybox > * { min-width: 0; }
+@media (min-width: 901px) and (max-width: 1240px) { .price-panel .row { grid-template-columns: 1fr; } }
+.cmp-slots > *, .cmp-slot > *, .cmp-heads > *, .cmp-vals > * { min-width: 0; }
+.cmp-slot .sel, .cmp-slot button.sel { width: 100%; min-width: 0; }
+.cmp-slot .sel > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.copy-i { position: relative; }
+.copy-i::after, .cmp-x::after { content: ''; position: absolute; inset: -8px; }
+
+/* Comparador: quitar equipo + tap targets */
+.cmp-x { top: 0.55rem; right: 0.55rem; width: 30px; height: 30px; }
+.cmp-slot.on .sel { padding-right: 2.6rem; }
+@media (pointer: coarse) { .cmp-x { width: 36px; height: 36px; } .copy-i { width: 36px; height: 36px; } }
+.cmp-val .price, .cmp-val [class*="price"] { white-space: nowrap; }
+@media (max-width: 640px) { .cmp-val .old-line { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; } .cmp-val [class*="price"] { font-size: 1.15rem; } }

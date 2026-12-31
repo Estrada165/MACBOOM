@@ -58,6 +58,7 @@ export default function Assistant() {
     return () => { clearTimeout(a); clearTimeout(b) }
   }, [])
   const end = useRef(null)
+  const sendRef = useRef(null)
   const input = useRef(null)
 
   useEffect(() => {
@@ -73,7 +74,11 @@ export default function Assistant() {
   }, [])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, busy])
   useEffect(() => {
-    const on = () => setOpen(true)
+    const on = (e) => {
+      setOpen(true)
+      const ask = e?.detail?.ask
+      if (ask) setTimeout(() => sendRef.current?.(ask), 350)
+    }
     window.addEventListener('mb:assistant', on)
     const esc = (e) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('keydown', esc)
@@ -124,6 +129,8 @@ export default function Assistant() {
   }
 
   const byCode = (p) => products.find((x) => x.code === p.code || x.slug === p.slug) || p
+
+  sendRef.current = send
 
   return (
     <>

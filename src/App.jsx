@@ -1,3 +1,4 @@
+import Compare from './pages/Compare'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
@@ -80,6 +81,7 @@ export default function App() {
           <Route path="/como-comprar" element={<HowToBuy />} />
           <Route path="/envios" element={<Shipping />} />
           <Route path="/asesoria" element={<Advice />} />
+          <Route path="/comparar" element={<Compare />} />
           <Route path="*" element={<div className="wrap page-head section"><h1>Página no encontrada</h1></div>} />
         </Routes>
       </main>
