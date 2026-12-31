@@ -267,9 +267,9 @@ function Notifications() {
           <p className="notice">Este navegador no admite notificaciones. Prueba con Chrome, Edge, Safari (iPhone con la app instalada) o Firefox.</p>
         ) : (
           <>
-            <h3>Cómo activarlas en tu {d.label}</h3>
+            <h3>{configured ? `Cómo activarlas en tu ${d.label}` : `Así se activarán en tu ${d.label}`}</h3>
             <ol className="acc-steps">{steps(d, denied).map((t) => <li key={t}>{t}</li>)}</ol>
-            {!configured && <p className="notice">Esta función se está habilitando en la tienda: pronto podrás activarla desde aquí. La guía te deja listo el dispositivo.</p>}
+            {!configured && <p className="notice">Todavía no están disponibles. Cuando la tienda las habilite, aquí aparecerá el botón “Activar notificaciones”. Mientras tanto, sigue tu pedido en “Mis compras”.</p>}
             {!denied && can && <div><button type="button" className="btn primary" disabled={busy} onClick={act}><Bell size={16} /> {busy ? 'Activando…' : 'Activar notificaciones'}</button></div>}
             {err && <p className="acc-msg err">{err}</p>}
           </>
