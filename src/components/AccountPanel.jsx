@@ -19,6 +19,7 @@ import { modalityLabel, splitName } from '../lib/waText'
 import PhoneField, { phoneDigits, phoneFull, phoneValid } from './ui/PhoneField'
 import { ReviewModal, usePendingReviews } from './Reviews'
 import { dateShort } from '../lib/format'
+import { ADMIN_PREFS, CUSTOMER_PREFS, useNotifyPrefs } from '../lib/prefs'
 
 const GROUPS = [
   ['Compras', [
@@ -86,7 +87,7 @@ export default function AccountPanel({ session }) {
         {sec === 'pedido' && <CartSection />}
         {sec === 'datos' && <Data user={user} onName={setShownName} />}
         {sec === 'contrasena' && <Password user={user} />}
-        {sec === 'app' && <AppSection user={user} />}
+        {sec === 'app' && <AppSection user={user} isAdm={isAdm} />}
       </main>
       {out && (
         <Modal title="¿Cerrar sesión?" subtitle="Tendrás que ingresar de nuevo para ver tus pedidos." size="sm" onClose={() => setOut(false)}
@@ -355,12 +356,19 @@ function Step({ n, title, done, children }) {
   )
 }
 
-function AppSection() {
+function Switch({ on, onChange, label }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} className={`sw ${on ? 'on' : ''}`} onClick={() => onChange(!on)}><i /></button>
+}
+
+function AppSection({ user, isAdm }) {
   const d = useMemo(detectDevice, [])
   const [, tick] = useState(0)
   const [on, setOn] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [more, setMore] = useState(false)
+  const list = isAdm ? ADMIN_PREFS : CUSTOMER_PREFS
+  const [prefs, setPref] = useNotifyPrefs(user.id, Object.fromEntries(list.map(([k]) => [k, true])))
   const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied'
   const configured = pushConfigured()
   useEffect(() => onInstallChange(() => tick((x) => x + 1)), [])
@@ -371,35 +379,53 @@ function AppSection() {
   const act = async () => { setBusy(true); setErr(''); const r = await enablePush(); setOn(r.ok); if (!r.ok) setErr(r.reason); setBusy(false) }
   return (
     <>
-      <Head title="App y avisos" sub="Instala MacBoom como una app y entérate cuando tu pedido avance." />
+      <Head title="App y avisos" sub={isAdm ? 'Instala el panel como app y elige qué avisos quieres ver.' : 'Instala MacBoom como una app y entérate cuando tu pedido avance.'} />
       <div className="acc-dev"><Dev size={18} /><div><b>Detectamos: {d.label}</b><small>{d.browser}{installed ? ' · app instalada' : ''}</small></div></div>
-      <div className="acc-app">
-      <Step n="1" title="Instala la app" done={installed}>
-        {installed ? <p className="acc-msg ok">Ya usas MacBoom como app en este dispositivo.</p> : (
-          <>
-            <p className="muted">Se abre más rápido, sin barra del navegador, y desde su ícono.</p>
-            {canPrompt() ? (
-              <div><button type="button" className="btn primary" onClick={promptInstall}><Download size={16} /> Instalar app</button></div>
-            ) : <ol className="acc-steps">{installSteps(d).map((t) => <li key={t}>{t}</li>)}</ol>}
-          </>
-        )}
-      </Step>
 
-      <Step n="2" title="Activa las notificaciones" done={on}>
-        {on ? <p className="acc-msg ok"><BellRing size={16} /> Notificaciones activas en este dispositivo.</p> : needsInstall ? (
-          <p className="muted">En iPhone y iPad, las notificaciones funcionan después de instalar la app (paso 1). Vuelve aquí desde su ícono.</p>
-        ) : !browserCanPush() ? (
-          <p className="notice">Este navegador no admite notificaciones. Prueba con Chrome, Edge, Firefox o Safari.</p>
-        ) : (
-          <>
-            <p className="muted">Te avisamos en cada etapa: importación, envío y cuando tu equipo esté listo.</p>
+      <div className="ap-grid">
+        <section className="ap-card">
+          <header><span className="ap-ic"><Download size={18} /></span><h3>App</h3><em className={`ap-pill ${installed ? 'ok' : ''}`}>{installed ? 'Instalada' : 'Sin instalar'}</em></header>
+          {installed ? <p className="muted">Ya usas MacBoom como app en este dispositivo.</p> : (
+            <>
+              <p className="muted">Se abre más rápido, sin barra del navegador y desde su ícono.</p>
+              {canPrompt() ? <div><button type="button" className="btn primary" onClick={promptInstall}><Download size={16} /> Instalar app</button></div> : (
+                <>
+                  <button type="button" className="ap-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Ocultar pasos' : 'Ver cómo instalarla'}</button>
+                  {more && <ol className="acc-steps">{installSteps(d).map((t) => <li key={t}>{t}</li>)}</ol>}
+                </>
+              )}
+            </>
+          )}
+        </section>
+
+        <section className="ap-card">
+          <header><span className="ap-ic"><Bell size={18} /></span><h3>Notificaciones</h3><em className={`ap-pill ${on ? 'ok' : ''}`}>{on ? 'Activas' : 'Desactivadas'}</em></header>
+          {on ? <p className="muted">Este dispositivo recibirá los avisos que elijas abajo.</p> : needsInstall ? (
+            <p className="muted">En iPhone y iPad funcionan después de instalar la app. Vuelve aquí desde su ícono.</p>
+          ) : !browserCanPush() ? (
+            <p className="muted">Este navegador no admite notificaciones. Prueba con Chrome, Edge, Firefox o Safari.</p>
+          ) : !configured ? (
+            <p className="muted">La tienda aún no las habilitó. Cuando lo haga, aquí aparecerá el botón para activarlas.</p>
+          ) : denied ? (
             <ol className="acc-steps">{notifSteps(d, denied).map((t) => <li key={t}>{t}</li>)}</ol>
-            {configured ? (!denied && <div><button type="button" className="btn primary" disabled={busy} onClick={act}><Bell size={16} /> {busy ? 'Activando…' : 'Activar notificaciones'}</button></div>)
-              : <p className="notice">Todavía no están disponibles. Cuando la tienda las habilite, aquí aparecerá el botón para activarlas.</p>}
-            {err && <p className="acc-msg err">{err}</p>}
-          </>
-        )}
-      </Step>
+          ) : (
+            <>
+              <p className="muted">{isAdm ? 'Recibe en este dispositivo lo que necesita tu atención.' : 'Te avisamos en cada etapa de tu pedido.'}</p>
+              <div><button type="button" className="btn primary" disabled={busy} onClick={act}><Bell size={16} /> {busy ? 'Activando…' : 'Activar notificaciones'}</button></div>
+            </>
+          )}
+          {err && <p className="acc-msg err">{err}</p>}
+        </section>
+
+        <section className="ap-card ap-wide">
+          <header><span className="ap-ic"><BellRing size={18} /></span><h3>{isAdm ? 'Avisos del panel' : 'Qué avisos quiero recibir'}</h3></header>
+          <ul className="ap-prefs">
+            {list.map(([k, t, sub]) => (
+              <li key={k}><span><b>{t}</b><small>{sub}</small></span><Switch on={prefs[k] !== false} onChange={(v) => setPref(k, v)} label={t} /></li>
+            ))}
+          </ul>
+          {isAdm && <small className="muted">Estos avisos también aparecen en la campana del panel.</small>}
+        </section>
       </div>
     </>
   )

@@ -1,6 +1,7 @@
 import { onlyLetters } from '../../lib/input'
 import { trackingToCustomer } from '../../lib/waText'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { ORDER_STATUS, wa } from '../../config'
@@ -14,11 +15,12 @@ import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 const SELECT =
   'id,code,customer_name,customer_dni,customer_phone,customer_email,status,list_price,agreed_price,pickup_key,' +
   'shalom_order,shalom_serial,shalom_code,shalom_destination,shalom_label_url,shalom_ticket_url,receipt_url,product_serial,receipt_ref,purchase_date,warranty_until,notes,gift_delivered,tracking_token,created_at,' +
-  'products(id,title,category_id,images,gifts(name)),' +
+  'products(id,title,category_id,images,kind,gifts(name)),' +
   'order_payments(id,amount,paid_at,reference,method_id,payment_methods(label)),' +
   'order_events(id,stage,label,note,attachment,created_at,done,eta),' +
   'price_history(id,old_price,new_price,reason,changed_at)'
 
+const SELECT_NOKIND = SELECT.replace('images,kind,', 'images,')
 const STAGES = [...IMPORT_STEPS, ...SHIP_STEPS, 'Otra etapa…']
 const paidOf = (o) => (o.order_payments || []).reduce((s, p) => s + Number(p.amount), 0)
 const phoneWa = (p) => {
@@ -32,12 +34,18 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
   const [q, setQ] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(true)
   const [cat, setCat] = useState('all')
+  const [kind, setKind] = useState('all')
+  const [sp, setSp] = useSearchParams()
   const [openId, setOpenId] = useState(null)
+  useEffect(() => { const o = sp.get('o'); if (o) setOpenId(o) }, [sp])
+  const closeOrder = () => { setOpenId(null); if (sp.get('o')) setSp({ tab: 'pedidos' }, { replace: true }) }
   const [creating, setCreating] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const data = ok(await supabase.from('orders').select(SELECT).order('created_at', { ascending: false }))
+      let r = await supabase.from('orders').select(SELECT).order('created_at', { ascending: false })
+      if (r.error && /kind/.test(r.error.message || '')) r = await supabase.from('orders').select(SELECT_NOKIND).order('created_at', { ascending: false })
+      const data = ok(r)
       setOrders(data || [])
     } catch (e) {
       flash(friendly(e))
@@ -51,10 +59,12 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
     return orders.filter((o) => {
       if (onlyOpen && ['entregado', 'cancelado'].includes(o.status)) return false
       if (cat !== 'all' && String(o.products?.category_id) !== cat) return false
+      if (kind !== 'all' && o.products?.kind !== kind) return false
       if (!t) return true
       return [o.code, o.customer_name, o.customer_dni, o.customer_phone, o.products?.title].some((v) => String(v || '').toLowerCase().includes(t))
     })
-  }, [orders, q, onlyOpen, cat])
+  }, [orders, q, onlyOpen, cat, kind])
+  const kinds = useMemo(() => [...new Set(orders.filter((o) => String(o.products?.category_id) === cat).map((o) => o.products?.kind).filter(Boolean))], [orders, cat])
   const base = useMemo(() => orders.filter((o) => !onlyOpen || !['entregado', 'cancelado'].includes(o.status)), [orders, onlyOpen])
 
   const open = orders.find((o) => o.id === openId)
@@ -68,11 +78,18 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
       </div>
       {categories.length > 0 && (
         <div className="flt" role="group" aria-label="Filtrar por categoría">
-          <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>Todas <em>{base.length}</em></button>
+          <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => { setCat('all'); setKind('all') }}>Todas <em>{base.length}</em></button>
           {categories.map((c) => {
             const n = base.filter((o) => o.products?.category_id === c.id).length
-            return <button type="button" key={c.id} className={`chip ${cat === String(c.id) ? 'on' : ''}`} onClick={() => setCat(String(c.id))}>{c.name} <em>{n}</em></button>
+            return <button type="button" key={c.id} className={`chip ${cat === String(c.id) ? 'on' : ''}`} onClick={() => { setCat(String(c.id)); setKind('all') }}>{c.name} <em>{n}</em></button>
           })}
+        </div>
+      )}
+
+      {cat !== 'all' && kinds.length > 0 && /accesorio/i.test(categories.find((c) => String(c.id) === cat)?.name || '') && (
+        <div className="flt flt-kind" role="group" aria-label="Filtrar por tipo de accesorio">
+          <button type="button" className={`chip ${kind === 'all' ? 'on' : ''}`} onClick={() => setKind('all')}>Todos los tipos</button>
+          {kinds.map((k) => <button type="button" key={k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{k} <em>{base.filter((o) => String(o.products?.category_id) === cat && o.products?.kind === k).length}</em></button>)}
         </div>
       )}
 
@@ -125,7 +142,7 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
           onCreated={async (id) => { setCreating(false); await load(); setOpenId(id) }}
         />
       )}
-      {open && <OrderDetail key={open.id} order={open} methods={methods} reload={load} flash={flash} onClose={() => setOpenId(null)} />}
+      {open && <OrderDetail key={open.id} order={open} methods={methods} reload={load} flash={flash} onClose={closeOrder} />}
     </>
   )
 }

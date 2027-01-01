@@ -1,4 +1,5 @@
 import { onlyDigits } from '../lib/input'
+import { coverage, dueText, schedule } from '../lib/plan'
 import { trackingLinkMessage } from '../lib/waText'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -44,6 +45,7 @@ export default function Tracking() {
   const [copied, setCopied] = useState(-1)
   const [cert, setCert] = useState(false)
   const [route, setRoute] = useState(null)
+  const [plan, setPlan] = useState(null)
   const { products } = useCatalog()
 
   useEffect(() => {
@@ -73,6 +75,13 @@ export default function Tracking() {
       } catch {}
     })
   }, [token])
+
+  // Plan de cuotas (si la tienda lo armó): se pide con el mismo DNI o con la cuenta vinculada
+  useEffect(() => {
+    setPlan(null)
+    if (noDb || !order || !token) return
+    supabase.rpc('get_order_plan', { p_token: token, p_dni: dni.trim() || null }).then(({ data }) => { if (data?.rows?.length) setPlan(data) })
+  }, [order]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async (e) => {
     e?.preventDefault()
@@ -245,6 +254,32 @@ export default function Tracking() {
               <span><small>Separado el</small><b>{dateShort(bought)}</b></span>
             </div>
           </div>
+          {plan && (() => {
+            const cov = coverage(schedule(plan.rows, Number(plan.agreed_price)), Number(order.paid))
+            const next = cov.find((c) => c.next)
+            return (
+              <>
+                <h3 className="t-sub">Tu plan de pagos</h3>
+                {next ? (
+                  <div className="plan-next">
+                    <small>Siguiente pago</small>
+                    <b>{next.label}</b>
+                    <strong>{money(next.remaining)}</strong>
+                    {next.due_on && <em>Hasta el {dueText(next.due_on)}</em>}
+                  </div>
+                ) : <p className="plan-done"><Check size={16} /> Tu plan de pagos está completo.</p>}
+                <ol className="plan-list">
+                  {cov.map((c, i) => (
+                    <li key={i} className={c.state}>
+                      <span className="pn">{c.state === 'paid' ? <Check size={13} /> : i + 1}</span>
+                      <span className="pt"><b>{c.label}{c.percent != null ? ` · ${Number(c.percent)}%` : ''}</b><small>{c.state === 'paid' ? 'Pagada' : c.state === 'partial' ? `Faltan ${money(c.remaining)}` : 'Pendiente'}</small></span>
+                      <b className="pa">{money(c.amount)}</b>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )
+          })()}
           {order.payments.length > 0 && (
             <>
               <h3 className="t-sub">Abonos registrados</h3>

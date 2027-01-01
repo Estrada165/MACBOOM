@@ -3514,3 +3514,62 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
   .st-strip{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
   .st-box{padding:8px 4px 8px 10px}.st-box b{font-size:1.15rem}.st-box span{font-size:.66rem;letter-spacing:-.01em}
 }
+
+/* ───── Seguimiento: plan de cuotas ───── */
+.plan-next{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:14px 16px;border-radius:18px;border:1px solid color-mix(in srgb,var(--brand) 45%,var(--line));background:color-mix(in srgb,var(--brand) 10%,var(--surface-2))}
+.plan-next small{grid-column:1/-1;color:var(--muted);font-weight:600;font-size:.76rem;letter-spacing:.03em;text-transform:uppercase}
+.plan-next b{font-size:1rem}.plan-next strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.plan-next em{grid-column:1/-1;font-style:normal;color:var(--muted);font-size:.82rem}
+.plan-done{display:flex;gap:8px;align-items:center;margin:0;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,#17a35a 14%,var(--surface-2));font-weight:600}
+.plan-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.plan-list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.plan-list .pn{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);font-size:.76rem;font-weight:700}
+.plan-list .paid .pn{background:#17a35a;color:#fff}.plan-list .partial .pn{background:#d9822b;color:#fff}
+.plan-list .pt{display:grid;gap:1px;min-width:0}.plan-list .pt small{color:var(--muted)}
+.plan-list .pa{font-variant-numeric:tabular-nums}
+
+/* ───── Admin móvil: barra superior y avisos ───── */
+.adm-mtop{display:none}
+.adm-ic{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:14px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);cursor:pointer;flex:none}
+.adm-ic .ic-sun{display:none}
+:root[data-theme='dark'] .adm-ic .ic-moon{display:none}:root[data-theme='dark'] .adm-ic .ic-sun{display:block}
+.adm-dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#e5484d;color:#fff;font-style:normal;font-size:.68rem;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
+.al-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.al-list button{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:10px 12px;border:1px solid var(--line-3);border-radius:16px;background:var(--surface-2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.al-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--surface);color:var(--brand)}
+.al-ic.balance{color:#d9822b}.al-ic.missing{color:#e5484d}.al-ic.users{color:#17a35a}
+.al-t{display:grid;gap:1px;min-width:0}.al-t small{color:var(--muted);line-height:1.35}
+.al-foot{margin:12px 0 0;font-size:.82rem}
+@media (max-width:860px){
+  .adm-mtop{position:sticky;top:8px;z-index:700;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:8px 8px 8px 14px;border:1px solid rgba(255,255,255,.55);border-radius:22px;
+    background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.42));backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px rgba(16,24,40,.14),inset 0 1px 0 rgba(255,255,255,.8)}
+  :root[data-theme='dark'] .adm-mtop{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(40,44,56,.7),rgba(20,22,30,.55));box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
+  .adm-mbrand{display:flex;align-items:center;gap:8px;color:inherit;min-width:0}
+  .adm-mbrand em{font-style:normal;font-weight:700;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--brand-soft);color:var(--brand)}
+  .adm-mact{display:flex;gap:6px}
+  .adm-ic{background:rgba(255,255,255,.55)}
+  :root[data-theme='dark'] .adm-ic{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12)}
+  .adm-top{margin-top:0}
+}
+@media (max-width:380px){.adm-mact{gap:4px}.adm-ic{width:36px;height:36px;border-radius:12px}}
+
+/* ───── App y avisos ───── */
+.ap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ap-card{display:grid;gap:12px;align-content:start;padding:16px;border:1px solid var(--line-3);border-radius:20px;background:var(--surface)}
+.ap-card.ap-wide{grid-column:1/-1}
+.ap-card header{display:flex;align-items:center;gap:10px}
+.ap-card h3{margin:0;font-size:1rem;flex:1}
+.ap-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--surface-2)}
+.ap-pill{font-style:normal;font-weight:700;font-size:.72rem;padding:4px 10px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.ap-pill.ok{background:rgba(23,163,90,.15);color:#17a35a}
+.ap-card p{margin:0}
+.ap-more{justify-self:start;border:0;background:none;color:var(--brand);font:inherit;font-weight:600;padding:0;cursor:pointer}
+.ap-prefs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ap-prefs li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid var(--line-3);border-radius:16px;background:var(--surface-2)}
+.ap-prefs span{display:grid;gap:2px;min-width:0}.ap-prefs small{color:var(--muted);line-height:1.35}
+.sw{position:relative;flex:none;width:46px;height:28px;border:0;border-radius:99px;background:var(--line-3);cursor:pointer;transition:background .2s;padding:0}
+.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
+.sw.on{background:#17a35a}.sw.on i{transform:translateX(18px)}
+@media (max-width:760px){.ap-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.acc-nav .acc-adm{flex:1 1 100%;min-width:0}}
+@media (max-width:360px){.adm-mbrand em{display:none}}

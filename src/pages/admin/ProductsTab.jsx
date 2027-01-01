@@ -6,6 +6,7 @@ import { CONDITIONS, MODALITIES } from '../../config'
 import { money } from '../../lib/format'
 import { Field, Modal, PhotoList, SizeGuide, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 
+const KIND_DEFAULTS = ['Cargador', 'Mouse', 'Funda']
 const STATUS = { disponible: 'Disponible', separado: 'Separado', vendido: 'Vendido', oculto: 'Oculto' }
 const SPEC_HINTS = ['Pantalla', 'Resolución', 'Procesador', 'Memoria', 'Almacenamiento', 'Puertos', 'Conectividad', 'Año']
 
@@ -30,6 +31,7 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
   const [cat, setCat] = useState('all')
   const [st, setSt] = useState('all')
   const [mod, setMod] = useState('all')
+  const [kind, setKind] = useState('all')
 
   const load = useCallback(async () => {
     try {
@@ -45,9 +47,11 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
     const t = q.trim().toLowerCase()
     return rows.filter((p) =>
       (!t || [p.title, p.code].some((v) => String(v || '').toLowerCase().includes(t))) &&
-      (cat === 'all' || String(p.category_id) === cat) && (st === 'all' || p.status === st) && (mod === 'all' || p.modality === mod))
-  }, [rows, q, cat, st, mod])
+      (cat === 'all' || String(p.category_id) === cat) && (kind === 'all' || p.kind === kind) && (st === 'all' || p.status === st) && (mod === 'all' || p.modality === mod))
+  }, [rows, q, cat, st, mod, kind])
   const countBy = (fn) => rows.filter(fn).length
+  const kinds = useMemo(() => [...new Set([...KIND_DEFAULTS, ...rows.map((p) => p.kind).filter(Boolean)])], [rows])
+  const isAcc = (id) => /accesorio/i.test(categories.find((c) => c.id === id)?.name || '')
 
   return (
     <>
@@ -63,9 +67,15 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
         ))}
       </div>
       <div className="flt" role="group" aria-label="Filtrar por categoría">
-        <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>Todas <em>{rows.length}</em></button>
-        {categories.map((c) => <button type="button" key={c.id} className={`chip ${cat === String(c.id) ? 'on' : ''}`} onClick={() => setCat(String(c.id))}>{c.name} <em>{countBy((p) => p.category_id === c.id)}</em></button>)}
+        <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => { setCat('all'); setKind('all') }}>Todas <em>{rows.length}</em></button>
+        {categories.map((c) => <button type="button" key={c.id} className={`chip ${cat === String(c.id) ? 'on' : ''}`} onClick={() => { setCat(String(c.id)); setKind('all') }}>{c.name} <em>{countBy((p) => p.category_id === c.id)}</em></button>)}
       </div>
+      {cat !== 'all' && isAcc(Number(cat)) && (
+        <div className="flt flt-kind" role="group" aria-label="Filtrar por tipo de accesorio">
+          <button type="button" className={`chip ${kind === 'all' ? 'on' : ''}`} onClick={() => setKind('all')}>Todos los tipos</button>
+          {kinds.map((k) => <button type="button" key={k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{k} <em>{countBy((p) => p.category_id === Number(cat) && p.kind === k)}</em></button>)}
+        </div>
+      )}
       <div className="flt flt2">
         <label>Estado
           <Select value={st} onChange={(e) => setSt(e.target.value)}>
@@ -100,12 +110,12 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
           </tbody>
         </table>
       </div>
-      {edit && <ProductForm initial={edit} categories={categories} gifts={gifts} tags={tags} flash={flash} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load() }} />}
+      {edit && <ProductForm initial={edit} kinds={kinds} categories={categories} gifts={gifts} tags={tags} flash={flash} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load() }} />}
     </>
   )
 }
 
-function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, onSaved }) {
+function ProductForm({ initial, kinds = [], categories, gifts, tags = [], flash, onClose, onSaved }) {
   const [f, setF] = useState(initial)
   const [busy, setBusy] = useState(false)
   const isNew = !initial.id
@@ -122,6 +132,7 @@ function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, on
       description: txt(f.description), specs, images: f.images, battery_health: num(f.battery_health), battery_cycles: num(f.battery_cycles),
       eta_date: f.modality === 'preventa' && f.eta_date ? f.eta_date : null, reserve_pct: Number(f.reserve_pct) || 0,
       ...(tags.length || f.tag_ids?.length ? { tag_ids: f.tag_ids || [] } : {}),
+      ...(f.kind || 'kind' in initial ? { kind: txt(f.kind) } : {}),
       gift_id: num(f.gift_id), status: f.status, location: f.location.trim() || 'Tienda física (Ica)',
     }
     try {
@@ -164,6 +175,12 @@ function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, on
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>
             </Field>
+            {/accesorio/i.test(categories.find((c) => String(c.id) === String(f.category_id))?.name || '') && (
+              <Field label="Tipo de accesorio" hint="Cargador, mouse, funda… escribe uno nuevo si hace falta">
+                <input list="kinds-list" value={f.kind || ''} onChange={set('kind')} placeholder="Ej. Cargador" />
+                <datalist id="kinds-list">{kinds.map((k) => <option key={k} value={k} />)}</datalist>
+              </Field>
+            )}
             <Field label="Modalidad">
               <Select value={f.modality} onChange={set('modality')}>
                 {Object.entries(MODALITIES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}

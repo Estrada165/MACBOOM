@@ -15,6 +15,7 @@ import ShareTab from './admin/ShareTab'
 import ContentTab from './admin/ContentTab'
 import AssistantTab from './admin/AssistantTab'
 import AdminLogin from './admin/AdminLogin'
+import { AlertsButton, AlertsModal, useAdminAlerts } from './admin/Alerts'
 import { Wordmark } from '../components/ui/Brand'
 import { toggleTheme } from '../lib/theme'
 
@@ -39,7 +40,10 @@ export default function Admin() {
   const [q, setQ] = useSearchParams()
   const tab = TABS.some(([k]) => k === q.get('tab')) ? q.get('tab') : 'resumen'
   const [more, setMore] = useState(false)
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  const alerts = useAdminAlerts(session?.user?.id || '')
   const themeBtn = useRef(null)
+  const themeBtn2 = useRef(null)
   const [msg, setMsg] = useState('')
   const [refs, setRefs] = useState({ gifts: [], methods: [], categories: [], tags: [] })
 
@@ -123,6 +127,14 @@ export default function Admin() {
       </aside>
 
       <div className="adm-main">
+        <div className="adm-mtop">
+          <Link to="/admin" className="adm-mbrand" aria-label="MacBoom, panel"><Wordmark /><em>Panel</em></Link>
+          <div className="adm-mact">
+            <AlertsButton count={alerts.items.length} onClick={() => { alerts.reload(); setAlertsOpen(true) }} />
+            <button type="button" className="adm-ic" ref={themeBtn2} onClick={() => toggleTheme(themeBtn2.current)} aria-label="Cambiar entre modo claro y oscuro"><Moon size={18} className="ic-moon" /><Sun size={18} className="ic-sun" /></button>
+            <button type="button" className="adm-ic" onClick={() => supabase.auth.signOut()} aria-label="Cerrar sesión"><LogOut size={18} /></button>
+          </div>
+        </div>
         <header className="adm-top">
           <div>
             <h1>{cur[1]}</h1>
@@ -162,14 +174,13 @@ export default function Admin() {
                 {TABS.filter(([k]) => !MAIN.includes(k)).map(([k, label, Icon, d]) => (
                   <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => go(k)}><Icon size={20} /><b>{label}</b><small>{d}</small></button>
                 ))}
-                <button type="button" onClick={() => toggleTheme()}><Moon size={20} /><b>Modo oscuro / claro</b><small>Cambia el aspecto del panel</small></button>
                 <a href="/" target="_blank" rel="noreferrer"><ExternalLink size={20} /><b>Ver tienda</b><small>Se abre en otra pestaña</small></a>
-                <button type="button" onClick={() => supabase.auth.signOut()}><LogOut size={20} /><b>Cerrar sesión</b><small>{session.user.email}</small></button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+      {alertsOpen && <AlertsModal items={alerts.items} loading={alerts.loading} onClose={() => setAlertsOpen(false)} onOpen={(i) => { setAlertsOpen(false); if (i.order) setQ({ tab: 'pedidos', o: i.order }); else setQ({ tab: i.tab || 'resumen' }) }} />}
       {msg && <div className="toast" role="status">{msg}</div>}
     </div>
   )
