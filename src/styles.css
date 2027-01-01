@@ -2868,3 +2868,24 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
   .cmp-head{border-left:0}
   .cmp-head:not(:last-child){box-shadow:inset -1px 0 0 var(--line-3)}
 }
+
+/* Comparador · PC: rejilla alineada (cabeceras, nombres y filas comparten columnas) */
+@media (min-width:641px){
+  .cmp-heads{grid-template-columns:180px repeat(var(--n),minmax(0,1fr));gap:0;padding:0;overflow:hidden}
+  .cmp-heads::before{display:flex;align-items:flex-end;padding:1rem 1.1rem;content:'Comparando';font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .cmp-head{padding:1rem 1.1rem;border-left:1px solid var(--line-3)}
+  .cmp-sec{border-radius:22px;overflow:hidden}
+  .cmp-sec h2{padding:.7rem 1.1rem}
+  .cmp-mini{display:grid;grid-template-columns:180px repeat(var(--n),minmax(0,1fr));border-bottom:1px solid var(--line-3);background:var(--paper)}
+  .cmp-mini::before{content:''}
+  .cmp-mini span{display:flex;align-items:center;gap:8px;padding:.5rem 1.1rem;font-size:.78rem;color:var(--muted);border-left:1px solid var(--line-3);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmp-mini i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--bg);font-style:normal;font-weight:700;font-size:.66rem}
+  .cmp-row{grid-template-columns:180px minmax(0,1fr);padding:0;gap:0;align-items:stretch}
+  .cmp-row h3{padding:.85rem 1rem .85rem 1.1rem;margin:0;border-right:0;justify-content:center;background:var(--surface-2)}
+  .cmp-vals{gap:0}
+  .cmp-val{padding:.85rem 1.1rem;border-radius:0;align-content:center}
+  .cmp-val + .cmp-val{border-left:1px solid var(--line-3)}
+  .cmp-val:first-child{border-left:1px solid var(--line-3)}
+  .cmp-val.top{padding-right:3.8rem}
+  .cmp-row:hover .cmp-val:not(.top){background:color-mix(in srgb,var(--ink) 3%,transparent)}
+}
