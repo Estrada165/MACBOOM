@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Bell, BellRing, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Package, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowRight, Bell, BellRing, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Package, PackageSearch, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ORDER_STATUS } from '../config'
 import { getMyOrders } from '../lib/data'
@@ -10,13 +10,18 @@ import { canPrompt, onInstallChange, promptInstall } from '../lib/install'
 import { useCart } from '../lib/cart'
 import Price from './ui/Price'
 import Modal from './ui/Modal'
+import Photo from './Photo'
+import { CategoryArt } from './art/Devices'
+import { openContact } from '../lib/contact'
+import { modalityLabel, splitName } from '../lib/waText'
 import PhoneField, { phoneDigits, phoneFull, phoneValid } from './ui/PhoneField'
 import { ReviewModal, usePendingReviews } from './Reviews'
 import { dateShort } from '../lib/format'
 
 const GROUPS = [
   ['Compras', [
-    ['compras', 'Mis compras', 'Historial', Receipt],
+    ['seguimiento', 'Seguimiento', 'Etapa de tu pedido', PackageSearch],
+    ['compras', 'Mis compras', 'Historial y documentos', Receipt],
     ['pedido', 'Mi pedido', 'El que armas ahora', ShoppingBag],
   ]],
   ['Cuenta', [
@@ -37,8 +42,8 @@ export default function AccountPanel({ session }) {
   const [shownName, setShownName] = useState(meta.username || meta.full_name || meta.name || '')
   const [out, setOut] = useState(false)
   const qs = q.get('s') === 'notificaciones' ? 'app' : q.get('s')
-  const sec = FLAT.some(([k]) => k === qs) ? qs : 'compras'
-  const go = (k) => setQ(k === 'compras' ? {} : { s: k }, { replace: true })
+  const sec = FLAT.some(([k]) => k === qs) ? qs : 'seguimiento'
+  const go = (k) => setQ(k === 'seguimiento' ? {} : { s: k }, { replace: true })
   const label = shownName || user.email.split('@')[0]
 
   useEffect(() => { const nav = document.querySelector('.acc-nav'); const on = nav?.querySelector('.on'); if (nav && on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }) }, [sec])
@@ -66,6 +71,7 @@ export default function AccountPanel({ session }) {
         </nav>
       </aside>
       <main className="acc-main" key={sec}>
+        {sec === 'seguimiento' && <Follow go={go} />}
         {sec === 'compras' && <Orders />}
         {sec === 'pedido' && <CartSection />}
         {sec === 'datos' && <Data user={user} onName={setShownName} />}
@@ -85,19 +91,87 @@ export default function AccountPanel({ session }) {
 const Head = ({ title, sub }) => <header className="acc-head"><h1>{title}</h1>{sub && <p>{sub}</p>}</header>
 const Msg = ({ m }) => m && <p className={`acc-msg ${m[0]}`} role="status">{m[0] === 'ok' && <Check size={15} />} {m[1]}</p>
 
-function Orders() {
+const FLOW = ['reservado', 'en_proceso', 'en_tienda', 'enviado', 'listo_recojo', 'entregado']
+const pct = (st) => { const i = FLOW.indexOf(st); return i < 0 ? 0 : Math.round(((i + 1) / FLOW.length) * 100) }
+
+function OrderThumb({ o }) {
+  return <div className="ord-img">{o.product_image ? <Photo src={o.product_image} thumb alt="" /> : <Package size={26} />}</div>
+}
+
+function OrderCard({ o, cta }) {
+  const [name, spec] = splitName(o.product_title)
+  const done = o.status === 'entregado', cancel = o.status === 'cancelado'
+  return (
+    <article className="ord">
+      <OrderThumb o={o} />
+      <div className="ord-main">
+        <small className="muted">{o.code} · {dateShort(o.created_at)}</small>
+        <h3>{name}</h3>
+        {spec && <small className="muted">{spec}</small>}
+        <div className="ord-meta"><Price value={o.agreed_price} size="sm" /><span className={`status-badge ${cancel ? 'off' : ''}`}>{ORDER_STATUS[o.status]}</span></div>
+        {!cancel && <div className="ord-bar" aria-label={`Avance ${pct(o.status)}%`}><i style={{ width: `${pct(o.status)}%` }} /></div>}
+      </div>
+      <div className="ord-act">
+        <Link className="btn primary" to={`/seguimiento?t=${o.tracking_token}`}><PackageSearch size={16} /> {done ? 'Ver documentos' : 'Seguir pedido'}</Link>
+      </div>
+    </article>
+  )
+}
+
+function useOrders() {
   const [orders, setOrders] = useState(null)
-  const rv = usePendingReviews()
-  const [rate, setRate] = useState(null)
   useEffect(() => { getMyOrders().then(setOrders).catch(() => setOrders([])) }, [])
+  return orders
+}
+
+function Follow({ go }) {
+  const orders = useOrders()
+  const nav = useNavigate()
+  const [code, setCode] = useState('')
+  const open = (orders || []).filter((o) => o.status !== 'entregado' && o.status !== 'cancelado')
+  const find = (e) => {
+    e.preventDefault()
+    const v = code.trim()
+    if (!v) return
+    let t = v
+    try { t = new URL(v).searchParams.get('t') || v } catch {}
+    nav(`/seguimiento?t=${encodeURIComponent(t)}`)
+  }
   return (
     <>
-      <Head title="Mis compras" sub="Tu historial. Toca una compra para seguirla etapa por etapa." />
+      <Head title="Seguimiento" sub="Mira en qué etapa va tu compra: importación, envío, pagos y documentos." />
+      {orders === null ? <div className="skeleton tall" /> : open.length === 0 ? (
+        <div className="acc-empty">
+          <span className="acc-empty-ic"><PackageSearch size={26} /></span>
+          <h3>No tienes pedidos en curso</h3>
+          <p>{orders.length ? 'Tus compras anteriores están en Mis compras, con su boleta y certificado.' : 'Cuando reserves un equipo, aquí verás cada etapa de su recorrido.'}</p>
+          {orders.length ? <button type="button" className="btn primary" onClick={() => go('compras')}>Ver mis compras <ArrowRight size={17} /></button> : <Link className="btn primary" to="/catalogo">Ver catálogo <ArrowRight size={17} /></Link>}
+        </div>
+      ) : <div className="stack">{open.map((o) => <OrderCard key={o.id} o={o} />)}</div>}
+      <section className="acc-card">
+        <h3>¿Tienes un enlace o código?</h3>
+        <p className="muted">Si la tienda te envió un enlace de seguimiento, pégalo aquí.</p>
+        <form className="acc-find" onSubmit={find}>
+          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Pega tu enlace o código" aria-label="Enlace o código de seguimiento" />
+          <button className="btn" type="submit">Buscar <ArrowRight size={16} /></button>
+        </form>
+      </section>
+    </>
+  )
+}
+
+function Orders() {
+  const orders = useOrders()
+  const rv = usePendingReviews()
+  const [rate, setRate] = useState(null)
+  return (
+    <>
+      <Head title="Mis compras" sub="Tu historial. Entra a cada compra para ver su recorrido, la boleta y el certificado de garantía." />
       {rv.pending.length > 0 && (
         <div className="acc-card rv-acc">
           <h3><Star size={18} /> Califica tu compra</h3>
           <p className="muted">Ya recibiste tu equipo. Cuéntanos cómo te fue.</p>
-          <div className="row">{rv.pending.map((o) => <button key={o.id} type="button" className="btn primary" onClick={() => setRate(o)}>Calificar {o.product_title}</button>)}</div>
+          <div className="row">{rv.pending.map((o) => <button key={o.id} type="button" className="btn primary" onClick={() => setRate(o)}>Calificar {splitName(o.product_title)[0]}</button>)}</div>
         </div>
       )}
       {orders === null ? <div className="skeleton tall" /> : orders.length === 0 ? (
@@ -107,16 +181,7 @@ function Orders() {
           <p>Cuando reserves un equipo con este correo, aparecerá aquí con su seguimiento.</p>
           <Link className="btn primary" to="/catalogo">Ver catálogo <ArrowRight size={17} /></Link>
         </div>
-      ) : (
-        <div className="stack">
-          {orders.map((o) => (
-            <Link key={o.id} to={`/seguimiento?t=${o.tracking_token}`} className="order-link">
-              <div><small className="muted">{o.code} · {dateShort(o.created_at)}</small><h3>{o.product_title}</h3><Price value={o.agreed_price} size="sm" /></div>
-              <span className="status-badge">{ORDER_STATUS[o.status]}</span>
-            </Link>
-          ))}
-        </div>
-      )}
+      ) : <div className="stack">{orders.map((o) => <OrderCard key={o.id} o={o} />)}</div>}
       {rate && <ReviewModal order={rate} user={rv.user} onClose={() => setRate(null)} onDone={rv.reload} />}
     </>
   )
@@ -137,16 +202,21 @@ function CartSection() {
       ) : (
         <div className="acc-card">
           <ul className="acc-lines">
-            {cart.items.map((i) => (
-              <li key={i.id}>
-                <div><b>{i.title.split('|')[0].trim()}</b>{i.title.includes('|') && <small>{i.title.split('|').slice(1).map((x) => x.trim()).join(' · ')}</small>}</div>
-                <Price value={i.price} size="sm" />
-                <button type="button" className="icon-btn" onClick={() => cart.remove(i.id)} aria-label={`Quitar ${i.title}`}><Trash2 size={17} /></button>
-              </li>
-            ))}
+            {cart.items.map((i) => {
+              const [name, spec] = splitName(i.title)
+              return (
+                <li key={i.id}>
+                  <div className="cl-img">{i.image ? <Photo src={i.image} thumb alt="" /> : <CategoryArt slug={i.category} />}</div>
+                  <div className="cl-t"><b>{name}</b>{spec && <small>{spec}</small>}{i.modality && <small>{modalityLabel(i.modality)}</small>}</div>
+                  <Price value={i.price} size="sm" />
+                  <button type="button" className="icon-btn" onClick={() => cart.remove(i.id)} aria-label={`Quitar ${i.title}`}><Trash2 size={17} /></button>
+                </li>
+              )
+            })}
           </ul>
           <div className="acc-total"><span>Total referencial</span><Price value={cart.total} size="md" /></div>
-          <button type="button" className="btn primary" onClick={() => cart.setOpen(true)}>Enviar pedido por WhatsApp <ArrowRight size={17} /></button>
+          <button type="button" className="btn wa big" onClick={() => openContact({ mode: 'order' })}>Enviar pedido por WhatsApp <ArrowRight size={17} /></button>
+          <small className="muted">Te pediremos tu nombre y ciudad, y se abrirá WhatsApp con el mensaje listo.</small>
         </div>
       )}
     </>
@@ -275,8 +345,8 @@ function AppSection() {
   return (
     <>
       <Head title="App y avisos" sub="Instala MacBoom como una app y entérate cuando tu pedido avance." />
-      <div className="acc-dev"><Dev size={20} /><div><b>Detectamos: {d.label}</b><small>{d.browser}{installed ? ' · app instalada' : ''}</small></div></div>
-
+      <div className="acc-dev"><Dev size={18} /><div><b>Detectamos: {d.label}</b><small>{d.browser}{installed ? ' · app instalada' : ''}</small></div></div>
+      <div className="acc-app">
       <Step n="1" title="Instala la app" done={installed}>
         {installed ? <p className="acc-msg ok">Ya usas MacBoom como app en este dispositivo.</p> : (
           <>
@@ -303,6 +373,7 @@ function AppSection() {
           </>
         )}
       </Step>
+      </div>
     </>
   )
 }

@@ -5,6 +5,8 @@ import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useCart } from '../lib/cart'
 import { useScrollLock } from '../lib/scrollLock'
 import { CategoryArt } from './art/Devices'
+import Photo from './Photo'
+import { modalityLabel } from '../lib/waText'
 import { WhatsAppIcon } from './ui/Brand'
 import { openContact } from '../lib/contact'
 import Price from './ui/Price'
@@ -50,12 +52,12 @@ export default function CartDrawer() {
                 <AnimatePresence initial={false}>
                   {cart.items.map((i) => (
                     <motion.div className="line" key={i.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: 0.2 }}>
-                      <div className="thumb"><CategoryArt slug={i.category} /></div>
+                      <div className="thumb">{i.image ? <Photo src={i.image} thumb alt="" /> : <CategoryArt slug={i.category} />}</div>
                       <div>
                         <strong>{i.title.split('|')[0].trim()}</strong>
                         {i.title.includes('|') && <small className="ci-spec">{i.title.split('|').slice(1).map((x) => x.trim()).join(' · ')}</small>}
                         <Price value={i.price} size="sm" />
-                        {i.modality && <small> · {i.modality}</small>}
+                        {i.modality && <small> · {modalityLabel(i.modality)}</small>}
                       </div>
                       <button className="icon-btn" onClick={() => cart.remove(i.id)} aria-label={`Quitar ${i.title}`}>
                         <Trash2 size={17} />

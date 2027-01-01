@@ -1,3 +1,4 @@
+import { productMessage } from '../lib/waText'
 import { promoOf } from '../lib/promo'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -117,7 +118,7 @@ export default function Product() {
   const sold = p.status !== 'disponible'
   const specs = Object.entries(p.specs || {})
   const related = products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 3)
-  const msg = `Hola MacBoom, quiero ${p.modality === 'preventa' ? 'reservar' : 'comprar'}: ${p.title} (${money(p.price)}). Código ${p.code}.`
+  const msg = productMessage(p)
   const [name, spec] = splitTitle(p.title)
   const priceLabel = p.modality === 'preventa' ? 'Precio de preventa' : p.modality === 'a_pedido' ? 'Precio referencial' : 'Precio'
 
@@ -164,7 +165,7 @@ export default function Product() {
                 <button
                   className="btn big"
                   disabled={cart.has(p.id)}
-                  onClick={(e) => cart.add({ id: p.id, title: p.title, price: p.price, modality: MODALITIES[p.modality].short, category: p.category }, e.currentTarget)}
+                  onClick={(e) => cart.add({ id: p.id, title: p.title, price: p.price, modality: p.modality, category: p.category, code: p.code, slug: p.slug, image: (p.images || [])[0] }, e.currentTarget)}
                 >
                   {cart.has(p.id) ? <><Check size={18} /> En tu pedido</> : 'Agregar al pedido'}
                 </button>

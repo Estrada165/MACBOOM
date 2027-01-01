@@ -1,3 +1,4 @@
+import { shippingMessage } from '../lib/waText'
 import { Link } from 'react-router-dom'
 import { Sparkles, Scale, Home, LayoutGrid, PackageSearch, LifeBuoy } from 'lucide-react'
 import { useCatalog } from '../lib/hooks'
@@ -85,7 +86,7 @@ export function Shipping() {
       />
       <div className="info-cta">
         <div><h3>¿Listo para coordinar?</h3><p>Escríbenos y armamos el envío a tu agencia Shalom.</p></div>
-        <a className="btn wa big" href={wa('Hola MacBoom, quiero coordinar el envío de un equipo a provincia.')} target="_blank" rel="noreferrer"><WhatsAppIcon size={19} /> Coordinar por WhatsApp</a>
+        <a className="btn wa big" href={wa(shippingMessage())} target="_blank" rel="noreferrer"><WhatsAppIcon size={19} /> Coordinar por WhatsApp</a>
       </div>
       <Next skip="/envios" />
     </div>

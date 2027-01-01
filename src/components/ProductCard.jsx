@@ -76,7 +76,7 @@ export default function ProductCard({ p }) {
           {!sold && (
             <button
               className={`icon-btn bordered add-btn ${inCart ? 'is-in' : ''}`}
-              onClick={(e) => cart.add({ id: p.id, title: p.title, price: p.price, modality: p.modality, category: p.category }, e.currentTarget)}
+              onClick={(e) => cart.add({ id: p.id, title: p.title, price: p.price, modality: p.modality, category: p.category, code: p.code, slug: p.slug, image: (p.images || [])[0] }, e.currentTarget)}
               disabled={inCart}
               aria-label={inCart ? 'Ya está en tu pedido' : `Agregar ${name} a mi pedido`}
               title={inCart ? 'Ya está en tu pedido' : 'Agregar a mi pedido'}

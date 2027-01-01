@@ -1,3 +1,4 @@
+import { trackingToCustomer } from '../../lib/waText'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
@@ -223,7 +224,7 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(link); flash('Enlace copiado') } catch { flash(link) }
   }
-  const waMsg = `Hola ${d.customer_name.split(' ')[0]}, aquí puedes seguir tu compra de MacBoom: ${link}\nTe pedirá tu DNI para mostrarte tus pagos y el estado de tu pedido.`
+  const waMsg = trackingToCustomer(d.customer_name.split(' ')[0], link)
   const waHref = d.customer_phone ? `https://wa.me/${phoneWa(d.customer_phone)}?text=${encodeURIComponent(waMsg)}` : wa(waMsg)
 
   return (

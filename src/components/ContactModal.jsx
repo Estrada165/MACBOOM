@@ -7,6 +7,7 @@ import { useCart } from '../lib/cart'
 import { useCatalog } from '../lib/hooks'
 import { FALLBACK_CATEGORIES, wa } from '../config'
 import { money } from '../lib/format'
+import { consultaMessage, orderMessage } from '../lib/waText'
 
 const KEY = 'mb-contacto'
 const BUDGETS = ['Hasta S/ 2,000', 'S/ 2,000 a 3,500', 'S/ 3,500 a 5,500', 'Más de S/ 5,500', 'Aún no lo sé']
@@ -35,23 +36,11 @@ export default function ContactModal() {
     e.preventDefault()
     if (!f.name.trim() || !f.city.trim()) return setErr('Escribe tu nombre y tu ciudad para atenderte mejor.')
     try { localStorage.setItem(KEY, JSON.stringify({ name: f.name, city: f.city })) } catch {}
-    const head = `Hola MacBoom, soy ${f.name.trim()} y escribo desde ${f.city.trim()}.`
-    let body
-    if (order) {
-      const lines = cart.items.map((i) => `- ${i.title} - ${money(i.price)}${i.modality ? ` (${i.modality})` : ''}`)
-      body = `Quiero reservar:\n${lines.join('\n')}\nTotal referencial: ${money(cart.total)}`
-    } else {
-      const catName = cats.find((c) => c.slug === f.category)?.name
-      const parts = [
-        state.subject ? `Consulta sobre: ${state.subject}.` : 'Quiero hacer una consulta o cotización.',
-        catName && `Categoría: ${catName}.`,
-        f.model.trim() && `Busco: ${f.model.trim()}.`,
-        f.budget && `Presupuesto: ${f.budget}.`,
-        f.notes.trim() && `Detalle: ${f.notes.trim()}`,
-      ].filter(Boolean)
-      body = parts.join('\n')
-    }
-    window.open(wa(`${head}\n${body}`), '_blank', 'noopener')
+    const name = f.name.trim(), city = f.city.trim()
+    let text
+    if (order) text = orderMessage({ name, city, items: cart.items, total: cart.total })
+    else text = consultaMessage({ name, city, subject: state.subject, category: cats.find((c) => c.slug === f.category)?.name, model: f.model.trim(), budget: f.budget, notes: f.notes.trim() })
+    window.open(wa(text), '_blank', 'noopener')
     close()
     if (order) cart.setOpen(false)
   }

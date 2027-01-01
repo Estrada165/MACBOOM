@@ -10,6 +10,8 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([typ
 export default function Modal({ open = true, onClose, title, subtitle, size = 'md', footer, children, hideClose, className = '', label }) {
   const panel = useRef(null)
   const last = useRef(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useScrollLock(open)
 
   useEffect(() => {
@@ -19,9 +21,9 @@ export default function Modal({ open = true, onClose, title, subtitle, size = 'm
       if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus()
     }, 30)
     const onKey = (e) => {
-      if (e.key === 'Escape' && onClose) {
+      if (e.key === 'Escape' && closeRef.current) {
         e.stopPropagation()
-        onClose()
+        closeRef.current()
       }
       if (e.key === 'Tab' && panel.current) {
         const els = [...panel.current.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null)
@@ -43,7 +45,7 @@ export default function Modal({ open = true, onClose, title, subtitle, size = 'm
       document.removeEventListener('keydown', onKey)
       last.current?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   return createPortal(
     <AnimatePresence>

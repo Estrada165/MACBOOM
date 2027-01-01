@@ -1,3 +1,4 @@
+import { trackingLinkMessage } from '../lib/waText'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
@@ -99,7 +100,7 @@ export default function Tracking() {
                 <button className="btn primary" type="submit">Buscar <ArrowRight size={16} /></button>
               </div>
               <p className="trk-help">
-                ¿Sin enlace? <Link className="link" to="/cuenta?modo=enlace">Recíbelo en tu correo</Link> o <a className="link" href={wa('Hola MacBoom, necesito mi enlace de seguimiento.')} target="_blank" rel="noreferrer">escríbenos</a>.
+                ¿Sin enlace? <Link className="link" to="/cuenta?modo=enlace">Recíbelo en tu correo</Link> o <a className="link" href={wa(trackingLinkMessage())} target="_blank" rel="noreferrer">escríbenos</a>.
               </p>
             </form>
           </div>

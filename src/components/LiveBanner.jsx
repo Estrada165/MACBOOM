@@ -1,3 +1,4 @@
+import { liveMessage } from '../lib/waText'
 import { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Check, Copy, ExternalLink } from 'lucide-react'
@@ -52,7 +53,7 @@ export default function LiveBanner() {
               <span><b>{copied ? 'Enlace copiado' : 'Copiar enlace'}</b><small>Pégalo en tu navegador si desde aquí no abre</small></span>
             </button>
           )}
-          <a className="live-opt wa" href={wa('Hola MacBoom, quiero reservar un equipo del live.')} target="_blank" rel="noreferrer">
+          <a className="live-opt wa" href={wa(liveMessage())} target="_blank" rel="noreferrer">
             <span className="lo-ic"><WhatsAppIcon size={20} /></span>
             <span><b>Reservar por WhatsApp</b><small>Un asesor confirma stock y precio del live</small></span>
           </a>

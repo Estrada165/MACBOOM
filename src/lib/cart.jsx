@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { money } from './format'
+import { orderMessage } from './waText'
 import { wa } from '../config'
 import { flyToCart } from './fly'
 
@@ -33,10 +33,7 @@ export function CartProvider({ children }) {
     const remove = (id) => setItems((cur) => cur.filter((i) => i.id !== id))
     const clear = () => setItems([])
     const total = items.reduce((s, i) => s + Number(i.price), 0)
-    const whatsappUrl = () => {
-      const lines = items.map((i) => `- ${i.title} - ${money(i.price)}${i.modality ? ` (${i.modality})` : ''}`)
-      return wa(`Hola MacBoom, quiero reservar:\n${lines.join('\n')}\nTotal referencial: ${money(total)}`)
-    }
+    const whatsappUrl = () => wa(orderMessage({ items, total }))
     return { items, open, setOpen, add, remove, clear, has, total, whatsappUrl }
   }, [items, open])
 

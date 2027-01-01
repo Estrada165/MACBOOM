@@ -1,3 +1,4 @@
+import { availabilityMessage, channelMessage } from '../lib/waText'
 import { promoOf } from '../lib/promo'
 import { dateLong } from '../lib/format'
 import { Link } from 'react-router-dom'
@@ -129,7 +130,7 @@ export default function Home() {
           <div className="empty-block">
             <h3>Estamos preparando el catálogo</h3>
             <p>Escríbenos y te contamos qué equipos tenemos hoy.</p>
-            <a className="btn wa" href={wa('Hola MacBoom, ¿qué equipos tienen disponibles?')} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} /> Preguntar por WhatsApp</a>
+            <a className="btn wa" href={wa(availabilityMessage())} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} /> Preguntar por WhatsApp</a>
           </div>
         )}
       </section>
@@ -214,7 +215,7 @@ export default function Home() {
             <h2>Entérate primero de lo que llega</h2>
             <p>Publicamos cada equipo que entra, las preventas antes de abrirlas y los precios especiales de la semana. Tu número queda privado.</p>
           </div>
-          <a className="btn wa big" href={wa('Hola MacBoom, quiero unirme al canal.')} target="_blank" rel="noreferrer">
+          <a className="btn wa big" href={wa(channelMessage())} target="_blank" rel="noreferrer">
             <WhatsAppIcon size={19} /> Unirme al canal
           </a>
         </Reveal>
