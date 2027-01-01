@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ShieldCheck, ArrowRight, Bell, BellRing, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Package, PackageSearch, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { ORDER_STATUS } from '../config'
+import { statusLabels } from '../config'
 import { getMyOrders } from '../lib/data'
 import { browserCanPush, enablePush, pushConfigured, pushEnabled } from '../lib/push'
 import { detectDevice } from '../lib/device'
@@ -119,7 +119,7 @@ function OrderCard({ o, onRate }) {
         <small className="muted">{o.code} · {dateShort(o.created_at)}</small>
         <h3>{name}</h3>
         {spec && <small className="muted">{spec}</small>}
-        <div className="ord-meta"><Price value={o.agreed_price} size="sm" /><span className={`status-badge ${cancel ? 'off' : ''}`}>{ORDER_STATUS[o.status]}</span></div>
+        <div className="ord-meta"><Price value={o.agreed_price} size="sm" /><span className={`status-badge ${cancel ? 'off' : ''}`}>{statusLabels(o.delivery_type)[o.status]}</span></div>
         {!cancel && <div className="ord-bar" aria-label={`Avance ${pct(o.status)}%`}><i style={{ width: `${pct(o.status)}%` }} /></div>}
       </div>
       <div className="ord-act">

@@ -42,6 +42,23 @@ export const ORDER_STATUS = {
   cancelado: 'Cancelado',
 }
 
+// Tipo de entrega de cada pedido: se define al crearlo y se puede cambiar en el panel.
+export const DELIVERY = {
+  envio: { label: 'Envío con Shalom', short: 'Shalom' },
+  contraentrega: { label: 'Contraentrega en Ica', short: 'Contraentrega' },
+}
+// Contraentrega: se separa con un adelanto y el saldo se paga en persona, al recibir el equipo.
+export const MEET_STEPS = ['Equipo separado', 'Punto de encuentro coordinado', 'Listo para la entrega', 'Entregado y pagado']
+// Estados que se usan en contraentrega (no hay envío ni agencia) y cómo se llaman.
+export const ORDER_STATUS_MEET = {
+  reservado: 'Separado',
+  en_proceso: 'Coordinando entrega',
+  listo_recojo: 'Listo para la entrega',
+  entregado: 'Entregado y pagado',
+  cancelado: 'Cancelado',
+}
+export const statusLabels = (type) => (type === 'contraentrega' ? ORDER_STATUS_MEET : ORDER_STATUS)
+
 // Se muestran mientras no haya categorías cargadas desde la base de datos
 export const FALLBACK_CATEGORIES = [
   { slug: 'macbook-pro', name: 'MacBook Pro' },
@@ -69,6 +86,10 @@ export const SHIP_STEPS = ['Preparando envío', 'Guía creada', 'Entregado a Sha
 
 // Explicación corta de cada etapa (se muestra al tocarla en el seguimiento).
 export const STEP_INFO = {
+  'equipo separado': 'Reservamos tu equipo con tu adelanto. Nadie más puede comprarlo.',
+  'punto de encuentro coordinado': 'Ya acordamos contigo el lugar, el día y la hora para la entrega.',
+  'listo para la entrega': 'Tu equipo está revisado y listo. Lo llevamos al punto acordado.',
+  'entregado y pagado': 'Revisaste tu equipo en persona, pagaste el saldo y te lo llevaste.',
   'comprado en usa': 'Compramos tu equipo en Estados Unidos y lo inspeccionamos antes de enviarlo.',
   'rumbo al almacén usa': 'El vendedor lo envía a nuestro almacén en Estados Unidos.',
   'en almacén usa': 'Ya llegó a nuestro almacén. Lo revisamos y lo preparamos para el viaje.',

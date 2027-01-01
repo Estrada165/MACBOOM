@@ -5,7 +5,7 @@ import { ArrowUp, ChevronRight, MessageSquareQuote, PackageSearch, Sparkles, Use
 import { AnimatePresence, motion } from 'motion/react'
 import { supabase, noDb } from '../lib/supabase'
 import { getMyOrders } from '../lib/data'
-import { ORDER_STATUS, wa } from '../config'
+import { statusLabels, wa } from '../config'
 import { useCatalog } from '../lib/hooks'
 import { localAnswer } from '../lib/assistantLocal'
 import { money } from '../lib/format'
@@ -185,7 +185,7 @@ export default function Assistant() {
                       {m.orders.map((o) => (
                         <Link key={o.id} to={`/seguimiento?t=${o.tracking_token}`} onClick={() => setOpen(false)} className="ai-prod ai-order">
                           <span><b>{o.product_title}</b><small>{o.code}</small></span>
-                          <em className="ai-st">{ORDER_STATUS[o.status] || o.status}</em>
+                          <em className="ai-st">{statusLabels(o.delivery_type)[o.status] || o.status}</em>
                           <ChevronRight size={16} />
                         </Link>
                       ))}

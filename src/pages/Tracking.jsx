@@ -4,7 +4,7 @@ import { trackingLinkMessage } from '../lib/waText'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wallet, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, FileText, Gift, Handshake, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wallet, Wand2 } from 'lucide-react'
 import ImageViewer from '../components/ImageViewer'
 import Stepper from '../components/Stepper'
 import Certificate from '../components/Certificate'
@@ -16,7 +16,7 @@ import { Link } from 'react-router-dom'
 import Price from '../components/ui/Price'
 import { WhatsAppIcon } from '../components/ui/Brand'
 import { useSite } from '../lib/site'
-import { CONDITIONS, EXAMPLE_DNI, EXAMPLE_TOKEN, IMPORT_STEPS, MODALITIES, ORDER_STATUS, SHIP_STEPS, wa } from '../config'
+import { CONDITIONS, EXAMPLE_DNI, EXAMPLE_TOKEN, IMPORT_STEPS, MEET_STEPS, MODALITIES, SHIP_STEPS, statusLabels, wa } from '../config'
 import { getMyTracking, getTracking } from '../lib/data'
 import { noDb, supabase } from '../lib/supabase'
 import { dateLong, dateShort, dateTime, money } from '../lib/format'
@@ -178,11 +178,12 @@ export default function Tracking() {
   const done = order.paid >= order.agreed_price
   const [name, spec] = splitTitle(order.product.title)
   const mode = MODALITIES[order.product.modality]
-  const known = [...IMPORT_STEPS, ...SHIP_STEPS].map((x) => x.toLowerCase())
+  const isMeet = order.delivery_type === 'contraentrega'
+  const known = [...IMPORT_STEPS, ...SHIP_STEPS, ...MEET_STEPS].map((x) => x.toLowerCase())
   const others = order.events.filter((e) => !known.includes(e.label.toLowerCase()))
   const hasImport = order.events.some((e) => IMPORT_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
   const hasShip = order.events.some((e) => SHIP_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
-  const hasShalom = order.shalom_order || order.shalom_label_url || order.shalom_ticket_url || order.pickup_key || order.receipt_url || hasShip
+  const hasShalom = !isMeet && (order.shalom_order || order.shalom_label_url || order.shalom_ticket_url || order.pickup_key || order.receipt_url || hasShip)
   const extras = products.filter((p) => p.category === 'accesorios' && p.status === 'disponible').slice(0, 3)
   const docs = [
     ['Boleta de compra', order.receipt_url, Receipt, 'Aparece cuando emitimos tu comprobante'],
@@ -191,8 +192,10 @@ export default function Tracking() {
   ]
   const bought = order.purchase_date || order.created_at
   const shipReached = order.events.some((e) => e.done !== false && SHIP_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()))
-  const routes = [...(hasImport ? [['usa', 'Importación USA → Perú', PackageCheck]] : []), ...((hasShip || hasShalom) ? [['peru', 'Envío en Perú', MapPin]] : [])]
-  const curRoute = routes.some((r) => r[0] === route) ? route : shipReached || !hasImport ? 'peru' : 'usa'
+  const lastKey = isMeet ? 'meet' : 'peru'
+  const meetReached = order.events.some((e) => e.done !== false && MEET_STEPS.map((x) => x.toLowerCase()).includes(e.label.toLowerCase()) && e.label.toLowerCase() !== 'equipo separado')
+  const routes = [...(hasImport ? [['usa', 'Importación USA → Perú', PackageCheck]] : []), ...(isMeet ? [['meet', 'Entrega en Ica', MapPin]] : (hasShip || hasShalom) ? [['peru', 'Envío en Perú', MapPin]] : [])]
+  const curRoute = routes.some((r) => r[0] === route) ? route : (isMeet ? meetReached : shipReached) || !hasImport ? lastKey : 'usa'
   const delivered = order.status === 'entregado'
 
   return (
@@ -207,7 +210,7 @@ export default function Tracking() {
             {spec && <p>{spec}</p>}
           </div>
           <div className="t-state">
-            <span className={`status-badge st-${order.status}`}>{ORDER_STATUS[order.status]}</span>
+            <span className={`status-badge st-${order.status}`}>{statusLabels(order.delivery_type)[order.status]}</span>
             <small>{delivered ? `Entregado el ${dateLong(order.updated_at)}` : `Actualizado ${dateTime(order.updated_at)}`}</small>
           </div>
         </section>
@@ -234,9 +237,11 @@ export default function Tracking() {
             <p className="route-lead">
               {curRoute === 'usa'
                 ? 'Tu equipo viaja desde Estados Unidos hasta nuestra tienda en Ica. Toca una etapa para saber qué significa.'
+                : curRoute === 'meet'
+                ? 'Te entregamos el equipo en persona en Ica. Lo revisas y pagas el saldo al recibirlo. Toca una etapa para saber qué significa.'
                 : `De nuestra tienda en Ica a tu agencia Shalom${order.shalom_destination ? ` (${order.shalom_destination})` : ''}. Toca una etapa para saber qué significa.`}
             </p>
-            <Stepper key={curRoute} steps={curRoute === 'usa' ? IMPORT_STEPS : SHIP_STEPS} events={order.events} onFile={(f) => setFile(f)} />
+            <Stepper key={curRoute} steps={curRoute === 'usa' ? IMPORT_STEPS : curRoute === 'meet' ? MEET_STEPS : SHIP_STEPS} events={order.events} onFile={(f) => setFile(f)} />
           </section>
         )}
 
@@ -338,6 +343,31 @@ export default function Tracking() {
             </details>
           )}
         </section>
+
+        {isMeet && (
+          <section className="t-sec">
+            <h2 className="t-h"><span className="ic"><Handshake size={16} /></span> Tu entrega en persona</h2>
+            <dl className="sh-data meet-data">
+              <div><dt>Punto de encuentro</dt><dd>{order.meet_point || <em>Lo coordinamos contigo por WhatsApp</em>}</dd></div>
+              <div><dt>Fecha y hora</dt><dd>{order.meet_at ? `${dateLong(order.meet_at)} · ${new Date(order.meet_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true })}` : <em>Por confirmar</em>}</dd></div>
+              <div><dt>Saldo a pagar al recibir</dt><dd><b>{left > 0 ? money(left) : 'S/ 0.00 · ya está pagado'}</b></dd></div>
+            </dl>
+            {order.meet_note && <p className="notice">{order.meet_note}</p>}
+            {order.receipt_url && (
+              <div className="doc-grid n1">
+                <button className="doc-card" onClick={() => (isPdf(order.receipt_url) ? window.open(order.receipt_url, '_blank') : setFile({ src: order.receipt_url, title: 'Boleta de compra' }))}>
+                  <span className="doc-prev">{isPdf(order.receipt_url) ? <FileText size={38} /> : <img src={order.receipt_url} alt="Boleta de compra" loading="lazy" />}</span>
+                  <span className="doc-foot"><span><Receipt size={15} /> Boleta de compra</span><em>Ver y ampliar</em></span>
+                </button>
+              </div>
+            )}
+            <ul className="meet-tips">
+              <li>Revisa el equipo con calma antes de pagar el saldo.</li>
+              <li>Lleva tu DNI. Puedes pagar en efectivo, Yape o Plin.</li>
+              <li>Si necesitas cambiar el lugar o la hora, escríbenos por WhatsApp.</li>
+            </ul>
+          </section>
+        )}
 
         {hasShalom && (
           <section className="t-sec">

@@ -3611,3 +3611,28 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
   .cell.c3 .tile.photo > div,.cell.c4 .tile.photo > div{padding:.4rem .55rem .45rem;max-width:100%}
   .cell.c3 .tile.photo,.cell.c4 .tile.photo{padding:.7rem}
 }
+
+/* ───── Contraentrega ───── */
+.dl-tag{display:inline-flex;align-items:center;margin:4px 0 0;padding:2px 9px;border-radius:999px;border:1px solid var(--line-3);background:var(--surface-2);color:var(--ink);font-size:.7rem;font-weight:650;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+td[data-label="Estado"] .dl-tag{display:flex;width:fit-content}
+.oc-main .dl-tag{margin:2px 0}
+.no-seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:520px){.no-seg.two{grid-template-columns:minmax(0,1fr)}}
+.no-seg button:disabled{opacity:.6;cursor:default}
+.chipbtn.on{border-color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
+.od-meetline{margin:0;padding:9px 12px;border:1px solid var(--line-3);border-radius:12px;background:var(--surface-2);font-size:.84rem;line-height:1.4;overflow-wrap:anywhere}
+.od-help{border:1px solid var(--line-3);border-radius:12px;background:var(--surface-2);padding:0 12px}
+.od-help summary{cursor:pointer;min-height:42px;display:flex;align-items:center;font-size:.86rem;font-weight:650}
+.od-help ul{margin:0 0 12px;padding-left:18px;display:grid;gap:7px;font-size:.82rem;color:var(--muted);line-height:1.45}
+.od-help li b{color:var(--ink)}
+.meet-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.meet-sum>div{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line-3);border-radius:12px;background:var(--surface-2);min-width:0}
+.meet-sum small{color:var(--muted);font-size:.72rem}
+.meet-sum b{font-size:.98rem;white-space:nowrap}
+.meet-sum .due b{color:var(--danger,#c0392b)}.meet-sum .ok b{color:#1f9d55}
+@media (max-width:520px){.meet-sum{grid-template-columns:minmax(0,1fr)}.meet-sum>div{grid-template-columns:1fr auto;align-items:center}}
+.meet-data dd{overflow-wrap:anywhere}
+.meet-tips{margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--muted);font-size:.86rem}
+.meet-tips li{position:relative;padding-left:18px;line-height:1.45}
+.meet-tips li::before{content:'';position:absolute;left:3px;top:.55em;width:6px;height:6px;border-radius:99px;background:var(--brand,#4f6bff)}
+.no-sum{display:grid;gap:1px}

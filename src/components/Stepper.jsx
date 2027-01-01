@@ -1,4 +1,4 @@
-import { Anchor, Archive, Box, CheckCircle2, FileText, MapPin, Package, PackageCheck, Plane, ShoppingBag, Store, Truck, Warehouse } from 'lucide-react'
+import { Anchor, Archive, Box, CheckCircle2, FileText, Handshake, MapPin, Package, PackageCheck, Plane, ShoppingBag, Store, Truck, Warehouse } from 'lucide-react'
 import { useState } from 'react'
 import { dateShort } from '../lib/format'
 import { STEP_INFO } from '../config'
@@ -11,6 +11,7 @@ const ICONS = {
   'llegó a lima': MapPin, 'en courier / aduana': Archive, 'rumbo a tienda': Truck, 'en tienda': Store,
   'preparando envío': Package, 'guía creada': FileText, 'entregado a shalom': Box, 'en camino': Truck,
   'listo para recoger': MapPin, entregado: CheckCircle2,
+  'equipo separado': Package, 'punto de encuentro coordinado': MapPin, 'listo para la entrega': PackageCheck, 'entregado y pagado': Handshake,
 }
 
 // Línea de pasos: los cumplidos se pintan, el último logrado es el "actual" y los demás esperan.

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
-import { ORDER_STATUS, wa } from '../../config'
+import { ORDER_STATUS, DELIVERY, MEET_STEPS, statusLabels, wa } from '../../config'
 import { money, dateTime } from '../../lib/format'
 import { uploadOrderFile, thumbOf } from '../../lib/images'
 import { Search, Check } from 'lucide-react'
@@ -14,14 +14,22 @@ import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 
 const SELECT =
   'id,code,customer_name,customer_dni,customer_phone,customer_email,status,list_price,agreed_price,pickup_key,' +
-  'shalom_order,shalom_serial,shalom_code,shalom_destination,shalom_label_url,shalom_ticket_url,receipt_url,product_serial,receipt_ref,purchase_date,warranty_until,notes,gift_delivered,tracking_token,created_at,' +
+  'shalom_order,shalom_serial,shalom_code,shalom_destination,shalom_label_url,shalom_ticket_url,receipt_url,product_serial,receipt_ref,purchase_date,warranty_until,notes,gift_delivered,tracking_token,created_at,delivery_type,meet_point,meet_at,meet_note,' +
   'products(id,title,category_id,images,kind,gifts(name)),' +
   'order_payments(id,amount,paid_at,reference,method_id,payment_methods(label)),' +
   'order_events(id,stage,label,note,attachment,created_at,done,eta),' +
   'price_history(id,old_price,new_price,reason,changed_at)'
 
-const SELECT_NOKIND = SELECT.replace('images,kind,', 'images,')
-const STAGES = [...IMPORT_STEPS, ...SHIP_STEPS, 'Otra etapa…']
+const stripSel = (sel, msg) => {
+  let x = sel
+  if (/delivery_type|meet_/.test(msg)) x = x.replace('delivery_type,meet_point,meet_at,meet_note,', '')
+  if (/kind/.test(msg)) x = x.replace('images,kind,', 'images,')
+  return x
+}
+const stagesFor = (type) => [...IMPORT_STEPS, ...(type === 'contraentrega' ? MEET_STEPS : SHIP_STEPS), 'Otra etapa…']
+const isMeetOrder = (o) => o?.delivery_type === 'contraentrega'
+const meetWhen = (iso) => (iso ? new Date(iso).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) : '')
+const toLocalInput = (iso) => { if (!iso) return ''; const d = new Date(iso); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}` }
 const paidOf = (o) => (o.order_payments || []).reduce((s, p) => s + Number(p.amount), 0)
 const phoneWa = (p) => {
   const d = String(p || '').replace(/\D/g, '')
@@ -35,6 +43,7 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
   const [onlyOpen, setOnlyOpen] = useState(true)
   const [cat, setCat] = useState('all')
   const [kind, setKind] = useState('all')
+  const [dlv, setDlv] = useState('all')
   const [sp, setSp] = useSearchParams()
   const [openId, setOpenId] = useState(null)
   useEffect(() => { const o = sp.get('o'); if (o) setOpenId(o) }, [sp])
@@ -43,8 +52,14 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
 
   const load = useCallback(async () => {
     try {
-      let r = await supabase.from('orders').select(SELECT).order('created_at', { ascending: false })
-      if (r.error && /kind/.test(r.error.message || '')) r = await supabase.from('orders').select(SELECT_NOKIND).order('created_at', { ascending: false })
+      let sel = SELECT
+      let r = await supabase.from('orders').select(sel).order('created_at', { ascending: false })
+      for (let i = 0; i < 2 && r.error; i++) {
+        const next = stripSel(sel, r.error.message || '')
+        if (next === sel) break
+        sel = next
+        r = await supabase.from('orders').select(sel).order('created_at', { ascending: false })
+      }
       const data = ok(r)
       setOrders(data || [])
     } catch (e) {
@@ -60,14 +75,16 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
       if (onlyOpen && ['entregado', 'cancelado'].includes(o.status)) return false
       if (cat !== 'all' && String(o.products?.category_id) !== cat) return false
       if (kind !== 'all' && o.products?.kind !== kind) return false
+      if (dlv !== 'all' && (o.delivery_type || 'envio') !== dlv) return false
       if (!t) return true
       return [o.code, o.customer_name, o.customer_dni, o.customer_phone, o.products?.title].some((v) => String(v || '').toLowerCase().includes(t))
     })
-  }, [orders, q, onlyOpen, cat, kind])
+  }, [orders, q, onlyOpen, cat, kind, dlv])
   const kinds = useMemo(() => [...new Set(orders.filter((o) => String(o.products?.category_id) === cat).map((o) => o.products?.kind).filter(Boolean))], [orders, cat])
   const base = useMemo(() => orders.filter((o) => !onlyOpen || !['entregado', 'cancelado'].includes(o.status)), [orders, onlyOpen])
 
   const open = orders.find((o) => o.id === openId)
+  const hasMeet = orders.some(isMeetOrder)
 
   return (
     <>
@@ -76,6 +93,13 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
         <label className="chk"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Solo abiertos</label>
         <button className="btn primary" onClick={() => setCreating(true)}>+ Nuevo pedido</button>
       </div>
+      {hasMeet && (
+        <div className="flt" role="group" aria-label="Filtrar por tipo de entrega">
+          {[['all', 'Todas las entregas'], ['envio', DELIVERY.envio.label], ['contraentrega', DELIVERY.contraentrega.label]].map(([k, l]) => (
+            <button type="button" key={k} className={`chip ${dlv === k ? 'on' : ''}`} onClick={() => setDlv(k)}>{l} <em>{k === 'all' ? base.length : base.filter((o) => (o.delivery_type || 'envio') === k).length}</em></button>
+          ))}
+        </div>
+      )}
       {categories.length > 0 && (
         <div className="flt" role="group" aria-label="Filtrar por categoría">
           <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => { setCat('all'); setKind('all') }}>Todas <em>{base.length}</em></button>
@@ -106,7 +130,7 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
                   <td data-label="Cliente">{o.customer_name}</td>
                   <td data-label="Equipo">{o.products?.title}</td>
                   <td data-label="Pagado">{money(paid)} / {money(o.agreed_price)}<div className="mini-progress"><i style={{ width: `${pct}%` }} /></div></td>
-                  <td data-label="Estado"><StatusPill value={o.status} labels={ORDER_STATUS} /></td>
+                  <td data-label="Estado"><StatusPill value={o.status} labels={statusLabels(o.delivery_type)} />{isMeetOrder(o) && <span className="dl-tag">Contraentrega{o.meet_at ? ` · ${meetWhen(o.meet_at)}` : ''}</span>}</td>
                 </tr>
               )
             })}
@@ -123,7 +147,8 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
             <button type="button" className="oc" key={o.id} onClick={() => setOpenId(o.id)}>
               <span className="oc-img">{o.products?.images?.[0] ? <img src={thumbOf(o.products.images[0])} alt="" loading="lazy" /> : null}</span>
               <span className="oc-main">
-                <span className="oc-top"><b>{o.code}</b><StatusPill value={o.status} labels={ORDER_STATUS} /></span>
+                <span className="oc-top"><b>{o.code}</b><StatusPill value={o.status} labels={statusLabels(o.delivery_type)} /></span>
+                {isMeetOrder(o) && <span className="dl-tag">Contraentrega{o.meet_at ? ` · ${meetWhen(o.meet_at)}` : ''}</span>}
                 <span className="oc-t">{o.products?.title}</span>
                 <small className="muted">{o.customer_name} · {dateTime(o.created_at)}</small>
                 <span className="oc-pay"><span className="mini-progress"><i style={{ width: `${pct}%` }} /></span><small><b>{money(paid)}</b> de {money(o.agreed_price)}</small></span>
@@ -154,6 +179,8 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
   const [busy, setBusy] = useState(false)
   const [preset, setPreset] = useState('none')
   const [init, setInit] = useState({ amount: '', method_id: '', reference: '' })
+  const [dt, setDt] = useState('envio')
+  const [meet, setMeet] = useState({ point: '', at: '', note: '' })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   useEffect(() => {
@@ -162,7 +189,8 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
   const prod = products.find((p) => p.id === f.product_id)
   const [sale, setSale] = useState('auto')
   const isPre = prod?.modality === 'preventa'
-  const asSold = sale === 'vendido' || (sale === 'auto' && prod && !isPre)
+  const isMeet = dt === 'contraentrega'
+  const asSold = sale === 'vendido' || (sale === 'auto' && prod && !isPre && !isMeet)
   const term = q.trim().toLowerCase()
   const found = products.filter((p) => !term || `${p.title} ${p.categories?.name || ''}`.toLowerCase().includes(term))
   const price = f.agreed_price !== '' ? num(f.agreed_price) : prod?.price
@@ -179,6 +207,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
         customer_email: txt(f.customer_email)?.toLowerCase() ?? null,
         notes: txt(f.notes),
         agreed_price: num(f.agreed_price),
+        ...(isMeet ? { delivery_type: 'contraentrega', meet_point: txt(meet.point), meet_at: meet.at ? new Date(meet.at).toISOString() : null, meet_note: txt(meet.note) } : {}),
       }
       const data = ok(await supabase.from('orders').insert(row).select('id').single())
       let note = ''
@@ -194,7 +223,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
       flash((asSold ? 'Pedido creado · el equipo quedó como vendido' : 'Pedido creado · el equipo quedó separado') + note)
       onCreated(data.id)
     } catch (err) {
-      flash(friendly(err))
+      flash(/delivery_type|meet_/.test(err?.message || '') ? 'Para usar contraentrega ejecuta primero el SQL 016 en Supabase.' : friendly(err))
       setBusy(false)
     }
   }
@@ -238,16 +267,36 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
             <div className="no-seg" role="radiogroup" aria-label="Estado del equipo">
               {[['separado', 'Separado', 'El cliente reservó; el equipo sigue en camino o pendiente'], ['vendido', 'Vendido', 'Ya pagado o entregado; sale del catálogo']].map(([k, l, h]) => (
                 <button key={k} type="button" role="radio" aria-checked={(asSold ? 'vendido' : 'separado') === k} className={(asSold ? 'vendido' : 'separado') === k ? 'on' : ''} onClick={() => setSale(k)}>
-                  <b>{l}{(isPre ? 'separado' : 'vendido') === k && <em>Recomendado</em>}</b><small>{h}</small>
+                  <b>{l}{((isPre || isMeet) ? 'separado' : 'vendido') === k && <em>Recomendado</em>}</b><small>{h}</small>
                 </button>
               ))}
             </div>
-            <small className="muted">{isPre ? 'Es preventa: por defecto queda separado hasta que llegue.' : 'Es entrega inmediata: por defecto queda vendido.'}</small>
+            <small className="muted">{isMeet ? 'Es contraentrega: queda separado hasta que entregues el equipo y cobres el saldo.' : isPre ? 'Es preventa: por defecto queda separado hasta que llegue.' : 'Es entrega inmediata: por defecto queda vendido.'}</small>
+          </section>
+        )}
+
+        {prod && (
+          <section className="no-sec">
+            <h4 className="no-h"><span>3</span> Tipo de entrega</h4>
+            <div className="no-seg two" role="radiogroup" aria-label="Tipo de entrega">
+              {[['envio', 'Envío con Shalom', 'Se despacha a otra ciudad. Lleva ticket, rótulo y clave de recojo.'], ['contraentrega', 'Contraentrega en Ica', 'Se separa con un adelanto y el saldo se paga en persona al recibir.']].map(([k, l, h]) => (
+                <button key={k} type="button" role="radio" aria-checked={dt === k} className={dt === k ? 'on' : ''} onClick={() => setDt(k)}><b>{l}</b><small>{h}</small></button>
+              ))}
+            </div>
+            {isMeet && (
+              <>
+                <div className="no-grid">
+                  <Field label="Punto de encuentro" hint="Puedes dejarlo vacío y coordinarlo después"><input value={meet.point} onChange={(e) => setMeet({ ...meet, point: e.target.value })} placeholder="Ej. Plaza de Armas de Ica" /></Field>
+                  <Field label="Fecha y hora" hint="Opcional"><input type="datetime-local" value={meet.at} onChange={(e) => setMeet({ ...meet, at: e.target.value })} /></Field>
+                </div>
+                <Field label="Nota para el cliente" hint="La ve en su seguimiento. Ej. lleva tu DNI"><input value={meet.note} onChange={(e) => setMeet({ ...meet, note: e.target.value })} /></Field>
+              </>
+            )}
           </section>
         )}
 
         <section className="no-sec">
-          <h4 className="no-h"><span>{prod ? 3 : 2}</span> Cliente</h4>
+          <h4 className="no-h"><span>{prod ? 4 : 2}</span> Cliente</h4>
           <div className="no-grid">
             <Field label="Nombre del cliente"><input required value={f.customer_name} onChange={(e) => setF({ ...f, customer_name: onlyLetters(e.target.value) })} /></Field>
             <Field label="DNI" hint="Lo pide el cliente para ver su seguimiento"><input inputMode="numeric" required pattern="[0-9]{8,12}" value={f.customer_dni} onChange={(e) => setF({ ...f, customer_dni: e.target.value.replace(/\D/g, '') })} /></Field>
@@ -257,7 +306,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
         </section>
 
         <section className="no-sec">
-          <h4 className="no-h"><span>{prod ? 4 : 3}</span> Precio y pagos</h4>
+          <h4 className="no-h"><span>{prod ? 5 : 3}</span> Precio y pagos</h4>
           <div className="no-grid">
             <Field label="Precio acordado (S/)" hint={prod ? `Catálogo: ${money(prod.price)}. Si lo cambias aquí, el catálogo no cambia.` : 'Elige un equipo para traer su precio.'}><input type="number" min="0" step="0.01" inputMode="decimal" value={f.agreed_price} onChange={set('agreed_price')} /></Field>
             <Field label="Nota interna" hint="El cliente no la ve"><input value={f.notes} onChange={set('notes')} /></Field>
@@ -282,6 +331,9 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
                 </Select>
               </Field>
             </div>
+            {isMeet && (
+              <div className="od-actions">{[50, 100, 200].map((a) => <button type="button" key={a} className={`chipbtn ${Number(init.amount) === a ? 'on' : ''}`} onClick={() => setInit({ ...init, amount: String(a) })}>Separar con S/ {a}</button>)}</div>
+            )}
             {preset !== 'none' && price != null && prod && (
               <div className="od-actions"><button type="button" className="chipbtn" onClick={() => setInit({ ...init, amount: String(schedule(fromPreset(PRESETS.find((x) => x.id === preset).parts), Number(price))[0].amount) })}>Usar la primera cuota</button></div>
             )}
@@ -289,7 +341,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
         </section>
 
         <footer className="no-foot">
-          <div className="no-sum"><small>Total del pedido</small><b>{price != null && prod ? money(price) : '—'}</b></div>
+          <div className="no-sum"><small>{isMeet && price != null && prod ? 'Total · saldo al entregar' : 'Total del pedido'}</small><b>{price != null && prod ? money(price) : '—'}</b>{isMeet && price != null && prod && <small>Saldo a cobrar: {money(Math.max(0, Number(price) - Number(init.amount || 0)))}</small>}</div>
           <button className="btn primary big" disabled={busy || !f.product_id}>{busy ? 'Creando…' : asSold ? 'Crear pedido y marcar vendido' : 'Crear pedido y separar equipo'}</button>
         </footer>
       </form>
@@ -297,7 +349,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
   )
 }
 
-const TABS = [['pagos', 'Pagos'], ['seguimiento', 'Seguimiento'], ['datos', 'Datos y envío']]
+const TABS = [['pagos', 'Pagos'], ['seguimiento', 'Seguimiento'], ['datos', 'Datos y entrega']]
 
 function FilePick({ file, onChange }) {
   return (
@@ -444,7 +496,10 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
     pickup_key: o.pickup_key || '', warranty_until: o.warranty_until || '', notes: o.notes || '',
     shalom_code: o.shalom_code || '', shalom_destination: o.shalom_destination || '', shalom_label_url: o.shalom_label_url || '', shalom_ticket_url: o.shalom_ticket_url || '', receipt_url: o.receipt_url || '',
     product_serial: o.product_serial || '', receipt_ref: o.receipt_ref || '', purchase_date: o.purchase_date || '',
+    meet_point: o.meet_point || '', meet_at: toLocalInput(o.meet_at), meet_note: o.meet_note || '',
   })
+  const isMeet = isMeetOrder(o)
+  const STAGES = stagesFor(o.delivery_type)
   const [pay, setPay] = useState({ amount: '', method_id: '', reference: '' })
   const [price, setPrice] = useState({ value: String(o.agreed_price), reason: '' })
   const [ev, setEv] = useState({ stage: STAGES[0], label: '', note: '', file: null, planned: false, eta: '', at: '' })
@@ -486,8 +541,30 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
         pickup_key: txt(d.pickup_key), warranty_until: d.warranty_until || null, notes: txt(d.notes),
         shalom_code: txt(d.shalom_code), shalom_destination: txt(d.shalom_destination), shalom_label_url: d.shalom_label_url || null, shalom_ticket_url: d.shalom_ticket_url || null, receipt_url: d.receipt_url || null,
         product_serial: txt(d.product_serial), receipt_ref: txt(d.receipt_ref), purchase_date: d.purchase_date || null,
+        ...(isMeet ? { meet_point: txt(d.meet_point), meet_at: d.meet_at ? new Date(d.meet_at).toISOString() : null, meet_note: txt(d.meet_note) } : {}),
       }).eq('id', o.id))
     }, 'Datos guardados')
+
+  const setDelivery = (k) => {
+    if (k === (o.delivery_type || 'envio') || busy) return
+    const msg = k === 'contraentrega'
+      ? 'El cliente verá pasos de entrega en persona (sin Shalom ni clave de recojo). ¿Cambiar a contraentrega?'
+      : 'El cliente volverá a ver el envío con Shalom. ¿Cambiar a envío?'
+    if (!confirm(msg)) return
+    act(async () => ok(await supabase.from('orders').update({ delivery_type: k }).eq('id', o.id)), 'Tipo de entrega actualizado')
+      .then(() => { setEv((x) => ({ ...x, stage: stagesFor(k)[0] })) })
+  }
+
+  const deliverMeet = () => {
+    const txtOk = left > 0
+      ? `Vas a registrar el cobro del saldo (${money(left)}) y marcar el pedido como entregado. El equipo pasará a vendido. ¿Confirmas?`
+      : 'El saldo ya está pagado. Se marcará el pedido como entregado y el equipo como vendido. ¿Confirmas?'
+    if (!confirm(txtOk)) return
+    act(async () => {
+      if (left > 0) ok(await supabase.from('order_payments').insert({ order_id: o.id, amount: left, method_id: num(pay.method_id), reference: 'Contraentrega' }))
+      ok(await supabase.from('orders').update({ status: 'entregado' }).eq('id', o.id))
+    }, 'Entregado · saldo cobrado · el equipo quedó vendido')
+  }
 
   const addPayment = (e) => {
     e.preventDefault()
@@ -531,13 +608,19 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
             <div><small>Acordado</small><b>{money(total)}</b></div>
             <div><small>Pagado</small><b className="ok">{money(paid)}</b></div>
             <div><small>Saldo</small><b className={left ? 'due' : 'ok'}>{left ? money(left) : 'Al día'}</b></div>
-            <StatusPill value={o.status} labels={ORDER_STATUS} />
+            <StatusPill value={o.status} labels={statusLabels(o.delivery_type)} />
           </div>
+          {isMeet && (
+            <p className="od-meetline"><b>Contraentrega</b>{o.meet_point ? ` · ${o.meet_point}` : ' · sin punto definido'}{o.meet_at ? ` · ${meetWhen(o.meet_at)}` : ''}{o.status !== 'entregado' && o.status !== 'cancelado' ? ` · cobrar ${left > 0 ? money(left) : 'nada (ya pagado)'} al entregar` : ''}</p>
+          )}
           <div className="od-bar" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Avance de pago"><i style={{ width: `${pct}%` }} /></div>
           <div className="od-top-row">
-            <Field label="Estado del pedido" hint="Cancelar libera el equipo · Entregado lo marca vendido">
-              <Select value={o.status} disabled={busy} onChange={(e) => act(async () => ok(await supabase.from('orders').update({ status: e.target.value }).eq('id', o.id)), 'Estado actualizado · queda en la línea de tiempo')}>
-                {Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <Field label="Estado del pedido" hint={isMeet ? "Entregar y pagado cobra el saldo y marca vendido · Cancelar libera el equipo" : "Cancelar libera el equipo · Entregado lo marca vendido"}>
+              <Select value={o.status} disabled={busy} onChange={(e) => {
+                if (isMeet && e.target.value === 'entregado' && o.status !== 'entregado') return deliverMeet()
+                act(async () => ok(await supabase.from('orders').update({ status: e.target.value }).eq('id', o.id)), 'Estado actualizado · queda en la línea de tiempo')
+              }}>
+                {Object.entries(statusLabels(o.delivery_type)).concat(statusLabels(o.delivery_type)[o.status] ? [] : [[o.status, ORDER_STATUS[o.status] || o.status]]).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </Select>
             </Field>
             <div className="od-links">
@@ -682,6 +765,51 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
             </div>
 
             <div className="od-card">
+              <h4>Tipo de entrega</h4>
+              <div className="no-seg two" role="radiogroup" aria-label="Tipo de entrega">
+                {Object.entries(DELIVERY).map(([k, v]) => (
+                  <button key={k} type="button" role="radio" aria-checked={(o.delivery_type || 'envio') === k} className={(o.delivery_type || 'envio') === k ? 'on' : ''} disabled={busy} onClick={() => setDelivery(k)}>
+                    <b>{v.label}</b>
+                    <small>{k === 'envio' ? 'A otra ciudad. Ticket, rótulo y clave de recojo.' : 'En persona en Ica. El saldo se cobra al entregar.'}</small>
+                  </button>
+                ))}
+              </div>
+              <details className="od-help">
+                <summary>¿Cómo funciona cada tipo?</summary>
+                <ul>
+                  <li><b>Envío con Shalom:</b> el cliente separa, paga el saldo, tú despachas y subes el ticket y el rótulo. La clave de recojo se muestra cuando el pago está completo.</li>
+                  <li><b>Contraentrega:</b> el cliente separa con un adelanto (por ejemplo S/ 50 o S/ 100). Acuerdas el punto, el día y la hora, y en el encuentro recibe el equipo y paga el saldo. No hay Shalom ni clave de recojo.</li>
+                  <li>En contraentrega el equipo queda <b>separado</b> hasta que pulses «Entregar y cobrar saldo»; ahí se registra el pago y pasa a <b>vendido</b>.</li>
+                  <li>Si el cliente no llega, cambia el estado a <b>Cancelado</b>: el equipo vuelve al catálogo.</li>
+                  <li>Puedes cambiar el tipo cuando quieras; los pagos y las etapas ya registradas no se pierden.</li>
+                </ul>
+              </details>
+            </div>
+
+            {isMeet && (
+              <div className="od-card od-meet">
+                <h4>Entrega en persona</h4>
+                <div className="od-grid">
+                  <Field label="Punto de encuentro"><input value={d.meet_point} onChange={sd('meet_point')} placeholder="Ej. Plaza de Armas de Ica" /></Field>
+                  <Field label="Fecha y hora"><input type="datetime-local" value={d.meet_at} onChange={sd('meet_at')} /></Field>
+                </div>
+                <Field label="Nota para el cliente" hint="La ve en su seguimiento. Ej. lleva tu DNI"><input value={d.meet_note} onChange={sd('meet_note')} /></Field>
+                <div className="meet-sum">
+                  <div><small>Precio acordado</small><b>{money(total)}</b></div>
+                  <div><small>Adelanto recibido</small><b>{money(paid)}</b></div>
+                  <div className={left ? 'due' : 'ok'}><small>Cobrar al entregar</small><b>{left ? money(left) : 'Nada'}</b></div>
+                </div>
+                {o.status !== 'entregado' && o.status !== 'cancelado' && (
+                  <div className="od-actions">
+                    <small className="muted">Guarda los datos antes de entregar. Al entregar se registra el cobro y el equipo queda vendido.</small>
+                    <span className="od-spacer" />
+                    <button type="button" className="btn primary" disabled={busy} onClick={deliverMeet}>{left > 0 ? `Entregar y cobrar ${money(left)}` : 'Marcar entregado'}</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!isMeet && <div className="od-card">
               <h4>Envío con Shalom</h4>
               <div className="od-grid">
                 <Field label="N.º de orden"><input value={d.shalom_order} onChange={sd('shalom_order')} /></Field>
@@ -690,7 +818,7 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
                 <Field label="Clave de recojo" hint="Se muestra al cliente solo con el pago completo"><input value={d.pickup_key} onChange={sd('pickup_key')} /></Field>
               </div>
               <Field label="Destino" hint="Ej. SHALOM PIURA / PIURA / 26 DE OCTUBRE"><input value={d.shalom_destination} onChange={sd('shalom_destination')} /></Field>
-            </div>
+            </div>}
 
             <div className="od-card">
               <h4>Certificado de garantía</h4>
@@ -706,8 +834,8 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
               <h4>Documentos</h4>
               <div className="od-docs">
                 <div><span>Boleta de compra</span><OrderDoc orderId={o.id} value={d.receipt_url} onChange={(u) => setD({ ...d, receipt_url: u })} /></div>
-                <div><span>Rótulo</span><OrderDoc orderId={o.id} value={d.shalom_label_url} onChange={(u) => setD({ ...d, shalom_label_url: u })} /></div>
-                <div><span>Ticket</span><OrderDoc orderId={o.id} value={d.shalom_ticket_url} onChange={(u) => setD({ ...d, shalom_ticket_url: u })} /></div>
+                {!isMeet && <div><span>Rótulo</span><OrderDoc orderId={o.id} value={d.shalom_label_url} onChange={(u) => setD({ ...d, shalom_label_url: u })} /></div>}
+                {!isMeet && <div><span>Ticket</span><OrderDoc orderId={o.id} value={d.shalom_ticket_url} onChange={(u) => setD({ ...d, shalom_ticket_url: u })} /></div>}
               </div>
               <small className="muted">Después de subir un archivo pulsa «Guardar datos».</small>
             </div>
