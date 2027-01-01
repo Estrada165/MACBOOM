@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Bell, BellRing, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Package, PackageSearch, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
+import { ShieldCheck, ArrowRight, Bell, BellRing, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Package, PackageSearch, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ORDER_STATUS } from '../config'
 import { getMyOrders } from '../lib/data'
@@ -43,6 +43,8 @@ export default function AccountPanel({ session }) {
   const meta = user.user_metadata || {}
   const [shownName, setShownName] = useState(meta.username || meta.full_name || meta.name || '')
   const [out, setOut] = useState(false)
+  const [isAdm, setIsAdm] = useState(false)
+  useEffect(() => { supabase.from('profiles').select('role').eq('id', user.id).maybeSingle().then(({ data }) => setIsAdm(data?.role === 'admin')) }, [user.id])
   const qs = q.get('s') === 'notificaciones' ? 'app' : q.get('s')
   const sec = FLAT.some(([k]) => k === qs) ? qs : 'seguimiento'
   const go = (k) => setQ(k === 'seguimiento' ? {} : { s: k }, { replace: true })
@@ -70,6 +72,7 @@ export default function AccountPanel({ session }) {
               ))}
             </div>
           ))}
+          {isAdm && <Link className="acc-adm" to="/admin"><ShieldCheck size={19} /><span><b>Panel de administración</b><small>Pedidos, equipos y ajustes</small></span></Link>}
           <button type="button" className="out" onClick={() => setOut(true)}><LogOut size={19} /><span><b>Cerrar sesión</b></span></button>
         </nav>
       </aside>

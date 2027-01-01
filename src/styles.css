@@ -2948,3 +2948,10 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 .cart-clear:hover{background:var(--surface-2)}
 .cart-clear.danger{background:#e5484d;border-color:#e5484d;color:#fff}
 .cart-clear.danger:hover{background:#cf3a3f}
+
+/* Acceso al panel de administración desde Mi cuenta */
+.acc-nav .acc-adm{display:flex;align-items:center;gap:.7rem;padding:.7rem .85rem;border-radius:14px;border:1px solid var(--line-3);background:var(--surface-2);color:var(--ink);text-decoration:none;text-align:left}
+.acc-nav .acc-adm span{display:grid}
+.acc-nav .acc-adm b{font-size:.92rem}
+.acc-nav .acc-adm small{color:var(--muted);font-size:.74rem}
+@media (max-width:860px){.acc-nav .acc-adm{flex:0 0 auto;white-space:nowrap}.acc-nav .acc-adm small{display:none}}
