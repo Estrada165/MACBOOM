@@ -67,7 +67,13 @@ export default function Compare() {
     </div>
   )
   const Val = ({ top, children }) => <div className={`cmp-val ${top ? 'top' : ''}`}>{children}{top && <em>Mejor</em>}</div>
-  const Sec = ({ title, children }) => <section className="cmp-sec"><h2>{title}</h2>{children}</section>
+  const Sec = ({ title, children }) => (
+    <section className="cmp-sec">
+      <h2>{title}</h2>
+      <div className="cmp-mini" aria-hidden="true">{chosen.map((p, i) => <span key={p.id}><i>{i + 1}</i>{splitTitle(p.title)[0]}</span>)}</div>
+      {children}
+    </section>
+  )
 
   return (
     <div className="wrap page-head section cmp-page">
