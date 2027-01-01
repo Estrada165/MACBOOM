@@ -2940,3 +2940,11 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 @media (min-width:641px){
   .cmp-row h3{border-right:1.5px solid var(--line-3)}
 }
+
+/* Vaciar pedido */
+.cart-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.1rem .15rem .6rem;font-size:.84rem;font-weight:600;color:var(--muted)}
+.cart-bar-ask{display:inline-flex;gap:.4rem}
+.cart-clear{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .75rem;border-radius:99px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.cart-clear:hover{background:var(--surface-2)}
+.cart-clear.danger{background:#e5484d;border-color:#e5484d;color:#fff}
+.cart-clear.danger:hover{background:#cf3a3f}

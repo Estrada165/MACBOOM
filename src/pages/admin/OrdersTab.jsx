@@ -103,9 +103,12 @@ function NewOrder({ flash, onClose, onCreated }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   useEffect(() => {
-    supabase.from('products').select('id,title,price,status').eq('status', 'disponible').order('title').then((r) => setProducts(r.data || []))
+    supabase.from('products').select('id,title,price,status,modality').eq('status', 'disponible').order('title').then((r) => setProducts(r.data || []))
   }, [])
   const prod = products.find((p) => p.id === f.product_id)
+  const [sale, setSale] = useState('auto')
+  const isPre = prod?.modality === 'preventa'
+  const asSold = sale === 'vendido' || (sale === 'auto' && prod && !isPre)
 
   const submit = async (e) => {
     e.preventDefault()
@@ -121,7 +124,8 @@ function NewOrder({ flash, onClose, onCreated }) {
         agreed_price: num(f.agreed_price),
       }
       const data = ok(await supabase.from('orders').insert(row).select('id').single())
-      flash('Pedido creado · el equipo quedó separado')
+      if (asSold) ok(await supabase.from('products').update({ status: 'vendido' }).eq('id', f.product_id))
+      flash(asSold ? 'Pedido creado · el equipo quedó como vendido' : 'Pedido creado · el equipo quedó separado')
       onCreated(data.id)
     } catch (err) {
       flash(friendly(err))
@@ -138,6 +142,15 @@ function NewOrder({ flash, onClose, onCreated }) {
             {products.map((p) => <option key={p.id} value={p.id}>{p.title} · {money(p.price)}</option>)}
           </Select>
         </Field>
+        {prod && (
+          <Field label="¿Cómo queda el equipo en el catálogo?" hint={isPre ? 'Es preventa: por defecto se marca como separado hasta que llegue.' : 'Es entrega inmediata: por defecto se marca como vendido.'}>
+            <Select value={sale} onChange={(e) => setSale(e.target.value)}>
+              <option value="auto">{isPre ? 'Separado (preventa)' : 'Vendido (entrega inmediata)'} · recomendado</option>
+              <option value="separado">Separado</option>
+              <option value="vendido">Vendido</option>
+            </Select>
+          </Field>
+        )}
         <Field label="Precio acordado (opcional)" hint={prod ? `Si lo dejas vacío se usa ${money(prod.price)}. No cambia el precio del catálogo.` : 'Si lo dejas vacío se usa el precio del catálogo.'}>
           <input type="number" min="0" step="0.01" value={f.agreed_price} onChange={set('agreed_price')} />
         </Field>
@@ -148,7 +161,7 @@ function NewOrder({ flash, onClose, onCreated }) {
           <Field label="Correo" hint="Vincula el pedido a su cuenta cuando entre con ese correo"><input type="email" value={f.customer_email} onChange={set('customer_email')} /></Field>
         </div>
         <Field label="Nota interna (el cliente no la ve)"><textarea value={f.notes} onChange={set('notes')} /></Field>
-        <button className="btn primary big" disabled={busy || !f.product_id}>{busy ? 'Creando…' : 'Crear pedido y separar equipo'}</button>
+        <button className="btn primary big" disabled={busy || !f.product_id}>{busy ? 'Creando…' : asSold ? 'Crear pedido y marcar vendido' : 'Crear pedido y separar equipo'}</button>
       </form>
     </Modal>
   )

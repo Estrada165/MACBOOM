@@ -8,6 +8,7 @@ import { browserCanPush, enablePush, pushConfigured, pushEnabled } from '../lib/
 import { detectDevice } from '../lib/device'
 import { canPrompt, onInstallChange, promptInstall } from '../lib/install'
 import { useCart } from '../lib/cart'
+import ClearCartBar from './ui/ClearCartBtn'
 import Price from './ui/Price'
 import Modal from './ui/Modal'
 import { onlyLetters } from '../lib/input'
@@ -217,6 +218,7 @@ function CartSection() {
         </div>
       ) : (
         <div className="acc-card">
+          <ClearCartBar />
           <ul className="acc-lines">
             {cart.items.map((i) => {
               const [name, spec] = splitName(i.title)

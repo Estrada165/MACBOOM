@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useCart } from '../lib/cart'
+import ClearCartBar from './ui/ClearCartBtn'
 import { useScrollLock } from '../lib/scrollLock'
 import { CategoryArt } from './art/Devices'
 import Photo from './Photo'
@@ -49,6 +50,8 @@ export default function CartDrawer() {
                   </Link>
                 </div>
               ) : (
+                <>
+                <ClearCartBar />
                 <AnimatePresence initial={false}>
                   {cart.items.map((i) => (
                     <motion.div className="line" key={i.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: 0.2 }}>
@@ -67,6 +70,7 @@ export default function CartDrawer() {
                     </motion.div>
                   ))}
                 </AnimatePresence>
+                </>
               )}
             </div>
 
