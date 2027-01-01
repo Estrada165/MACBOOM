@@ -5,7 +5,8 @@ import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { ORDER_STATUS, wa } from '../../config'
 import { money, dateTime } from '../../lib/format'
-import { uploadOrderFile } from '../../lib/images'
+import { uploadOrderFile, thumbOf } from '../../lib/images'
+import { Search } from 'lucide-react'
 import { IMPORT_STEPS, SHIP_STEPS } from '../../config'
 import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 
@@ -98,17 +99,21 @@ export default function OrdersTab({ flash, methods }) {
 
 function NewOrder({ flash, onClose, onCreated }) {
   const [products, setProducts] = useState([])
+  const [q, setQ] = useState('')
   const [f, setF] = useState({ product_id: '', customer_name: '', customer_dni: '', customer_phone: '', customer_email: '', agreed_price: '', notes: '' })
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   useEffect(() => {
-    supabase.from('products').select('id,title,price,status,modality').eq('status', 'disponible').order('title').then((r) => setProducts(r.data || []))
+    supabase.from('products').select('id,title,price,status,modality,images,categories(name)').eq('status', 'disponible').order('title').then((r) => setProducts(r.data || []))
   }, [])
   const prod = products.find((p) => p.id === f.product_id)
   const [sale, setSale] = useState('auto')
   const isPre = prod?.modality === 'preventa'
   const asSold = sale === 'vendido' || (sale === 'auto' && prod && !isPre)
+  const term = q.trim().toLowerCase()
+  const found = products.filter((p) => !term || `${p.title} ${p.categories?.name || ''}`.toLowerCase().includes(term))
+  const price = f.agreed_price !== '' ? num(f.agreed_price) : prod?.price
 
   const submit = async (e) => {
     e.preventDefault()
@@ -133,35 +138,75 @@ function NewOrder({ flash, onClose, onCreated }) {
     }
   }
 
+  const MODS = { inmediata: 'Inmediata', preventa: 'Preventa', a_pedido: 'A pedido' }
   return (
-    <Modal title="Nuevo pedido" onClose={onClose}>
-      <form className="sect" onSubmit={submit}>
-        <Field label="Equipo (solo disponibles)">
-          <Select required value={f.product_id} onChange={set('product_id')}>
-            <option value="">Elige un equipo…</option>
-            {products.map((p) => <option key={p.id} value={p.id}>{p.title} · {money(p.price)}</option>)}
-          </Select>
-        </Field>
+    <Modal wide title="Nuevo pedido" subtitle="Registra una venta o reserva hecha por fuera de la web." onClose={onClose}>
+      <form className="no-form" onSubmit={submit}>
+        <section className="no-sec">
+          <h4 className="no-h"><span>1</span> Equipo</h4>
+          {prod ? (
+            <div className="no-sel">
+              <div className="no-img">{prod.images?.[0] ? <img src={thumbOf(prod.images[0])} alt="" /> : null}</div>
+              <div className="no-t"><b>{prod.title}</b><small>{prod.categories?.name} · {MODS[prod.modality] || prod.modality}</small></div>
+              <strong>{money(prod.price)}</strong>
+              <button type="button" className="btn sm" onClick={() => setF({ ...f, product_id: '' })}>Cambiar</button>
+            </div>
+          ) : (
+            <>
+              <div className="no-search"><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar equipo: MacBook Air M2, iPad, cargador…" aria-label="Buscar equipo" autoFocus /></div>
+              <ul className="no-list" role="listbox" aria-label="Equipos disponibles">
+                {found.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" role="option" aria-selected="false" onClick={() => setF({ ...f, product_id: p.id })}>
+                      <span className="no-img">{p.images?.[0] ? <img src={thumbOf(p.images[0])} alt="" loading="lazy" /> : null}</span>
+                      <span className="no-t"><b>{p.title}</b><small>{p.categories?.name} · {MODS[p.modality] || p.modality}</small></span>
+                      <strong>{money(p.price)}</strong>
+                    </button>
+                  </li>
+                ))}
+                {!found.length && <li className="no-empty">{products.length ? 'Ningún equipo coincide con tu búsqueda.' : 'No hay equipos disponibles para crear un pedido.'}</li>}
+              </ul>
+              <small className="muted">{found.length} de {products.length} equipos disponibles</small>
+            </>
+          )}
+        </section>
+
         {prod && (
-          <Field label="¿Cómo queda el equipo en el catálogo?" hint={isPre ? 'Es preventa: por defecto se marca como separado hasta que llegue.' : 'Es entrega inmediata: por defecto se marca como vendido.'}>
-            <Select value={sale} onChange={(e) => setSale(e.target.value)}>
-              <option value="auto">{isPre ? 'Separado (preventa)' : 'Vendido (entrega inmediata)'} · recomendado</option>
-              <option value="separado">Separado</option>
-              <option value="vendido">Vendido</option>
-            </Select>
-          </Field>
+          <section className="no-sec">
+            <h4 className="no-h"><span>2</span> Estado del equipo en el catálogo</h4>
+            <div className="no-seg" role="radiogroup" aria-label="Estado del equipo">
+              {[['separado', 'Separado', 'El cliente reservó; el equipo sigue en camino o pendiente'], ['vendido', 'Vendido', 'Ya pagado o entregado; sale del catálogo']].map(([k, l, h]) => (
+                <button key={k} type="button" role="radio" aria-checked={(asSold ? 'vendido' : 'separado') === k} className={(asSold ? 'vendido' : 'separado') === k ? 'on' : ''} onClick={() => setSale(k)}>
+                  <b>{l}{(isPre ? 'separado' : 'vendido') === k && <em>Recomendado</em>}</b><small>{h}</small>
+                </button>
+              ))}
+            </div>
+            <small className="muted">{isPre ? 'Es preventa: por defecto queda separado hasta que llegue.' : 'Es entrega inmediata: por defecto queda vendido.'}</small>
+          </section>
         )}
-        <Field label="Precio acordado (opcional)" hint={prod ? `Si lo dejas vacío se usa ${money(prod.price)}. No cambia el precio del catálogo.` : 'Si lo dejas vacío se usa el precio del catálogo.'}>
-          <input type="number" min="0" step="0.01" value={f.agreed_price} onChange={set('agreed_price')} />
-        </Field>
-        <div className="cols">
-          <Field label="Nombre del cliente"><input required value={f.customer_name} onChange={(e) => setF({ ...f, customer_name: onlyLetters(e.target.value) })} /></Field>
-          <Field label="DNI" hint="Lo pedirá el cliente para ver su seguimiento"><input inputMode="numeric" required pattern="[0-9]{8,12}" value={f.customer_dni} onChange={(e) => setF({ ...f, customer_dni: e.target.value.replace(/\D/g, '') })} /></Field>
-          <Field label="Celular / WhatsApp"><input inputMode="tel" value={f.customer_phone} onChange={(e) => setF({ ...f, customer_phone: e.target.value.replace(/[^\d+\s]/g, '') })} /></Field>
-          <Field label="Correo" hint="Vincula el pedido a su cuenta cuando entre con ese correo"><input type="email" value={f.customer_email} onChange={set('customer_email')} /></Field>
-        </div>
-        <Field label="Nota interna (el cliente no la ve)"><textarea value={f.notes} onChange={set('notes')} /></Field>
-        <button className="btn primary big" disabled={busy || !f.product_id}>{busy ? 'Creando…' : asSold ? 'Crear pedido y marcar vendido' : 'Crear pedido y separar equipo'}</button>
+
+        <section className="no-sec">
+          <h4 className="no-h"><span>{prod ? 3 : 2}</span> Cliente</h4>
+          <div className="no-grid">
+            <Field label="Nombre del cliente"><input required value={f.customer_name} onChange={(e) => setF({ ...f, customer_name: onlyLetters(e.target.value) })} /></Field>
+            <Field label="DNI" hint="Lo pide el cliente para ver su seguimiento"><input inputMode="numeric" required pattern="[0-9]{8,12}" value={f.customer_dni} onChange={(e) => setF({ ...f, customer_dni: e.target.value.replace(/\D/g, '') })} /></Field>
+            <Field label="Celular / WhatsApp"><input inputMode="tel" value={f.customer_phone} onChange={(e) => setF({ ...f, customer_phone: e.target.value.replace(/[^\d+\s]/g, '') })} /></Field>
+            <Field label="Correo" hint="Vincula el pedido a su cuenta"><input type="email" value={f.customer_email} onChange={set('customer_email')} /></Field>
+          </div>
+        </section>
+
+        <section className="no-sec">
+          <h4 className="no-h"><span>{prod ? 4 : 3}</span> Precio y nota</h4>
+          <div className="no-grid">
+            <Field label="Precio acordado (opcional)" hint={prod ? `Vacío = ${money(prod.price)} del catálogo. No lo cambia.` : 'Vacío = precio del catálogo.'}><input type="number" min="0" step="0.01" value={f.agreed_price} onChange={set('agreed_price')} /></Field>
+            <Field label="Nota interna" hint="El cliente no la ve"><input value={f.notes} onChange={set('notes')} /></Field>
+          </div>
+        </section>
+
+        <footer className="no-foot">
+          <div className="no-sum"><small>Total del pedido</small><b>{price != null && prod ? money(price) : '—'}</b></div>
+          <button className="btn primary big" disabled={busy || !f.product_id}>{busy ? 'Creando…' : asSold ? 'Crear pedido y marcar vendido' : 'Crear pedido y separar equipo'}</button>
+        </footer>
       </form>
     </Modal>
   )

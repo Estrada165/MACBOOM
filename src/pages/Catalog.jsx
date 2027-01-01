@@ -52,6 +52,16 @@ export default function Catalog() {
         { sel: '.ai-fab', title: 'Pregunta a MacAI', text: 'Dile tu presupuesto o uso y te sugiere equipos. También te muestra tus pedidos.' },
       ]} />
 
+      {categories.length > 1 && (
+        <div className="cat-tabs" role="group" aria-label="Filtrar por categoría">
+          <button className={`ctab ${!cat ? 'on' : ''}`} onClick={() => { const n = new URLSearchParams(params); n.delete('categoria'); setParams(n, { replace: true }) }}>Todas <b>{products.length}</b></button>
+          {categories.map((c) => {
+            const n = products.filter((p) => p.category === c.slug).length
+            if (!n && cat !== c.slug) return null
+            return <button key={c.slug} className={`ctab ${cat === c.slug ? 'on' : ''}`} onClick={() => set('categoria', c.slug)}>{c.name} <b>{n}</b></button>
+          })}
+        </div>
+      )}
       <div className="filters">
         <div className="pills" role="group" aria-label="Filtrar por modalidad">
           <button className={`pill ${!mod ? 'on' : ''}`} onClick={() => set('modalidad', '')}>

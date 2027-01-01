@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
 import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { useSite } from '../../lib/site'
-import { Field, ImageField, friendly, num, ok, slugify, txt } from './ui'
+import { CONDITIONS } from '../../config'
+import { Field, ImageField, Modal, friendly, num, ok, slugify, txt } from './ui'
+import { CertDoc } from '../../components/Certificate'
+import { CERT_DEFAULTS, CERT_KEYS, CERT_VARS } from '../../lib/certTemplate'
+import { InstagramIcon, TikTokIcon, FacebookIcon, YouTubeIcon } from '../../components/ui/Brand'
+import { FileText, Store, Share2, Eye, RotateCcw } from 'lucide-react'
 
 const KINDS = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', tarjeta: 'Tarjeta' }
 
@@ -136,14 +141,73 @@ function CategoryRow({ c, run }) {
   )
 }
 
+const SAMPLE = {
+  customer_name: 'Valeria Quispe', customer_dni: '12345678', created_at: new Date().toISOString(), purchase_date: new Date().toISOString(),
+  warranty_until: new Date(Date.now() + 365 * 864e5).toISOString(), product_serial: 'C02XK1ABCD12', receipt_ref: 'B001-000123',
+  product: { title: 'MacBook Air 13" M2 · 16GB · 512GB', specs: { chip: 'Chip Apple M2', ram: '16GB', ssd: '512GB SSD' }, condition: Object.keys(CONDITIONS)[0] },
+}
+
+function CertPreview({ order, s }) {
+  const box = useRef(null)
+  const doc = useRef(null)
+  const [fit, setFit] = useState({ k: 0.6, h: 900 })
+  useLayoutEffect(() => {
+    const calc = () => {
+      if (!box.current || !doc.current) return
+      const k = Math.min(1, (box.current.clientWidth - 2) / 680)
+      setFit({ k, h: doc.current.offsetHeight * k })
+    }
+    calc()
+    const ro = new ResizeObserver(calc)
+    ro.observe(box.current); ro.observe(doc.current)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div className="cert-ed-scale" ref={box} style={{ height: fit.h }}>
+      <CertDoc order={order} s={s} innerRef={doc} style={{ transform: `scale(${fit.k})` }} />
+    </div>
+  )
+}
+
+function CertEditor({ f, setF, onClose, onSave, busy }) {
+  const val = (k) => (f[k] != null && f[k] !== '' ? f[k] : CERT_DEFAULTS[k])
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const view = Object.fromEntries(CERT_KEYS.map((k) => [k, val(k)]))
+  const reset = () => { if (confirm('¿Volver al texto original del certificado?')) setF({ ...f, ...Object.fromEntries(CERT_KEYS.filter((k) => !['seller_name', 'seller_ruc'].includes(k)).map((k) => [k, ''])) }) }
+  return (
+    <Modal xl title="Certificado de garantía" subtitle="Lo que escribas aquí es lo que sale en el PDF. La vista previa usa datos de ejemplo." onClose={onClose}
+      footer={<><button type="button" className="btn ghost" onClick={reset}><RotateCcw size={15} /> Texto original</button><button type="button" className="btn" onClick={onClose}>Cerrar</button><button type="button" className="btn primary" disabled={busy} onClick={async () => { await onSave(); onClose() }}>{busy ? 'Guardando…' : 'Guardar certificado'}</button></>}>
+      <div className="cert-ed">
+        <div className="cert-ed-f">
+          <Field label="Título"><input value={val('cert_title')} onChange={set('cert_title')} maxLength={80} /></Field>
+          <Field label="Introducción"><textarea rows={3} value={val('cert_intro')} onChange={set('cert_intro')} maxLength={400} /></Field>
+          <div className="cert-ed-2">
+            <Field label="Encabezado · cliente"><input value={val('cert_h_client')} onChange={set('cert_h_client')} maxLength={60} /></Field>
+            <Field label="Encabezado · equipo"><input value={val('cert_h_item')} onChange={set('cert_h_item')} maxLength={60} /></Field>
+          </div>
+          <Field label="Encabezado · condiciones"><input value={val('cert_h_terms')} onChange={set('cert_h_terms')} maxLength={60} /></Field>
+          <Field label="Frase de la garantía" hint="Usa los marcadores de abajo. **texto** sale en negrita."><textarea rows={3} value={val('cert_warranty')} onChange={set('cert_warranty')} maxLength={400} /></Field>
+          <div className="cert-chips" aria-label="Marcadores disponibles">{CERT_VARS.map((v) => <code key={v}>{v}</code>)}</div>
+          <Field label="Condiciones" hint="Una por línea. Salen como lista en el PDF."><textarea rows={7} value={val('warranty_terms')} onChange={set('warranty_terms')} maxLength={2000} /></Field>
+          <p className="muted cert-note">Fijos y automáticos: nombre y DNI del cliente, datos del equipo, serie, comprobante y fechas de cada compra.</p>
+        </div>
+        <div className="cert-ed-p">
+          <div className="cert-ed-sheet"><span>Vista previa</span><CertPreview order={SAMPLE} s={view} /></div>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 // Identidad del sitio: logo, imágenes de portada e ingreso, redes y datos de la tienda.
-const SITE_KEYS = ['logo_url', 'logo_dark_url', 'hero_image_url', 'auth_image_url', 'instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url', 'address', 'hours', 'seller_name', 'seller_ruc', 'warranty_terms']
+const SITE_KEYS = ['logo_url', 'logo_dark_url', 'hero_image_url', 'auth_image_url', 'instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url', 'address', 'hours', 'seller_name', 'seller_ruc', 'warranty_terms', 'cert_title', 'cert_intro', 'cert_h_client', 'cert_h_item', 'cert_h_terms', 'cert_warranty']
 const URL_KEYS = ['instagram_url', 'tiktok_url', 'facebook_url', 'youtube_url']
 
 function SiteIdentity({ flash }) {
   const { s, refresh, missingTable } = useSite()
   const [f, setF] = useState(s)
   const [busy, setBusy] = useState(false)
+  const [cert, setCert] = useState(false)
   useEffect(() => setF(s), [s])
   const dirty = SITE_KEYS.some((k) => (f[k] || '') !== (s[k] || ''))
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -181,24 +245,36 @@ function SiteIdentity({ flash }) {
         <Field label="Foto de portada" hint="Inicio · horizontal o cuadrada, mínimo 1400 px."><ImageField value={f.hero_image_url} onChange={img('hero_image_url')} folder="sitio" label="Subir foto" spec={{ w: 1400, h: 1560, min: 1000, note: 'Marco casi cuadrado (PC 470×524). Producto al centro con margen.' }} /></Field>
         <Field label="Foto de ingreso" hint="Pantalla de ingreso de clientes · mejor si es oscura."><ImageField value={f.auth_image_url} onChange={img('auth_image_url')} folder="sitio" label="Subir foto" spec={{ w: 1920, h: 1080, min: 1400, note: 'Pantalla completa; en celular se recortan los lados. Oscura y sin texto.' }} /></Field>
       </div>
-      <h3 className="set-h">Redes sociales</h3>
-      <div className="set-grid g4">
-        <Field label="Instagram"><input value={f.instagram_url || ''} onChange={set('instagram_url')} placeholder="https://instagram.com/…" inputMode="url" /></Field>
-        <Field label="TikTok"><input value={f.tiktok_url || ''} onChange={set('tiktok_url')} placeholder="https://tiktok.com/@…" inputMode="url" /></Field>
-        <Field label="Facebook"><input value={f.facebook_url || ''} onChange={set('facebook_url')} placeholder="https://facebook.com/…" inputMode="url" /></Field>
-        <Field label="YouTube"><input value={f.youtube_url || ''} onChange={set('youtube_url')} placeholder="https://youtube.com/@…" inputMode="url" /></Field>
+      <div className="site-cards">
+        <div className="sc">
+          <h3><Share2 size={17} /> Redes sociales</h3>
+          <p>Aparecen como íconos en el menú y en el pie de la web.</p>
+          <div className="sc-f">
+            <label className="soc"><i><InstagramIcon size={18} /></i><input value={f.instagram_url || ''} onChange={set('instagram_url')} placeholder="https://instagram.com/…" inputMode="url" aria-label="Instagram" /></label>
+            <label className="soc"><i><TikTokIcon size={18} /></i><input value={f.tiktok_url || ''} onChange={set('tiktok_url')} placeholder="https://tiktok.com/@…" inputMode="url" aria-label="TikTok" /></label>
+            <label className="soc"><i><FacebookIcon size={18} /></i><input value={f.facebook_url || ''} onChange={set('facebook_url')} placeholder="https://facebook.com/…" inputMode="url" aria-label="Facebook" /></label>
+            <label className="soc"><i><YouTubeIcon size={18} /></i><input value={f.youtube_url || ''} onChange={set('youtube_url')} placeholder="https://youtube.com/@…" inputMode="url" aria-label="YouTube" /></label>
+          </div>
+        </div>
+        <div className="sc">
+          <h3><Store size={17} /> Tienda</h3>
+          <p>Datos que se muestran en el pie y en la ficha de contacto.</p>
+          <div className="sc-f">
+            <Field label="Dirección"><input value={f.address || ''} onChange={set('address')} placeholder="Calle, número, Ica" maxLength={120} /></Field>
+            <Field label="Horario"><input value={f.hours || ''} onChange={set('hours')} placeholder="Lun a Sáb · 10 a. m. – 7 p. m." maxLength={80} /></Field>
+          </div>
+        </div>
+        <div className="sc">
+          <h3><FileText size={17} /> Certificado de garantía</h3>
+          <p>El PDF que recibe el cliente. Edita el texto tal cual saldrá; solo los datos del cliente y del equipo se completan solos.</p>
+          <div className="sc-f">
+            <Field label="Razón social"><input value={f.seller_name || ''} onChange={set('seller_name')} maxLength={120} /></Field>
+            <Field label="RUC"><input value={f.seller_ruc || ''} onChange={set('seller_ruc')} inputMode="numeric" maxLength={11} /></Field>
+          </div>
+          <button type="button" className="btn" onClick={() => setCert(true)}><Eye size={16} /> Editar texto y ver vista previa</button>
+        </div>
       </div>
-      <h3 className="set-h">Tienda</h3>
-      <div className="set-grid g2">
-        <Field label="Dirección"><input value={f.address || ''} onChange={set('address')} placeholder="Calle, número, Ica" maxLength={120} /></Field>
-        <Field label="Horario"><input value={f.hours || ''} onChange={set('hours')} placeholder="Lun a Sáb · 10 a. m. – 7 p. m." maxLength={80} /></Field>
-      </div>
-      <h3 className="set-h">Certificado y garantía</h3>
-      <div className="set-grid g2">
-        <Field label="Razón social"><input value={f.seller_name || ''} onChange={set('seller_name')} maxLength={120} /></Field>
-        <Field label="RUC"><input value={f.seller_ruc || ''} onChange={set('seller_ruc')} inputMode="numeric" maxLength={11} /></Field>
-      </div>
-      <Field label="Condiciones de garantía" hint="Una condición por línea. Vacío = texto por defecto."><textarea rows={4} value={f.warranty_terms || ''} onChange={set('warranty_terms')} maxLength={1200} /></Field>
+      {cert && <CertEditor f={f} setF={setF} onClose={() => setCert(false)} onSave={save} busy={busy} />}
       <div className="row" style={{ marginTop: '1rem' }}>
         <button className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar identidad'}</button>
         {dirty && <button className="btn ghost" onClick={() => setF(s)}>Descartar cambios</button>}
