@@ -7,8 +7,8 @@ export function groupPayments(list = []) {
     const name = String(m.label || '').replace(CUR, '').trim() || m.label
     const key = `${m.kind}:${name.toLowerCase()}`
     const prev = map.get(key)
-    if (!prev) map.set(key, { key, kind: m.kind, name, logo_url: m.logo_url })
-    else if (!prev.logo_url && m.logo_url) prev.logo_url = m.logo_url
+    if (!prev) map.set(key, { key, kind: m.kind, name, logo_url: m.logo_url, items: [m] })
+    else { prev.items.push(m); if (!prev.logo_url && m.logo_url) prev.logo_url = m.logo_url }
   }
   return [...map.values()]
 }

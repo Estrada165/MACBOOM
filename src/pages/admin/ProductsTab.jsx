@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { CONDITIONS, MODALITIES } from '../../config'
 import { money } from '../../lib/format'
-import { Field, Modal, PhotoList, StatusPill, friendly, num, ok, slugify, txt } from './ui'
+import { Field, Modal, PhotoList, SizeGuide, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 
 const STATUS = { disponible: 'Disponible', separado: 'Separado', vendido: 'Vendido', oculto: 'Oculto' }
 const SPEC_HINTS = ['Pantalla', 'Resolución', 'Procesador', 'Memoria', 'Almacenamiento', 'Puertos', 'Conectividad', 'Año']
@@ -142,6 +142,7 @@ function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, on
         <div className="sect sp-photos">
           <h4>Fotos</h4>
           <Field label="" hint="Arrastra una foto para cambiar su orden (en el celular, mantenla presionada). La primera es la portada. Súbelas en buena resolución: se guarda el original para el zoom y una miniatura liviana para el catálogo.">
+            <SizeGuide spec={{ w: 1600, h: 1600, min: 1000, note: 'Cuadrada (1:1). Pon el equipo al centro, ocupando ~60% del ancho, con fondo liso: así se ve completo en el catálogo de PC y de celular (donde se recorta a los lados).' }} />
             <PhotoList value={f.images} onChange={(images) => setF({ ...f, images })} />
           </Field>
         </div>

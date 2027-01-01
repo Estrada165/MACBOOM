@@ -147,7 +147,21 @@ export function PhotoList({ value, onChange, folder = 'equipos', max = 12 }) {
 }
 
 // Una sola imagen (logo, QR)
-export function ImageField({ value, onChange, folder, label = 'Subir imagen' }) {
+// spec: { w, h, min, note } → medida recomendada; al cargar la imagen se compara con su tamaño real.
+export function SizeGuide({ spec, dims }) {
+  if (!spec) return null
+  const small = dims && spec.min && dims[0] < spec.min
+  return (
+    <div className={`sz ${small ? 'warn' : ''}`}>
+      <b>Medida ideal: {spec.w} × {spec.h} px</b>
+      {spec.note && <span>{spec.note}</span>}
+      {dims && <em>{small ? `Tu imagen mide ${dims[0]} × ${dims[1]} px: es pequeña y puede verse borrosa.` : `Tu imagen: ${dims[0]} × ${dims[1]} px · bien.`}</em>}
+    </div>
+  )
+}
+
+export function ImageField({ value, onChange, folder, label = 'Subir imagen', spec }) {
+  const [dims, setDims] = useState(null)
   const input = useRef(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -166,7 +180,7 @@ export function ImageField({ value, onChange, folder, label = 'Subir imagen' }) 
   return (
     <div className="imgf">
       <button type="button" className={`imgf-prev ${value ? 'has' : ''}`} onClick={() => input.current?.click()} disabled={busy} aria-label={value ? 'Cambiar imagen' : label}>
-        {value ? <img src={value} alt="" /> : <ImagePlus size={22} />}
+        {value ? <img src={value} alt="" onLoad={(e) => setDims([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])} /> : <ImagePlus size={22} />}
       </button>
       <div className="imgf-act">
         <button type="button" className="btn sm" disabled={busy} onClick={() => input.current?.click()}>
@@ -175,6 +189,8 @@ export function ImageField({ value, onChange, folder, label = 'Subir imagen' }) 
         {value && <button type="button" className="btn sm ghost" onClick={() => onChange(null)}>Quitar</button>}
       </div>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files[0])} />
+      {value && <SizeGuide spec={spec} dims={dims} />}
+      {!value && spec && <SizeGuide spec={spec} />}
       {err && <small className="error">{err}</small>}
     </div>
   )

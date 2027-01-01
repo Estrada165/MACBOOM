@@ -78,8 +78,8 @@ function MethodRow({ m, run }) {
         <Field label="Orden"><input type="number" value={f.sort} onChange={set('sort')} /></Field>
       </div>
       <div className="cols mr-b" style={{ marginTop: '.6rem' }}>
-        <Field label="Logo"><ImageField value={f.logo_url} onChange={(v) => setF({ ...f, logo_url: v })} folder="pagos" label="Subir logo" /></Field>
-        <Field label="Código QR"><ImageField value={f.qr_url} onChange={(v) => setF({ ...f, qr_url: v })} folder="pagos" label="Subir QR" /></Field>
+        <Field label="Logo"><ImageField value={f.logo_url} onChange={(v) => setF({ ...f, logo_url: v })} folder="pagos" label="Subir logo" spec={{ w: 256, h: 256, min: 128, note: 'PNG con fondo transparente, cuadrado. Se ve pequeño (30 px).' }} /></Field>
+        <Field label="Código QR"><ImageField value={f.qr_url} onChange={(v) => setF({ ...f, qr_url: v })} folder="pagos" label="Subir QR" spec={{ w: 600, h: 600, min: 400, note: 'Cuadrado, fondo blanco, sin bordes extra.' }} /></Field>
       </div>
       <div className="row" style={{ marginTop: '.7rem', justifyContent: 'space-between' }}>
         <label className="chk"><input type="checkbox" checked={f.active} onChange={set('active')} /> Activo (visible para clientes)</label>
@@ -123,7 +123,7 @@ function CategoryRow({ c, run }) {
       <div className="cols" style={{ flex: 1 }}>
         <Field label="Nombre"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Orden"><input type="number" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} /></Field>
-        <Field label="Foto de portada"><ImageField value={f.image_url} onChange={(v) => setF({ ...f, image_url: v })} folder="categorias" label="Subir foto" /></Field>
+        <Field label="Foto de portada"><ImageField value={f.image_url} onChange={(v) => setF({ ...f, image_url: v })} folder="categorias" label="Subir foto" spec={{ w: 1400, h: 1000, min: 1000, note: 'Se muestra como mosaico (PC 603×480 la grande). Sujeto al centro; el nombre va sobre la foto.' }} /></Field>
         <label className="chk" style={{ alignSelf: 'end', minHeight: 44 }}><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Visible</label>
       </div>
       <button className="btn sm primary" disabled={!dirty} onClick={() => run(async () => ok(await supabase.from('categories').update({ name: f.name.trim(), sort: Number(f.sort) || 0, active: f.active, image_url: f.image_url || null }).eq('id', c.id)), 'Categoría guardada')}>Guardar</button>
@@ -171,10 +171,10 @@ function SiteIdentity({ flash }) {
       )}
       <h3 className="set-h">Imágenes</h3>
       <div className="set-grid g4 imgs">
-        <Field label="Logo (fondo claro)" hint="Se ve en el menú y el pie de página."><ImageField value={f.logo_url} onChange={img('logo_url')} folder="sitio" label="Subir logo" /></Field>
-        <Field label="Logo modo oscuro" hint="Opcional. Si no lo subes, se usa el mismo."><ImageField value={f.logo_dark_url} onChange={img('logo_dark_url')} folder="sitio" label="Subir logo" /></Field>
-        <Field label="Foto de portada" hint="Inicio · horizontal o cuadrada, mínimo 1400 px."><ImageField value={f.hero_image_url} onChange={img('hero_image_url')} folder="sitio" label="Subir foto" /></Field>
-        <Field label="Foto de ingreso" hint="Pantalla de ingreso de clientes · mejor si es oscura."><ImageField value={f.auth_image_url} onChange={img('auth_image_url')} folder="sitio" label="Subir foto" /></Field>
+        <Field label="Logo (fondo claro)" hint="Se ve en el menú y el pie de página."><ImageField value={f.logo_url} onChange={img('logo_url')} folder="sitio" label="Subir logo" spec={{ w: 600, h: 120, min: 300, note: 'Horizontal, PNG transparente. Se muestra a 34 px de alto.' }} /></Field>
+        <Field label="Logo modo oscuro" hint="Opcional. Si no lo subes, se usa el mismo."><ImageField value={f.logo_dark_url} onChange={img('logo_dark_url')} folder="sitio" label="Subir logo" spec={{ w: 600, h: 120, min: 300, note: 'Igual que el otro, en colores claros.' }} /></Field>
+        <Field label="Foto de portada" hint="Inicio · horizontal o cuadrada, mínimo 1400 px."><ImageField value={f.hero_image_url} onChange={img('hero_image_url')} folder="sitio" label="Subir foto" spec={{ w: 1400, h: 1560, min: 1000, note: 'Marco casi cuadrado (PC 470×524). Producto al centro con margen.' }} /></Field>
+        <Field label="Foto de ingreso" hint="Pantalla de ingreso de clientes · mejor si es oscura."><ImageField value={f.auth_image_url} onChange={img('auth_image_url')} folder="sitio" label="Subir foto" spec={{ w: 1920, h: 1080, min: 1400, note: 'Pantalla completa; en celular se recortan los lados. Oscura y sin texto.' }} /></Field>
       </div>
       <h3 className="set-h">Redes sociales</h3>
       <div className="set-grid g4">

@@ -83,6 +83,9 @@ export async function getMyOrders() {
 // Logos y nombres de los medios de pago activos (sin números de cuenta).
 export async function getPaymentLogos() {
   if (noDb) return []
+  // Con el SQL 012 la vista también trae titular, número, CCI y QR; sin él se piden solo logos y nombres.
+  const full = await supabase.from('payment_methods_public').select('id,kind,label,logo_url,holder,account_number,cci,qr_url').order('sort')
+  if (!full.error) return full.data || []
   const { data } = await supabase.from('payment_methods_public').select('id,kind,label,logo_url').order('sort')
   return data || []
 }
