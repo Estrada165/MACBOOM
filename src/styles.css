@@ -3573,3 +3573,23 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 @media (max-width:760px){.ap-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){.acc-nav .acc-adm{flex:1 1 100%;min-width:0}}
 @media (max-width:360px){.adm-mbrand em{display:none}}
+
+/* ───── Móvil: categorías del inicio sin texto roto, acceso al panel en la cuenta ───── */
+.tile.photo > div small{white-space:nowrap}
+.tile.photo > div h3{overflow-wrap:normal;word-break:normal;hyphens:none}
+@media (max-width:640px){
+  .tile.photo > div{max-width:calc(100% - 1rem);padding:.55rem .8rem .6rem;border-radius:14px}
+  .tile.photo > div small{font-size:.6rem;letter-spacing:.03em}
+  .tile.photo h3{font-size:1.05rem;line-height:1.15}
+  .cell.c1 .tile.photo h3,.cell.c2 .tile.photo h3{font-size:1.3rem}
+  .tile .go{width:34px;height:34px}
+}
+@media (max-width:900px){
+  .acc-nav .acc-adm{grid-column:1/-1;flex:none;width:100%;min-height:46px;justify-content:center;border-radius:16px;box-sizing:border-box;white-space:normal}
+  .acc-nav .acc-adm span{display:block}
+  .acc-nav .acc-adm svg{flex:none}
+}
+@media (max-width:640px){
+  .cell.c3 .tile.photo h3,.cell.c4 .tile.photo h3{font-size:.98rem;white-space:nowrap}
+  .cell.c3 .tile.photo > div,.cell.c4 .tile.photo > div{padding:.5rem .7rem .55rem}
+}
