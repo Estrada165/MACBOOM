@@ -2889,3 +2889,35 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
   .cmp-val.top{padding-right:3.8rem}
   .cmp-row:hover .cmp-val:not(.top){background:color-mix(in srgb,var(--ink) 3%,transparent)}
 }
+
+/* Comparador · móvil v3: sin cabecera repetida; cada valor lleva su número de equipo */
+@media (max-width:640px){
+  .cmp-mini{display:none}
+  .cmp-heads{counter-reset:h}
+  .cmp-head{counter-increment:h;position:relative;padding-top:2.1rem}
+  .cmp-head::before{content:counter(h);position:absolute;top:.6rem;left:.7rem;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:.7rem;font-weight:700}
+  .cmp-vals{counter-reset:v}
+  .cmp-val{counter-increment:v;flex-direction:column;align-items:center;gap:.25rem;padding-top:.3rem}
+  .cmp-val::before{content:counter(v);display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:.64rem;font-weight:700;flex:none}
+  .cmp-row{border-top:1px solid var(--line-3)}
+  .cmp-sec h2 + .cmp-row{border-top:0}
+  .cmp-row h3{padding:.7rem .8rem .25rem}
+}
+
+/* Comparador · móvil v4: celdas como columna limpia y centrada (precio y batería incluidos) */
+@media (max-width:640px){
+  .cmp-val{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:.3rem;text-align:center;padding:.5rem .3rem .85rem;overflow:hidden}
+  .cmp-val > *{flex:0 0 auto;max-width:100%;margin:0}
+  .cmp-val .old-line{display:flex;flex-direction:column;align-items:center;gap:.2rem}
+  .cmp-val .old-line .price{font-size:.78rem}
+  .cmp-val .price-md,.cmp-val .price{font-size:1.02rem}
+  .cmp-val .old-line .price{font-size:.74rem}
+  .cmp-val .promo-tag{font-size:.66rem;padding:.12rem .4rem}
+  .cmp-val .cmp-big{display:inline-flex;align-items:center;gap:.25rem;font-size:1.05rem;white-space:nowrap}
+  .cmp-val small{font-size:.74rem;line-height:1.25}
+  .cmp-val em{position:static;display:inline-block;margin:.1rem 0 0}
+  .cmp-row h3 small,.cmp-row .hint{display:block;text-align:center;font-weight:450;text-transform:none;letter-spacing:0;margin-top:.1rem}
+}
+@media (max-width:640px){
+  .cmp-val .old-line,.cmp-val small,.cmp-val em{flex:0 0 auto;flex-basis:auto}
+}
