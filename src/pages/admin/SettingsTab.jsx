@@ -18,10 +18,10 @@ export default function SettingsTab({ flash, gifts, methods, categories, tags = 
   }
 
   return (
-    <>
+    <div className="set-page">
       <SiteIdentity flash={flash} />
 
-      <section className="glass panel">
+      <section className="glass panel span2">
         <h2>Etiquetas de producto</h2>
         <p className="muted">Crea las etiquetas que quieras (Excelente, Oferta, Nuevo ingreso…) y asígnalas a cada equipo desde la pestaña Equipos. Aparecen sobre la foto.</p>
         <div className="rows">
@@ -31,7 +31,7 @@ export default function SettingsTab({ flash, gifts, methods, categories, tags = 
         <button className="btn sm" style={{ marginTop: '.8rem' }} onClick={() => run(async () => ok(await supabase.from('tags').insert({ name: 'Nueva etiqueta', color: 'gray', sort: tags.length + 1 })), 'Etiqueta agregada')}>+ Agregar etiqueta</button>
       </section>
 
-      <section className="glass panel">
+      <section className="glass panel span2">
         <h2>Medios de pago</h2>
         <p className="muted">Los activos se muestran con su logo en el pie de página. El número de cuenta y el QR solo los ve el cliente dentro de su seguimiento, cuando le queda saldo por pagar.</p>
         <div className="rows">
@@ -40,7 +40,7 @@ export default function SettingsTab({ flash, gifts, methods, categories, tags = 
         <button className="btn sm" style={{ marginTop: '.8rem' }} onClick={() => run(async () => ok(await supabase.from('payment_methods').insert({ kind: 'yape', label: 'Nuevo medio', sort: methods.length + 1, active: false })), 'Medio agregado')}>+ Agregar medio</button>
       </section>
 
-      <section className="glass panel">
+      <section className="glass panel span2">
         <h2>Regalos</h2>
         <p className="muted">Un regalo solo se anuncia en la web mientras tenga stock. Al marcarlo como entregado en un pedido se descuenta una unidad.</p>
         <div className="rows">
@@ -49,7 +49,7 @@ export default function SettingsTab({ flash, gifts, methods, categories, tags = 
         <button className="btn sm" style={{ marginTop: '.8rem' }} onClick={() => run(async () => ok(await supabase.from('gifts').insert({ name: 'Nuevo regalo', stock: 0 })), 'Regalo agregado')}>+ Agregar regalo</button>
       </section>
 
-      <section className="glass panel">
+      <section className="glass panel span2">
         <h2>Categorías</h2>
         <div className="rows">
           {categories.map((c) => <CategoryRow key={c.id} c={c} run={run} />)}
@@ -59,7 +59,7 @@ export default function SettingsTab({ flash, gifts, methods, categories, tags = 
           if (name?.trim()) run(async () => ok(await supabase.from('categories').insert({ name: name.trim(), slug: slugify(name), sort: categories.length + 1 })), 'Categoría creada')
         }}>+ Agregar categoría</button>
       </section>
-    </>
+    </div>
   )
 }
 
@@ -68,8 +68,8 @@ function MethodRow({ m, run }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const dirty = JSON.stringify(f) !== JSON.stringify(m)
   return (
-    <div className="item" style={{ display: 'block' }}>
-      <div className="cols">
+    <div className="item mrow" style={{ display: 'block' }}>
+      <div className="cols mr-a">
         <Field label="Tipo"><Select value={f.kind} onChange={set('kind')}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Nombre visible"><input value={f.label} onChange={set('label')} /></Field>
         <Field label="Titular"><input value={f.holder || ''} onChange={set('holder')} /></Field>
@@ -77,7 +77,7 @@ function MethodRow({ m, run }) {
         <Field label="CCI"><input value={f.cci || ''} onChange={set('cci')} /></Field>
         <Field label="Orden"><input type="number" value={f.sort} onChange={set('sort')} /></Field>
       </div>
-      <div className="cols" style={{ marginTop: '.6rem' }}>
+      <div className="cols mr-b" style={{ marginTop: '.6rem' }}>
         <Field label="Logo"><ImageField value={f.logo_url} onChange={(v) => setF({ ...f, logo_url: v })} folder="pagos" label="Subir logo" /></Field>
         <Field label="Código QR"><ImageField value={f.qr_url} onChange={(v) => setF({ ...f, qr_url: v })} folder="pagos" label="Subir QR" /></Field>
       </div>
@@ -99,7 +99,7 @@ function GiftRow({ g, run }) {
   const [f, setF] = useState(g)
   const dirty = f.name !== g.name || Number(f.stock) !== g.stock
   return (
-    <div className="item">
+    <div className="item rowcard gift-row">
       <div className="cols" style={{ flex: 1 }}>
         <Field label="Regalo"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Stock"><input type="number" min="0" value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} /></Field>
@@ -119,7 +119,7 @@ function CategoryRow({ c, run }) {
   const [f, setF] = useState(c)
   const dirty = f.name !== c.name || Number(f.sort) !== c.sort || f.active !== c.active || (f.image_url || null) !== (c.image_url || null)
   return (
-    <div className="item">
+    <div className="item rowcard cat-row">
       <div className="cols" style={{ flex: 1 }}>
         <Field label="Nombre"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Orden"><input type="number" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} /></Field>
@@ -163,30 +163,37 @@ function SiteIdentity({ flash }) {
   }
 
   return (
-    <section className="glass panel site-id">
+    <section className="glass panel site-id span2">
       <h2>Identidad del sitio</h2>
       <p className="muted">Sube el logo de la tienda (PNG o WebP con fondo transparente se ve mejor), la foto de portada y la del ingreso. Si no subes nada, la web usa su marca y fotos de respaldo.</p>
       {missingTable && (
         <p className="notice">Falta crear la tabla de ajustes del sitio: ejecuta <code>supabase/003_sitio.sql</code> en el SQL Editor de Supabase y recarga esta página.</p>
       )}
-      <div className="cols">
-        <Field label="Logo (para fondo claro)" hint="Es el logo que se ve en el menú y el pie de página."><ImageField value={f.logo_url} onChange={img('logo_url')} folder="sitio" label="Subir logo" /></Field>
-        <Field label="Logo para modo oscuro (opcional)" hint="Si no lo subes, se usa el mismo logo."><ImageField value={f.logo_dark_url} onChange={img('logo_dark_url')} folder="sitio" label="Subir logo oscuro" /></Field>
-        <Field label="Foto de portada (inicio)" hint="Horizontal o cuadrada, mínimo 1400 px."><ImageField value={f.hero_image_url} onChange={img('hero_image_url')} folder="sitio" label="Subir foto" /></Field>
-        <Field label="Foto de la pantalla de ingreso" hint="Mejor si es oscura o con buen contraste."><ImageField value={f.auth_image_url} onChange={img('auth_image_url')} folder="sitio" label="Subir foto" /></Field>
+      <h3 className="set-h">Imágenes</h3>
+      <div className="set-grid g4 imgs">
+        <Field label="Logo (fondo claro)" hint="Se ve en el menú y el pie de página."><ImageField value={f.logo_url} onChange={img('logo_url')} folder="sitio" label="Subir logo" /></Field>
+        <Field label="Logo modo oscuro" hint="Opcional. Si no lo subes, se usa el mismo."><ImageField value={f.logo_dark_url} onChange={img('logo_dark_url')} folder="sitio" label="Subir logo" /></Field>
+        <Field label="Foto de portada" hint="Inicio · horizontal o cuadrada, mínimo 1400 px."><ImageField value={f.hero_image_url} onChange={img('hero_image_url')} folder="sitio" label="Subir foto" /></Field>
+        <Field label="Foto de ingreso" hint="Pantalla de ingreso de clientes · mejor si es oscura."><ImageField value={f.auth_image_url} onChange={img('auth_image_url')} folder="sitio" label="Subir foto" /></Field>
       </div>
-      <h3 style={{ marginTop: '1.4rem' }}>Redes y datos de la tienda</h3>
-      <div className="cols">
+      <h3 className="set-h">Redes sociales</h3>
+      <div className="set-grid g4">
         <Field label="Instagram"><input value={f.instagram_url || ''} onChange={set('instagram_url')} placeholder="https://instagram.com/…" inputMode="url" /></Field>
         <Field label="TikTok"><input value={f.tiktok_url || ''} onChange={set('tiktok_url')} placeholder="https://tiktok.com/@…" inputMode="url" /></Field>
         <Field label="Facebook"><input value={f.facebook_url || ''} onChange={set('facebook_url')} placeholder="https://facebook.com/…" inputMode="url" /></Field>
         <Field label="YouTube"><input value={f.youtube_url || ''} onChange={set('youtube_url')} placeholder="https://youtube.com/@…" inputMode="url" /></Field>
-        <Field label="Dirección de la tienda"><input value={f.address || ''} onChange={set('address')} placeholder="Calle, número, Ica" maxLength={120} /></Field>
-        <Field label="Horario"><input value={f.hours || ''} onChange={set('hours')} placeholder="Lun a Sáb · 10 a. m. – 7 p. m." maxLength={80} /></Field>
-        <Field label="Razón social (certificado)"><input value={f.seller_name || ''} onChange={set('seller_name')} maxLength={120} /></Field>
-        <Field label="RUC (certificado)"><input value={f.seller_ruc || ''} onChange={set('seller_ruc')} inputMode="numeric" maxLength={11} /></Field>
-        <Field label="Condiciones de garantía" hint="Una condición por línea. Vacío = texto por defecto."><textarea rows={4} value={f.warranty_terms || ''} onChange={set('warranty_terms')} maxLength={1200} /></Field>
       </div>
+      <h3 className="set-h">Tienda</h3>
+      <div className="set-grid g2">
+        <Field label="Dirección"><input value={f.address || ''} onChange={set('address')} placeholder="Calle, número, Ica" maxLength={120} /></Field>
+        <Field label="Horario"><input value={f.hours || ''} onChange={set('hours')} placeholder="Lun a Sáb · 10 a. m. – 7 p. m." maxLength={80} /></Field>
+      </div>
+      <h3 className="set-h">Certificado y garantía</h3>
+      <div className="set-grid g2">
+        <Field label="Razón social"><input value={f.seller_name || ''} onChange={set('seller_name')} maxLength={120} /></Field>
+        <Field label="RUC"><input value={f.seller_ruc || ''} onChange={set('seller_ruc')} inputMode="numeric" maxLength={11} /></Field>
+      </div>
+      <Field label="Condiciones de garantía" hint="Una condición por línea. Vacío = texto por defecto."><textarea rows={4} value={f.warranty_terms || ''} onChange={set('warranty_terms')} maxLength={1200} /></Field>
       <div className="row" style={{ marginTop: '1rem' }}>
         <button className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar identidad'}</button>
         {dirty && <button className="btn ghost" onClick={() => setF(s)}>Descartar cambios</button>}

@@ -2,7 +2,7 @@
 // La clave de Gemini vive SOLO aquí (variable de entorno GEMINI_API_KEY): nunca llega al navegador.
 // Lee el catálogo público de Supabase (con la clave anon, la misma que usa la web) para sugerir equipos reales.
 
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean)
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean)
 const SB_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
 const SB_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models'

@@ -4,6 +4,7 @@ import { openContact } from '../lib/contact'
 import { wa } from '../config'
 import { usePayments } from '../lib/hooks'
 import { payIcon } from './ui/PayIcon'
+import { groupPayments } from '../lib/pay'
 import { useGuide } from '../lib/guide'
 import { useSite } from '../lib/site'
 import { FacebookIcon, InstagramIcon, TikTokIcon, WhatsAppIcon, Wordmark, YouTubeIcon } from './ui/Brand'
@@ -78,9 +79,9 @@ export default function Footer() {
         {pays.length > 0 && (
           <div className="pay-row" aria-label="Medios de pago">
             <span>Medios de pago</span>
-            {pays.map((m) => {
+            {groupPayments(pays).map((m) => {
               const Icon = payIcon(m.kind)
-              return m.logo_url ? <img key={m.id} src={m.logo_url} alt={m.label} title={m.label} loading="lazy" /> : <b key={m.id}><Icon size={15} />{m.label}</b>
+              return m.logo_url ? <img key={m.key} src={m.logo_url} alt={m.name} title={m.name} loading="lazy" /> : <b key={m.key}><Icon size={15} />{m.name}</b>
             })}
           </div>
         )}

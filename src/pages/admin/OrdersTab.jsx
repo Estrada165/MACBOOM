@@ -63,7 +63,7 @@ export default function OrdersTab({ flash, methods }) {
       </div>
 
       <div className="glass panel table-wrap">
-        <table className="table">
+        <table className="table adm-tbl">
           <thead><tr><th>Código</th><th>Cliente</th><th>Equipo</th><th>Pagado</th><th>Estado</th></tr></thead>
           <tbody>
             {list.map((o) => {
@@ -71,11 +71,11 @@ export default function OrdersTab({ flash, methods }) {
               const pct = Math.min(100, Math.round((paid / (o.agreed_price || 1)) * 100))
               return (
                 <tr key={o.id} className="click" onClick={() => setOpenId(o.id)}>
-                  <td><b>{o.code}</b><small className="muted" style={{ display: 'block' }}>{dateTime(o.created_at)}</small></td>
-                  <td>{o.customer_name}</td>
-                  <td>{o.products?.title}</td>
-                  <td>{money(paid)} / {money(o.agreed_price)}<div className="mini-progress"><i style={{ width: `${pct}%` }} /></div></td>
-                  <td><StatusPill value={o.status} labels={ORDER_STATUS} /></td>
+                  <td data-label="Pedido" className="c-main"><b>{o.code}</b><small className="muted" style={{ display: 'block' }}>{dateTime(o.created_at)}</small></td>
+                  <td data-label="Cliente">{o.customer_name}</td>
+                  <td data-label="Equipo">{o.products?.title}</td>
+                  <td data-label="Pagado">{money(paid)} / {money(o.agreed_price)}<div className="mini-progress"><i style={{ width: `${pct}%` }} /></div></td>
+                  <td data-label="Estado"><StatusPill value={o.status} labels={ORDER_STATUS} /></td>
                 </tr>
               )
             })}

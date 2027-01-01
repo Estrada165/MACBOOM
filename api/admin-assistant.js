@@ -2,7 +2,7 @@
 // Gemini tiene límites del plan gratis: se reintenta con otro modelo y se avisa con claridad si se agota.
 import { ANON, SB_URL, SERVICE, body, limited, requireAdmin } from './_admin.js'
 
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean)
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean)
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models'
 const TONES = { cercano: 'cercano y amable, español peruano', formal: 'formal y profesional', corto: 'muy breve y directo', detallado: 'detallado y explicativo, sin exagerar', vendedor: 'entusiasta y persuasivo, sin mentir' }
 

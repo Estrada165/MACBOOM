@@ -6,7 +6,8 @@ import { ArrowUpRight, CircleHelp, Menu, ShoppingBag, User, X, Moon, Sun } from 
 import { toggleTheme } from '../lib/theme'
 import { useCart } from '../lib/cart'
 import { useGuide } from '../lib/guide'
-import { Wordmark } from './ui/Brand'
+import { Wordmark, InstagramIcon, TikTokIcon, FacebookIcon, YouTubeIcon } from './ui/Brand'
+import { useSite } from '../lib/site'
 
 const links = [
   ['/catalogo?categoria=macbook-pro', 'MacBook Pro', 'macbook-pro'],
@@ -21,6 +22,13 @@ export default function Navbar() {
   const guide = useGuide()
   const themeBtn = useRef(null)
   const me = useSessionUser()
+  const { s: site } = useSite()
+  const socials = [
+    [site.instagram_url, 'Instagram', InstagramIcon],
+    [site.tiktok_url, 'TikTok', TikTokIcon],
+    [site.facebook_url, 'Facebook', FacebookIcon],
+    [site.youtube_url, 'YouTube', YouTubeIcon],
+  ].filter(([u]) => u).slice(0, 3)
   const [menu, setMenu] = useState(false)
   const { search, pathname } = useLocation()
   const current = pathname === '/catalogo' ? new URLSearchParams(search).get('categoria') : null
@@ -44,6 +52,11 @@ export default function Navbar() {
           </nav>
 
           <div className="nav-actions">
+            {socials.length > 0 && (
+              <div className="nav-soc hide-sm" aria-label="Redes sociales">
+                {socials.map(([url, label, Icon]) => <a key={label} className="icon-btn" href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}><Icon size={18} /></a>)}
+              </div>
+            )}
             <button className="icon-btn hide-sm" onClick={() => guide.setOpen(true)} aria-label="Ver la guía de compra" title="Guía de compra">
               <CircleHelp size={19} />
             </button>

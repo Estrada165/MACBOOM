@@ -12,7 +12,8 @@ export const DEFAULT_IMAGES = {
 const Ctx = createContext({ s: {}, ready: false, refresh: () => {}, missingTable: false })
 
 export function SiteProvider({ children }) {
-  const [s, setS] = useState({})
+  // Se guarda la última configuración conocida: en visitas siguientes la foto propia aparece de inmediato
+  const [s, setS] = useState(() => { try { return JSON.parse(localStorage.getItem('mb-site')) || {} } catch { return {} } })
   const [ready, setReady] = useState(noDb)
   const [missingTable, setMissing] = useState(false)
 
@@ -26,7 +27,9 @@ export function SiteProvider({ children }) {
       return
     }
     setMissing(false)
-    setS(Object.fromEntries((data || []).filter((r) => r.value).map((r) => [r.key, r.value])))
+    const next = Object.fromEntries((data || []).filter((r) => r.value).map((r) => [r.key, r.value]))
+    try { localStorage.setItem('mb-site', JSON.stringify(next)) } catch {}
+    setS(next)
     setReady(true)
   }, [])
 

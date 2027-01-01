@@ -15,12 +15,13 @@ function Fallback() {
 }
 
 export default function HeroScene() {
-  const { s } = useSite()
-  const src = s.hero_image_url || DEFAULT_IMAGES.hero
+  const { s, ready } = useSite()
+  // Hasta saber si la tienda subió su foto no se muestra la de respaldo (evita el parpadeo)
+  const src = s.hero_image_url || (ready ? DEFAULT_IMAGES.hero : '')
   return (
     <div className="hero-photo" aria-hidden="true">
       <motion.div className="frame" initial={{ opacity: 0, y: 40, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1, delay: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
-        <SiteImg className="ph" src={src} fallback={<Fallback />} />
+        {src ? <SiteImg className="ph" src={src} fallback={<Fallback />} /> : <Fallback />}
         <div className="shade" />
       </motion.div>
     </div>

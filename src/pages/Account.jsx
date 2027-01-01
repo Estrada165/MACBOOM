@@ -20,7 +20,7 @@ import { dateShort } from '../lib/format'
 const BACK = () => `${window.location.origin}/cuenta`
 
 export default function Account() {
-  const { s } = useSite()
+  const { s, ready: siteReady } = useSite()
   const [session, setSession] = useState(null)
   const [ready, setReady] = useState(false)
   const [recovery, setRecovery] = useState(false)
@@ -73,7 +73,7 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
 
   useEffect(() => { if (recovery) setMode('new') }, [recovery])
   const to = (m) => { setMode(m); setErr(''); setDone(null) }
-  const photo = s.auth_image_url || DEFAULT_IMAGES.auth
+  const photo = s.auth_image_url || (siteReady ? DEFAULT_IMAGES.auth : '')
 
   const submit = async (e) => {
     e.preventDefault()
@@ -134,11 +134,13 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
   return (
     <div className="wrap auth">
       <aside className="auth-art">
-        <SiteImg
-          className="auth-photo"
-          src={photo}
-          fallback={<div className="auth-fallback"><LaptopArt variant="pro" /></div>}
-        />
+        {photo ? (
+          <SiteImg
+            className="auth-photo"
+            src={photo}
+            fallback={<div className="auth-fallback"><LaptopArt variant="pro" /></div>}
+          />
+        ) : <div className="auth-fallback"><LaptopArt variant="pro" /></div>}
         <div className="auth-top">
           <Wordmark onDark />
           <span className="auth-badge"><BadgeCheck size={14} /> Equipos revisados</span>

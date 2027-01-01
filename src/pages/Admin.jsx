@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ClipboardList, ExternalLink, Laptop, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, Percent, QrCode, Radio, Settings, Sparkles, Star, Users, X } from 'lucide-react'
+import { ClipboardList, ExternalLink, Laptop, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, Moon, Sun, Percent, QrCode, Radio, Settings, Sparkles, Star, Users, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { supabase, noDb } from '../lib/supabase'
 import OrdersTab from './admin/OrdersTab'
@@ -16,6 +16,7 @@ import ContentTab from './admin/ContentTab'
 import AssistantTab from './admin/AssistantTab'
 import AdminLogin from './admin/AdminLogin'
 import { Wordmark } from '../components/ui/Brand'
+import { toggleTheme } from '../lib/theme'
 
 const TABS = [
   ['resumen', 'Resumen', LayoutDashboard, 'Cómo va tu tienda hoy'],
@@ -38,6 +39,7 @@ export default function Admin() {
   const [q, setQ] = useSearchParams()
   const tab = TABS.some(([k]) => k === q.get('tab')) ? q.get('tab') : 'resumen'
   const [more, setMore] = useState(false)
+  const themeBtn = useRef(null)
   const [msg, setMsg] = useState('')
   const [refs, setRefs] = useState({ gifts: [], methods: [], categories: [], tags: [] })
 
@@ -108,9 +110,15 @@ export default function Admin() {
           {TABS.map(([k, label, Icon]) => <Item key={k} k={k} label={label} Icon={Icon} />)}
         </nav>
         <div className="adm-foot">
-          <a className="adm-item" href="/" target="_blank" rel="noreferrer"><ExternalLink size={19} /><span>Ver la tienda</span></a>
-          <button type="button" className="adm-item" onClick={() => supabase.auth.signOut()}><LogOut size={19} /><span>Cerrar sesión</span></button>
-          <small title={session.user.email}>{session.user.email}</small>
+          <div className="adm-user" title={session.user.email}>
+            <span className="adm-av" aria-hidden="true">{(session.user.email || '?')[0].toUpperCase()}</span>
+            <span className="adm-mail"><b>Administrador</b><small>{session.user.email}</small></span>
+          </div>
+          <div className="adm-foot-act">
+            <a className="adm-sq" href="/" target="_blank" rel="noreferrer" title="Ver la tienda"><ExternalLink size={17} /><span>Tienda</span></a>
+            <button type="button" className="adm-sq" ref={themeBtn} onClick={() => toggleTheme(themeBtn.current)} title="Cambiar entre modo claro y oscuro"><Moon size={17} className="ic-moon" /><Sun size={17} className="ic-sun" /><span>Tema</span></button>
+            <button type="button" className="adm-sq" onClick={() => supabase.auth.signOut()} title="Cerrar sesión"><LogOut size={17} /><span>Salir</span></button>
+          </div>
         </div>
       </aside>
 
@@ -154,6 +162,7 @@ export default function Admin() {
                 {TABS.filter(([k]) => !MAIN.includes(k)).map(([k, label, Icon, d]) => (
                   <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => go(k)}><Icon size={20} /><b>{label}</b><small>{d}</small></button>
                 ))}
+                <button type="button" onClick={() => toggleTheme()}><Moon size={20} /><b>Modo oscuro / claro</b><small>Cambia el aspecto del panel</small></button>
                 <a href="/" target="_blank" rel="noreferrer"><ExternalLink size={20} /><b>Ver tienda</b><small>Se abre en otra pestaña</small></a>
                 <button type="button" onClick={() => supabase.auth.signOut()}><LogOut size={20} /><b>Cerrar sesión</b><small>{session.user.email}</small></button>
               </div>

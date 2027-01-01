@@ -50,17 +50,17 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
         <button className="btn primary" onClick={() => setEdit(blank())}>+ Nuevo equipo</button>
       </div>
       <div className="glass panel table-wrap">
-        <table className="table">
+        <table className="table adm-tbl">
           <thead><tr><th>Equipo</th><th>Categoría</th><th>Modalidad</th><th>Precio</th><th>Fotos</th><th>Estado</th></tr></thead>
           <tbody>
             {list.map((p) => (
               <tr key={p.id} className="click" onClick={() => setEdit(fromRow(p))}>
-                <td><b>{p.title}</b><small className="muted" style={{ display: 'block' }}>{p.code}</small></td>
-                <td>{p.categories?.name}</td>
-                <td>{MODALITIES[p.modality]?.short}</td>
-                <td>{money(p.price)}</td>
-                <td>{p.images?.length || <span className="muted">Sin fotos</span>}</td>
-                <td><StatusPill value={p.status} labels={STATUS} /></td>
+                <td data-label="Equipo" className="c-main"><b>{p.title}</b><small className="muted" style={{ display: 'block' }}>{p.code}</small></td>
+                <td data-label="Categoría">{p.categories?.name}</td>
+                <td data-label="Modalidad">{MODALITIES[p.modality]?.short}</td>
+                <td data-label="Precio" className="num">{money(p.price)}</td>
+                <td data-label="Fotos">{p.images?.length || <span className="muted">Sin fotos</span>}</td>
+                <td data-label="Estado"><StatusPill value={p.status} labels={STATUS} /></td>
               </tr>
             ))}
             {!loading && list.length === 0 && <tr><td colSpan="6" className="muted">Todavía no hay equipos. Crea el primero con “Nuevo equipo”.</td></tr>}
@@ -111,15 +111,17 @@ function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, on
   }
 
   return (
-    <Modal wide title={isNew ? 'Nuevo equipo' : 'Editar equipo'} onClose={onClose}>
-      <form className="admin-modal-body" style={{ padding: 0 }} onSubmit={save}>
-        <div className="sect">
-          <Field label="Fotos" hint="La primera es la portada. Súbelas en buena resolución: se guarda el original para el zoom y una miniatura liviana para el catálogo.">
+    <Modal xl title={isNew ? 'Nuevo equipo' : 'Editar equipo'} onClose={onClose}>
+      <form className="admin-modal-body prod-form" style={{ padding: 0 }} onSubmit={save}>
+        <div className="sect sp-photos">
+          <h4>Fotos</h4>
+          <Field label="" hint="Arrastra una foto para cambiar su orden (en el celular, mantenla presionada). La primera es la portada. Súbelas en buena resolución: se guarda el original para el zoom y una miniatura liviana para el catálogo.">
             <PhotoList value={f.images} onChange={(images) => setF({ ...f, images })} />
           </Field>
         </div>
 
-        <div className="sect">
+        <div className="sect sp-main">
+          <h4>Datos del equipo</h4>
           <Field label="Nombre del equipo"><input required value={f.title} onChange={set('title')} placeholder="MacBook Air M1 | 512GB | 16GB RAM | 13 pulgadas" /></Field>
           <div className="cols">
             <Field label="Categoría">
@@ -176,7 +178,7 @@ function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, on
         </div>
 
         {f.modality === 'preventa' && (
-          <div className="sect">
+          <div className="sect sp-pre">
             <h4>Preventa</h4>
             <div className="cols">
               <Field label="Llegada referencial"><input type="date" value={f.eta_date} onChange={set('eta_date')} /></Field>
@@ -185,7 +187,7 @@ function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, on
           </div>
         )}
 
-        <div className="sect">
+        <div className="sect sp-bat">
           <h4>Batería</h4>
           <div className="cols">
             <Field label="Salud (%)"><input type="number" min="0" max="100" value={f.battery_health} onChange={set('battery_health')} /></Field>
@@ -193,11 +195,12 @@ function ProductForm({ initial, categories, gifts, tags = [], flash, onClose, on
           </div>
         </div>
 
-        <div className="sect">
-          <Field label="Descripción"><textarea value={f.description} onChange={set('description')} /></Field>
+        <div className="sect sp-desc">
+          <h4>Descripción</h4>
+          <Field label=""><textarea value={f.description} onChange={set('description')} /></Field>
         </div>
 
-        <div className="sect">
+        <div className="sect sp-specs">
           <h4>Especificaciones</h4>
           <datalist id="spec-hints">{SPEC_HINTS.map((h) => <option key={h} value={h} />)}</datalist>
           {f.specs.map(([k, v], i) => (

@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useSite } from '../../lib/site'
 import { DEFAULT_CHECKS, DEFAULT_INCLUDES, DEFAULT_PAYSTEPS, DEFAULT_WARRANTY, ICONS, KIND_LABEL, checksFor, condFor, payStepsFor } from '../../lib/templates'
 import { friendly, ok } from './ui'
 
 const save = async (key, value) => ok(await supabase.from('site_settings').upsert({ key, value }))
+
+// Posición con número: elige el lugar (1, 2, 3…) en vez de subir y bajar con flechas
+function PosSelect({ i, n, onTo }) {
+  return (
+    <select className="adm-pos" value={i + 1} onChange={(e) => onTo(Number(e.target.value) - 1)} aria-label={`Posición ${i + 1} de ${n}`}>
+      {Array.from({ length: n }, (_, k) => <option key={k} value={k + 1}>{k + 1}</option>)}
+    </select>
+  )
+}
 
 export default function ContentTab({ flash }) {
   const { s, refresh } = useSite()
@@ -66,8 +75,7 @@ export default function ContentTab({ flash }) {
                 <div className="adm-tpl-row">
                   <button type="button" className={`adm-ic ${pick === i ? 'on' : ''}`} onClick={() => setPick(pick === i ? null : i)} aria-label="Cambiar ícono" aria-expanded={pick === i}><Ic size={18} /></button>
                   <input value={x.t} onChange={(e) => upd(i, { t: e.target.value })} aria-label={`Texto ${i + 1}`} placeholder="Qué se revisa…" maxLength={120} />
-                  <button type="button" className="adm-mini" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Subir"><ArrowUp size={15} /></button>
-                  <button type="button" className="adm-mini" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Bajar"><ArrowDown size={15} /></button>
+                  <PosSelect i={i} n={list.length} onTo={(to) => move(i, to - i)} />
                   <button type="button" className="adm-mini danger" onClick={() => edit(list.filter((_, k) => k !== i))} aria-label="Quitar"><Trash2 size={15} /></button>
                 </div>
                 {pick === i && (
@@ -99,8 +107,7 @@ export default function ContentTab({ flash }) {
                 <div className="adm-tpl-row">
                   <button type="button" className={`adm-ic ${pickC === i ? 'on' : ''}`} onClick={() => setPickC(pickC === i ? null : i)} aria-label="Cambiar ícono" aria-expanded={pickC === i}><Ic size={18} /></button>
                   <input value={x.t} onChange={(e) => set(cond.includes.map((y, k) => (k === i ? { ...y, t: e.target.value } : y)))} aria-label={`Incluye ${i + 1}`} maxLength={120} />
-                  <button type="button" className="adm-mini" onClick={() => mv(cond.includes, set, i, -1)} disabled={i === 0} aria-label="Subir"><ArrowUp size={15} /></button>
-                  <button type="button" className="adm-mini" onClick={() => mv(cond.includes, set, i, 1)} disabled={i === cond.includes.length - 1} aria-label="Bajar"><ArrowDown size={15} /></button>
+                  <PosSelect i={i} n={cond.includes.length} onTo={(to) => mv(cond.includes, set, i, to - i)} />
                   <button type="button" className="adm-mini danger" onClick={() => set(cond.includes.filter((_, k) => k !== i))} aria-label="Quitar"><Trash2 size={15} /></button>
                 </div>
                 {pickC === i && (
@@ -127,8 +134,7 @@ export default function ContentTab({ flash }) {
                 <span className="adm-num">{i + 1}</span>
                 <input value={x.t} onChange={(e) => setPays(pays.map((y, k) => (k === i ? { ...y, t: e.target.value } : y)))} aria-label={`Paso ${i + 1}: título`} maxLength={30} placeholder="Título" />
                 <input value={x.d} onChange={(e) => setPays(pays.map((y, k) => (k === i ? { ...y, d: e.target.value } : y)))} aria-label={`Paso ${i + 1}: descripción`} maxLength={140} placeholder="Descripción corta" />
-                <button type="button" className="adm-mini" onClick={() => mv(pays, setPays, i, -1)} disabled={i === 0} aria-label="Subir"><ArrowUp size={15} /></button>
-                <button type="button" className="adm-mini" onClick={() => mv(pays, setPays, i, 1)} disabled={i === pays.length - 1} aria-label="Bajar"><ArrowDown size={15} /></button>
+                <PosSelect i={i} n={pays.length} onTo={(to) => mv(pays, setPays, i, to - i)} />
                 <button type="button" className="adm-mini danger" onClick={() => setPays(pays.filter((_, k) => k !== i))} aria-label="Quitar"><Trash2 size={15} /></button>
               </div>
             </li>
