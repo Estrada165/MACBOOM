@@ -6,7 +6,8 @@ import { supabase } from '../../lib/supabase'
 import { ORDER_STATUS, wa } from '../../config'
 import { money, dateTime } from '../../lib/format'
 import { uploadOrderFile, thumbOf } from '../../lib/images'
-import { Search } from 'lucide-react'
+import { Search, Check } from 'lucide-react'
+import { PRESETS, fromPreset, labelFor, schedule, coverage, sumPercent, dueText } from '../../lib/plan'
 import { IMPORT_STEPS, SHIP_STEPS } from '../../config'
 import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 
@@ -88,6 +89,7 @@ export default function OrdersTab({ flash, methods }) {
       {creating && (
         <NewOrder
           flash={flash}
+          methods={methods}
           onClose={() => setCreating(false)}
           onCreated={async (id) => { setCreating(false); await load(); setOpenId(id) }}
         />
@@ -97,11 +99,13 @@ export default function OrdersTab({ flash, methods }) {
   )
 }
 
-function NewOrder({ flash, onClose, onCreated }) {
+function NewOrder({ flash, methods, onClose, onCreated }) {
   const [products, setProducts] = useState([])
   const [q, setQ] = useState('')
   const [f, setF] = useState({ product_id: '', customer_name: '', customer_dni: '', customer_phone: '', customer_email: '', agreed_price: '', notes: '' })
   const [busy, setBusy] = useState(false)
+  const [preset, setPreset] = useState('none')
+  const [init, setInit] = useState({ amount: '', method_id: '', reference: '' })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   useEffect(() => {
@@ -129,8 +133,17 @@ function NewOrder({ flash, onClose, onCreated }) {
         agreed_price: num(f.agreed_price),
       }
       const data = ok(await supabase.from('orders').insert(row).select('id').single())
+      let note = ''
+      if (preset !== 'none') {
+        const parts = PRESETS.find((x) => x.id === preset).parts
+        const r = await supabase.from('order_installments').insert(fromPreset(parts).map((c, i) => ({ order_id: data.id, position: i + 1, label: c.label, percent: c.percent })))
+        if (r.error) note = ' · el plan de cuotas no se guardó (ejecuta el SQL 014)'
+      }
+      if (Number(init.amount) > 0) {
+        ok(await supabase.from('order_payments').insert({ order_id: data.id, amount: Number(init.amount), method_id: num(init.method_id), reference: txt(init.reference) }))
+      }
       if (asSold) ok(await supabase.from('products').update({ status: 'vendido' }).eq('id', f.product_id))
-      flash(asSold ? 'Pedido creado · el equipo quedó como vendido' : 'Pedido creado · el equipo quedó separado')
+      flash((asSold ? 'Pedido creado · el equipo quedó como vendido' : 'Pedido creado · el equipo quedó separado') + note)
       onCreated(data.id)
     } catch (err) {
       flash(friendly(err))
@@ -196,10 +209,34 @@ function NewOrder({ flash, onClose, onCreated }) {
         </section>
 
         <section className="no-sec">
-          <h4 className="no-h"><span>{prod ? 4 : 3}</span> Precio y nota</h4>
+          <h4 className="no-h"><span>{prod ? 4 : 3}</span> Precio y pagos</h4>
           <div className="no-grid">
-            <Field label="Precio acordado (opcional)" hint={prod ? `Vacío = ${money(prod.price)} del catálogo. No lo cambia.` : 'Vacío = precio del catálogo.'}><input type="number" min="0" step="0.01" value={f.agreed_price} onChange={set('agreed_price')} /></Field>
+            <Field label="Precio acordado (opcional)" hint={prod ? `Vacío = ${money(prod.price)} del catálogo. No lo cambia.` : 'Vacío = precio del catálogo.'}><input type="number" min="0" step="0.01" inputMode="decimal" value={f.agreed_price} onChange={set('agreed_price')} /></Field>
             <Field label="Nota interna" hint="El cliente no la ve"><input value={f.notes} onChange={set('notes')} /></Field>
+          </div>
+          <div className="no-plan">
+            <span className="no-lbl">Plan de pagos <em>opcional</em></span>
+            <div className="no-chips" role="radiogroup" aria-label="Plan de pagos">
+              {[{ id: 'none', name: 'Sin plan' }, ...PRESETS].map((x) => <button key={x.id} type="button" role="radio" aria-checked={preset === x.id} className={preset === x.id ? 'on' : ''} onClick={() => setPreset(x.id)}>{x.name}</button>)}
+            </div>
+            {preset !== 'none' && price != null && prod && (
+              <small className="muted">{schedule(fromPreset(PRESETS.find((x) => x.id === preset).parts), Number(price)).map((c) => `${c.label} ${money(c.amount)}`).join(' · ')}</small>
+            )}
+          </div>
+          <div className="no-plan">
+            <span className="no-lbl">Abono o separación ahora <em>opcional</em></span>
+            <div className="no-grid">
+              <Field label="Monto (S/)"><input type="number" min="0" step="0.01" inputMode="decimal" value={init.amount} onChange={(e) => setInit({ ...init, amount: e.target.value })} /></Field>
+              <Field label="Medio">
+                <Select value={init.method_id} onChange={(e) => setInit({ ...init, method_id: e.target.value })}>
+                  <option value="">Sin especificar</option>
+                  {(methods || []).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                </Select>
+              </Field>
+            </div>
+            {preset !== 'none' && price != null && prod && (
+              <div className="od-actions"><button type="button" className="chipbtn" onClick={() => setInit({ ...init, amount: String(schedule(fromPreset(PRESETS.find((x) => x.id === preset).parts), Number(price))[0].amount) })}>Usar la primera cuota</button></div>
+            )}
           </div>
         </section>
 
@@ -209,6 +246,146 @@ function NewOrder({ flash, onClose, onCreated }) {
         </footer>
       </form>
     </Modal>
+  )
+}
+
+const TABS = [['pagos', 'Pagos'], ['seguimiento', 'Seguimiento'], ['datos', 'Datos y envío']]
+
+function FilePick({ file, onChange }) {
+  return (
+    <div className="od-file">
+      <label className="btn sm">{file ? 'Cambiar archivo' : 'Elegir archivo'}
+        <input type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => onChange(e.target.files[0] || null)} />
+      </label>
+      <span className={file ? '' : 'muted'}>{file ? file.name : 'Ninguno seleccionado'}</span>
+      {file && <button type="button" className="btn sm ghost" onClick={() => onChange(null)}>Quitar</button>}
+    </div>
+  )
+}
+
+function PlanCard({ o, methods, paid, plan, busy, act, flash }) {
+  const total = Number(o.agreed_price)
+  const [draft, setDraft] = useState(null)
+  const [mk, setMk] = useState({ id: null, method_id: '', reference: '' })
+  const sched = useMemo(() => coverage(schedule(plan.rows, total), paid), [plan.rows, total, paid])
+  const dsum = draft ? sumPercent(draft) : 0
+  const dsched = draft ? schedule(draft.map((r) => ({ ...r, percent: r.percent === '' ? 0 : r.percent })), total) : []
+
+  if (!plan.ok) {
+    return (
+      <div className="od-card">
+        <h4>Plan de pagos</h4>
+        <small className="muted">Para usar cuotas ejecuta el SQL 014 (plan de pagos) en Supabase. Mientras tanto puedes registrar abonos libres aquí abajo.</small>
+      </div>
+    )
+  }
+
+  const save = () => {
+    if (!draft.length) return flash('Agrega al menos una cuota')
+    if (Math.abs(dsum - 100) > 0.001) return flash(`Los porcentajes suman ${dsum}%: deben sumar 100%`)
+    if (draft.some((r) => !String(r.label).trim())) return flash('Cada cuota necesita un nombre')
+    return act(async () => {
+      ok(await supabase.from('order_installments').delete().eq('order_id', o.id))
+      ok(await supabase.from('order_installments').insert(draft.map((r, i) => ({
+        order_id: o.id, position: i + 1, label: String(r.label).trim(), percent: Number(r.percent), due_on: r.due_on || null,
+      }))))
+      setDraft(null)
+    }, 'Plan de pagos guardado')
+  }
+
+  const markPaid = (row) =>
+    act(async () => {
+      ok(await supabase.from('order_payments').insert({
+        order_id: o.id, amount: row.remaining, method_id: num(mk.method_id), reference: txt(mk.reference),
+      }))
+      setMk({ id: null, method_id: mk.method_id, reference: '' })
+    }, `${row.label} marcada como pagada`)
+
+  const setRow = (i, k, v) => setDraft(draft.map((r, x) => (x === i ? { ...r, [k]: v } : r)))
+
+  if (draft) {
+    return (
+      <div className="od-card">
+        <div className="od-card-h"><h4>Plan de pagos</h4><span className={`od-sum ${Math.abs(dsum - 100) < 0.001 ? 'ok' : 'bad'}`}>{dsum}% de 100%</span></div>
+        <div className="od-drafts">
+          {draft.map((r, i) => (
+            <div className="od-draft" key={i}>
+              <Field label="Nombre"><input value={r.label} onChange={(e) => setRow(i, 'label', e.target.value)} /></Field>
+              <Field label="%"><input type="number" min="1" max="100" step="0.5" inputMode="decimal" value={r.percent} onChange={(e) => setRow(i, 'percent', e.target.value)} /></Field>
+              <Field label="Fecha límite"><input type="date" value={r.due_on || ''} onChange={(e) => setRow(i, 'due_on', e.target.value)} /></Field>
+              <div className="od-draft-amt"><small>Monto</small><b>{money(dsched[i]?.amount || 0)}</b></div>
+              <button type="button" className="btn sm ghost" aria-label={`Quitar ${r.label}`} onClick={() => setDraft(draft.filter((_, x) => x !== i))}>Quitar</button>
+            </div>
+          ))}
+        </div>
+        <div className="od-actions">
+          <button type="button" className="btn sm" onClick={() => setDraft([...draft, { label: labelFor(draft.length, draft.length + 1), percent: Math.max(0, 100 - dsum) || '', due_on: '' }])}>+ Agregar cuota</button>
+          <span className="od-spacer" />
+          <button type="button" className="btn ghost" onClick={() => setDraft(null)}>Cancelar</button>
+          <button type="button" className="btn primary" disabled={busy} onClick={save}>Guardar plan</button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!plan.rows.length) {
+    return (
+      <div className="od-card">
+        <h4>Plan de pagos <em className="od-opt">opcional</em></h4>
+        <small className="muted">Divide el precio en cuotas que se calculan solas sobre {money(total)}. Si prefieres, sáltalo y registra abonos libres (por ejemplo, una separación en un live).</small>
+        <div className="od-presets">
+          {PRESETS.map((p) => <button key={p.id} type="button" className="btn" onClick={() => setDraft(fromPreset(p.parts))}>{p.name}</button>)}
+          <button type="button" className="btn ghost" onClick={() => setDraft(fromPreset([50, 50]))}>Personalizado</button>
+        </div>
+      </div>
+    )
+  }
+
+  const done = sched.filter((r) => r.state === 'paid').length
+  return (
+    <div className="od-card">
+      <div className="od-card-h">
+        <h4>Plan de pagos</h4>
+        <span className="od-opt">{done} de {sched.length} cuotas pagadas</span>
+      </div>
+      <ol className="od-plan">
+        {sched.map((r, i) => (
+          <li key={r.id || i} className={`od-cuota ${r.state}${r.next ? ' next' : ''}`}>
+            <span className="od-dot" aria-hidden="true">{r.state === 'paid' ? <Check size={14} /> : i + 1}</span>
+            <div className="od-cuota-t">
+              <b>{r.label}{r.percent != null ? <em> · {Number(r.percent)}%</em> : null}</b>
+              <small>
+                {r.state === 'paid' && 'Pagada'}
+                {r.state === 'partial' && `Abonaste ${money(r.partAmount)} · faltan ${money(r.remaining)}`}
+                {r.state === 'pending' && (r.due_on ? `Pendiente · hasta ${dueText(r.due_on)}` : 'Pendiente')}
+                {r.state === 'paid' && r.due_on ? ` · límite ${dueText(r.due_on)}` : ''}
+              </small>
+            </div>
+            <strong className="od-cuota-a">{money(r.amount)}</strong>
+            {r.next && mk.id !== r.id && <button type="button" className="btn sm primary" disabled={busy} onClick={() => setMk({ ...mk, id: r.id || i })}>Marcar pagada</button>}
+            {r.next && mk.id === (r.id || i) && (
+              <div className="od-mk">
+                <Field label="Medio">
+                  <Select value={mk.method_id} onChange={(e) => setMk({ ...mk, method_id: e.target.value })}>
+                    <option value="">Sin especificar</option>
+                    {methods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                  </Select>
+                </Field>
+                <Field label="N.º de operación"><input value={mk.reference} onChange={(e) => setMk({ ...mk, reference: e.target.value })} placeholder="Opcional" /></Field>
+                <div className="od-actions">
+                  <button type="button" className="btn ghost sm" onClick={() => setMk({ ...mk, id: null })}>Cancelar</button>
+                  <button type="button" className="btn primary sm" disabled={busy} onClick={() => markPaid(r)}>Registrar {money(r.remaining)}</button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div className="od-actions">
+        <button type="button" className="btn sm" onClick={() => setDraft(plan.rows.map((r) => ({ label: r.label, percent: r.percent ?? '', due_on: r.due_on || '' })))}>Editar plan</button>
+        <button type="button" className="btn sm ghost" disabled={busy} onClick={() => confirm('¿Quitar el plan de pagos? Los pagos registrados no se borran.') && act(async () => ok(await supabase.from('order_installments').delete().eq('order_id', o.id)), 'Plan quitado')}>Quitar plan</button>
+      </div>
+    </div>
   )
 }
 
@@ -224,18 +401,29 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
   const [price, setPrice] = useState({ value: String(o.agreed_price), reason: '' })
   const [ev, setEv] = useState({ stage: STAGES[0], label: '', note: '', file: null, planned: false, eta: '', at: '' })
   const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState('pagos')
+  const [plan, setPlan] = useState({ rows: [], ok: true })
+
+  const loadPlan = useCallback(async () => {
+    const r = await supabase.from('order_installments').select('id,position,label,percent,amount,due_on').eq('order_id', o.id).order('position')
+    setPlan(r.error ? { rows: [], ok: false } : { rows: r.data || [], ok: true })
+  }, [o.id])
+  useEffect(() => { loadPlan() }, [loadPlan])
 
   const paid = paidOf(o)
-  const left = Math.max(0, Number(o.agreed_price) - paid)
+  const total = Number(o.agreed_price)
+  const left = Math.max(0, total - paid)
+  const pct = Math.min(100, Math.round((paid / (total || 1)) * 100))
   const link = `${window.location.origin}/seguimiento?t=${o.tracking_token}`
   const events = [...(o.order_events || [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const nextCuota = plan.ok ? coverage(schedule(plan.rows, total), paid).find((r) => r.next) : null
 
   const act = async (fn, msg) => {
     setBusy(true)
     try {
       await fn()
       if (msg) flash(msg)
-      await reload()
+      await Promise.all([reload(), loadPlan()])
     } catch (e) {
       flash(friendly(e))
     }
@@ -259,8 +447,8 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
       ok(await supabase.from('order_payments').insert({
         order_id: o.id, amount: Number(pay.amount), method_id: num(pay.method_id), reference: txt(pay.reference),
       }))
-      setPay({ amount: '', method_id: '', reference: '' })
-    }, 'Pago registrado')
+      setPay({ amount: '', method_id: pay.method_id, reference: '' })
+    }, 'Abono registrado')
   }
 
   const addEvent = (e) => {
@@ -285,150 +473,203 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
   }
   const waMsg = trackingToCustomer(d.customer_name.split(' ')[0], link)
   const waHref = d.customer_phone ? `https://wa.me/${phoneWa(d.customer_phone)}?text=${encodeURIComponent(waMsg)}` : wa(waMsg)
+  const sd = (k, f) => (e) => setD({ ...d, [k]: f ? f(e.target.value) : e.target.value })
 
   return (
-    <Modal wide title={`Pedido ${o.code}`} onClose={onClose}>
-      <div className="sect">
-        <div className="row-between">
-          <div>
-            <h4>{o.products?.title}</h4>
-            <small className="muted">Catálogo {money(o.list_price)} · Acordado <b>{money(o.agreed_price)}</b> · Pagado <b>{money(paid)}</b> · Saldo <b>{money(left)}</b></small>
+    <Modal wide title={`Pedido ${o.code}`} subtitle={`${o.customer_name} · ${o.products?.title || ''}`} onClose={onClose}>
+      <div className="od">
+        <section className="od-top">
+          <div className="od-kpis">
+            <div><small>Acordado</small><b>{money(total)}</b></div>
+            <div><small>Pagado</small><b className="ok">{money(paid)}</b></div>
+            <div><small>Saldo</small><b className={left ? 'due' : 'ok'}>{left ? money(left) : 'Al día'}</b></div>
+            <StatusPill value={o.status} labels={ORDER_STATUS} />
           </div>
-          <StatusPill value={o.status} labels={ORDER_STATUS} />
-        </div>
-        <div className="row">
-          <button className="btn sm" onClick={copyLink}>Copiar enlace de seguimiento</button>
-          <a className="btn sm wa" href={waHref} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
-        </div>
-      </div>
-
-      <div className="sect">
-        <h4>Estado del pedido</h4>
-        <div className="row">
-          <Select value={o.status} disabled={busy} onChange={(e) => act(async () => ok(await supabase.from('orders').update({ status: e.target.value }).eq('id', o.id)), 'Estado actualizado · queda en la línea de tiempo')}>
-            {Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </Select>
-          <small className="muted">Cancelar libera el equipo en el catálogo · Entregado lo marca como vendido.</small>
-        </div>
-      </div>
-
-      <div className="sect">
-        <h4>Pagos</h4>
-        <div className="rows">
-          {(o.order_payments || []).map((p) => (
-            <div className="item" key={p.id}>
-              <span><b>{money(p.amount)}</b> · {p.payment_methods?.label || 'Sin medio'}{p.reference ? ` · Op. ${p.reference}` : ''}<small>{dateTime(p.paid_at)}</small></span>
-              <button className="btn sm ghost" disabled={busy} onClick={() => confirm('¿Eliminar este pago?') && act(async () => ok(await supabase.from('order_payments').delete().eq('id', p.id)), 'Pago eliminado')}>Eliminar</button>
+          <div className="od-bar" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Avance de pago"><i style={{ width: `${pct}%` }} /></div>
+          <div className="od-top-row">
+            <Field label="Estado del pedido" hint="Cancelar libera el equipo · Entregado lo marca vendido">
+              <Select value={o.status} disabled={busy} onChange={(e) => act(async () => ok(await supabase.from('orders').update({ status: e.target.value }).eq('id', o.id)), 'Estado actualizado · queda en la línea de tiempo')}>
+                {Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </Select>
+            </Field>
+            <div className="od-links">
+              <button type="button" className="btn sm" onClick={copyLink}>Copiar enlace de seguimiento</button>
+              <a className="btn sm wa" href={waHref} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
             </div>
-          ))}
-          {(o.order_payments || []).length === 0 && <small className="muted">Aún no hay pagos.</small>}
+          </div>
+        </section>
+
+        <div className="od-tabs" role="tablist" aria-label="Secciones del pedido">
+          {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
         </div>
-        <form className="cols" onSubmit={addPayment}>
-          <Field label="Monto (S/)"><input type="number" min="0.01" step="0.01" required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} placeholder={left ? String(left) : ''} /></Field>
-          <Field label="Medio">
-            <Select value={pay.method_id} onChange={(e) => setPay({ ...pay, method_id: e.target.value })}>
-              <option value="">—</option>
-              {methods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </Select>
-          </Field>
-          <Field label="N.º de operación"><input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} /></Field>
-          <Field label=" "><button className="btn primary" disabled={busy}>Registrar pago</button></Field>
-        </form>
-      </div>
 
-      <div className="sect">
-        <h4>Precio acordado</h4>
-        <form className="cols" onSubmit={(e) => { e.preventDefault(); act(async () => ok(await supabase.rpc('set_agreed_price', { p_order: o.id, p_price: Number(price.value), p_reason: price.reason })), 'Precio actualizado (el catálogo no cambia)') }}>
-          <Field label="Nuevo precio (S/)"><input type="number" min="0" step="0.01" required value={price.value} onChange={(e) => setPrice({ ...price, value: e.target.value })} /></Field>
-          <Field label="Motivo"><input value={price.reason} onChange={(e) => setPrice({ ...price, reason: e.target.value })} placeholder="Ej. precio del live, descuento" /></Field>
-          <Field label=" "><button className="btn" disabled={busy || Number(price.value) === Number(o.agreed_price)}>Cambiar precio</button></Field>
-        </form>
-        {(o.price_history || []).length > 0 && (
-          <small className="muted">
-            Historial: {[...o.price_history].sort((a, b) => a.changed_at.localeCompare(b.changed_at)).map((h) => `de ${money(h.old_price)} a ${money(h.new_price)}${h.reason ? ` (${h.reason})` : ''}`).join(' · ')}
-          </small>
-        )}
-      </div>
+        {tab === 'pagos' && (
+          <div className="od-pane">
+            <PlanCard o={o} methods={methods} paid={paid} plan={plan} busy={busy} act={act} flash={flash} />
 
-      {o.gift_delivered !== null && (
-        <div className="sect">
-          <h4>Regalo</h4>
-          <div className="item">
-            <span>{o.products?.gifts?.name || 'Regalo'} · {o.gift_delivered ? 'entregado' : 'pendiente de entrega'}</span>
-            {!o.gift_delivered && (
-              <span className="row">
-                <button className="btn sm primary" disabled={busy} onClick={() => act(async () => ok(await supabase.rpc('deliver_gift', { p_order: o.id })), 'Regalo entregado · stock descontado')}>Marcar entregado</button>
-                <button className="btn sm warn" disabled={busy} onClick={() => confirm('El cliente dejará de ver este regalo en su pedido. ¿Continuar?') && act(async () => ok(await supabase.from('orders').update({ gift_delivered: null }).eq('id', o.id)), 'Regalo retirado del pedido')}>Sin stock</button>
-              </span>
+            <div className="od-card">
+              <h4>Abonos registrados</h4>
+              <div className="od-pays">
+                {(o.order_payments || []).map((p) => (
+                  <div className="od-pay" key={p.id}>
+                    <div><b>{money(p.amount)}</b><small>{p.payment_methods?.label || 'Sin medio'}{p.reference ? ` · Op. ${p.reference}` : ''} · {dateTime(p.paid_at)}</small></div>
+                    <button type="button" className="btn sm ghost" disabled={busy} onClick={() => confirm('¿Eliminar este pago?') && act(async () => ok(await supabase.from('order_payments').delete().eq('id', p.id)), 'Pago eliminado')}>Eliminar</button>
+                  </div>
+                ))}
+                {(o.order_payments || []).length === 0 && <small className="muted">Aún no hay pagos.</small>}
+              </div>
+              <form className="od-payform" onSubmit={addPayment}>
+                <h5>Registrar abono o separación</h5>
+                <div className="od-grid">
+                  <Field label="Monto (S/)"><input type="number" min="0.01" step="0.01" inputMode="decimal" required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></Field>
+                  <Field label="Medio">
+                    <Select value={pay.method_id} onChange={(e) => setPay({ ...pay, method_id: e.target.value })}>
+                      <option value="">Sin especificar</option>
+                      {methods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                    </Select>
+                  </Field>
+                  <Field label="N.º de operación"><input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} placeholder="Opcional" /></Field>
+                </div>
+                <div className="od-actions">
+                  {left > 0 && <button type="button" className="chipbtn" onClick={() => setPay({ ...pay, amount: String(left) })}>Saldo completo · {money(left)}</button>}
+                  {nextCuota && nextCuota.remaining > 0 && nextCuota.remaining !== left && <button type="button" className="chipbtn" onClick={() => setPay({ ...pay, amount: String(nextCuota.remaining) })}>{nextCuota.label} · {money(nextCuota.remaining)}</button>}
+                  <span className="od-spacer" />
+                  <button className="btn primary" disabled={busy}>Registrar abono</button>
+                </div>
+              </form>
+            </div>
+
+            <div className="od-card">
+              <h4>Precio acordado</h4>
+              <form onSubmit={(e) => { e.preventDefault(); act(async () => ok(await supabase.rpc('set_agreed_price', { p_order: o.id, p_price: Number(price.value), p_reason: price.reason })), 'Precio actualizado (el catálogo no cambia)') }}>
+                <div className="od-grid">
+                  <Field label="Nuevo precio (S/)" hint={`Catálogo: ${money(o.list_price)}`}><input type="number" min="0" step="0.01" inputMode="decimal" required value={price.value} onChange={(e) => setPrice({ ...price, value: e.target.value })} /></Field>
+                  <Field label="Motivo"><input value={price.reason} onChange={(e) => setPrice({ ...price, reason: e.target.value })} placeholder="Ej. precio del live, descuento" /></Field>
+                </div>
+                <div className="od-actions"><span className="od-spacer" /><button className="btn" disabled={busy || Number(price.value) === Number(o.agreed_price)}>Cambiar precio</button></div>
+              </form>
+              {(o.price_history || []).length > 0 && (
+                <small className="muted">
+                  Historial: {[...o.price_history].sort((a, b) => a.changed_at.localeCompare(b.changed_at)).map((h) => `de ${money(h.old_price)} a ${money(h.new_price)}${h.reason ? ` (${h.reason})` : ''}`).join(' · ')}
+                </small>
+              )}
+            </div>
+
+            {o.gift_delivered !== null && (
+              <div className="od-card">
+                <h4>Regalo</h4>
+                <div className="od-pay">
+                  <div><b>{o.products?.gifts?.name || 'Regalo'}</b><small>{o.gift_delivered ? 'Entregado' : 'Pendiente de entrega'}</small></div>
+                  {!o.gift_delivered && (
+                    <span className="od-actions">
+                      <button type="button" className="btn sm primary" disabled={busy} onClick={() => act(async () => ok(await supabase.rpc('deliver_gift', { p_order: o.id })), 'Regalo entregado · stock descontado')}>Marcar entregado</button>
+                      <button type="button" className="btn sm warn" disabled={busy} onClick={() => confirm('El cliente dejará de ver este regalo en su pedido. ¿Continuar?') && act(async () => ok(await supabase.from('orders').update({ gift_delivered: null }).eq('id', o.id)), 'Regalo retirado del pedido')}>Sin stock</button>
+                    </span>
+                  )}
+                </div>
+              </div>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="sect">
-        <h4>Etapas que ve el cliente</h4>
-        <div className="rows">
-          {events.map((x) => (
-            <div className="item" key={x.id}>
-              <span><b>{x.label}</b>{x.note ? ` — ${x.note}` : ''}<small>{x.done === false ? `Prevista: ${x.eta || 'sin fecha'}` : dateTime(x.created_at)}{x.attachment && <> · <a href={x.attachment} target="_blank" rel="noreferrer">documento</a></>}</small></span>
-              {x.done === false && <button className="btn sm" disabled={busy} onClick={() => act(async () => ok(await supabase.from('order_events').update({ done: true, created_at: new Date().toISOString() }).eq('id', x.id)), 'Etapa marcada como cumplida')}>Ya ocurrió</button>}
-              <button className="btn sm ghost" disabled={busy} onClick={() => confirm('¿Quitar esta etapa del seguimiento?') && act(async () => ok(await supabase.from('order_events').delete().eq('id', x.id)), 'Etapa eliminada')}>Quitar</button>
+        {tab === 'seguimiento' && (
+          <div className="od-pane">
+            <div className="od-card">
+              <h4>Etapas que ve el cliente</h4>
+              <ol className="od-tl">
+                {events.map((x) => (
+                  <li key={x.id} className={x.done === false ? 'plan' : ''}>
+                    <span className="od-dot" aria-hidden="true" />
+                    <div className="od-tl-t">
+                      <b>{x.label}</b>
+                      {x.note && <span>{x.note}</span>}
+                      <small>{x.done === false ? `Prevista: ${x.eta || 'sin fecha'}` : dateTime(x.created_at)}{x.attachment && <> · <a href={x.attachment} target="_blank" rel="noreferrer">documento</a></>}</small>
+                    </div>
+                    <div className="od-actions">
+                      {x.done === false && <button type="button" className="btn sm" disabled={busy} onClick={() => act(async () => ok(await supabase.from('order_events').update({ done: true, created_at: new Date().toISOString() }).eq('id', x.id)), 'Etapa marcada como cumplida')}>Ya ocurrió</button>}
+                      <button type="button" className="btn sm ghost" disabled={busy} onClick={() => confirm('¿Quitar esta etapa del seguimiento?') && act(async () => ok(await supabase.from('order_events').delete().eq('id', x.id)), 'Etapa eliminada')}>Quitar</button>
+                    </div>
+                  </li>
+                ))}
+                {events.length === 0 && <small className="muted">Aún no hay etapas.</small>}
+              </ol>
             </div>
-          ))}
-        </div>
-        <form className="sect" onSubmit={addEvent}>
-          <div className="cols">
-            <Field label="Nueva etapa">
-              <Select value={ev.stage} onChange={(e) => setEv({ ...ev, stage: e.target.value })}>
-                {STAGES.map((s) => <option key={s}>{s}</option>)}
-              </Select>
-            </Field>
-            {ev.stage === STAGES[STAGES.length - 1] && <Field label="Nombre de la etapa"><input value={ev.label} onChange={(e) => setEv({ ...ev, label: e.target.value })} /></Field>}
-            <Field label="¿Ya ocurrió?">
-              <Select value={ev.planned ? 'p' : 'd'} onChange={(e) => setEv({ ...ev, planned: e.target.value === 'p' })}>
-                <option value="d">Sí, ya ocurrió</option>
-                <option value="p">No, es una fecha prevista</option>
-              </Select>
-            </Field>
-            {ev.planned
-              ? <Field label="Fecha prevista"><input type="date" value={ev.eta} onChange={(e) => setEv({ ...ev, eta: e.target.value })} /></Field>
-              : <Field label="Fecha y hora real" hint="Vacío = ahora"><input type="datetime-local" value={ev.at} onChange={(e) => setEv({ ...ev, at: e.target.value })} /></Field>}
-            <Field label="Mensaje para el cliente (opcional)"><input value={ev.note} onChange={(e) => setEv({ ...ev, note: e.target.value })} /></Field>
-            <Field label="Rótulo o ticket (imagen o PDF)" hint="Se guarda en alta resolución, con zoom nítido"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setEv({ ...ev, file: e.target.files[0] || null })} /></Field>
-          </div>
-          <button className="btn" disabled={busy}>{busy ? 'Guardando…' : 'Agregar etapa'}</button>
-        </form>
-      </div>
 
-      <div className="sect">
-        <h4>Datos del cliente, envío y notas</h4>
-        <div className="cols">
-          <Field label="Nombre"><input value={d.customer_name} onChange={(e) => setD({ ...d, customer_name: onlyLetters(e.target.value) })} /></Field>
-          <Field label="DNI"><input inputMode="numeric" value={d.customer_dni} onChange={(e) => setD({ ...d, customer_dni: e.target.value.replace(/\D/g, '') })} /></Field>
-          <Field label="Celular"><input inputMode="tel" value={d.customer_phone} onChange={(e) => setD({ ...d, customer_phone: e.target.value.replace(/[^\d+\s]/g, '') })} /></Field>
-          <Field label="Correo"><input type="email" value={d.customer_email} onChange={(e) => setD({ ...d, customer_email: e.target.value })} /></Field>
-          <Field label="N.º de orden Shalom"><input value={d.shalom_order} onChange={(e) => setD({ ...d, shalom_order: e.target.value })} /></Field>
-          <Field label="Serie Shalom"><input value={d.shalom_serial} onChange={(e) => setD({ ...d, shalom_serial: e.target.value })} /></Field>
-          <Field label="Clave de recojo" hint="Se muestra al cliente solo con el pago completo"><input value={d.pickup_key} onChange={(e) => setD({ ...d, pickup_key: e.target.value })} /></Field>
-          <Field label="Garantía hasta"><input type="date" value={d.warranty_until} onChange={(e) => setD({ ...d, warranty_until: e.target.value })} /></Field>
-          <Field label="Código Shalom"><input value={d.shalom_code} onChange={(e) => setD({ ...d, shalom_code: e.target.value })} /></Field>
-          <Field label="Destino Shalom" hint="Ej. SHALOM PIURA / PIURA / 26 DE OCTUBRE"><input value={d.shalom_destination} onChange={(e) => setD({ ...d, shalom_destination: e.target.value })} /></Field>
-        </div>
-        <h4 style={{ marginTop: '1rem' }}>Para el certificado de garantía</h4>
-        <div className="cols">
-          <Field label="N.º de serie del equipo"><input value={d.product_serial} onChange={(e) => setD({ ...d, product_serial: e.target.value })} /></Field>
-          <Field label="Comprobante" hint="Ej. Boleta EB01-10"><input value={d.receipt_ref} onChange={(e) => setD({ ...d, receipt_ref: e.target.value })} /></Field>
-          <Field label="Fecha de compra" hint="Si lo dejas vacío se usa la fecha del pedido"><input type="date" value={d.purchase_date} onChange={(e) => setD({ ...d, purchase_date: e.target.value })} /></Field>
-        </div>
-        <h4 style={{ marginTop: '1rem' }}>Boleta, rótulo y ticket de Shalom</h4>
-        <div className="cols">
-          <Field label="Boleta de compra"><OrderDoc orderId={o.id} value={d.receipt_url} onChange={(u) => setD({ ...d, receipt_url: u })} /></Field>
-          <Field label="Rótulo"><OrderDoc orderId={o.id} value={d.shalom_label_url} onChange={(u) => setD({ ...d, shalom_label_url: u })} /></Field>
-          <Field label="Ticket"><OrderDoc orderId={o.id} value={d.shalom_ticket_url} onChange={(u) => setD({ ...d, shalom_ticket_url: u })} /></Field>
-        </div>
-        <small className="muted">Después de subir un archivo pulsa «Guardar datos».</small>
-        <Field label="Nota interna (el cliente no la ve)"><textarea value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} /></Field>
-        <button className="btn primary" disabled={busy} onClick={saveData}>Guardar datos</button>
+            <form className="od-card" onSubmit={addEvent}>
+              <h4>Agregar etapa</h4>
+              <div className="od-grid">
+                <Field label="Etapa">
+                  <Select value={ev.stage} onChange={(e) => setEv({ ...ev, stage: e.target.value })}>
+                    {STAGES.map((s) => <option key={s}>{s}</option>)}
+                  </Select>
+                </Field>
+                {ev.stage === STAGES[STAGES.length - 1] && <Field label="Nombre de la etapa"><input value={ev.label} onChange={(e) => setEv({ ...ev, label: e.target.value })} /></Field>}
+                <Field label="¿Ya ocurrió?">
+                  <Select value={ev.planned ? 'p' : 'd'} onChange={(e) => setEv({ ...ev, planned: e.target.value === 'p' })}>
+                    <option value="d">Sí, ya ocurrió</option>
+                    <option value="p">No, es una fecha prevista</option>
+                  </Select>
+                </Field>
+                {ev.planned
+                  ? <Field label="Fecha prevista"><input type="date" value={ev.eta} onChange={(e) => setEv({ ...ev, eta: e.target.value })} /></Field>
+                  : <Field label="Fecha y hora real" hint="Vacío = ahora"><input type="datetime-local" value={ev.at} onChange={(e) => setEv({ ...ev, at: e.target.value })} /></Field>}
+              </div>
+              <Field label="Mensaje para el cliente (opcional)"><input value={ev.note} onChange={(e) => setEv({ ...ev, note: e.target.value })} /></Field>
+              <Field label="Rótulo o ticket (imagen o PDF)" hint="Se guarda en alta resolución, con zoom nítido"><FilePick file={ev.file} onChange={(f) => setEv({ ...ev, file: f })} /></Field>
+              <div className="od-actions"><span className="od-spacer" /><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Agregar etapa'}</button></div>
+            </form>
+          </div>
+        )}
+
+        {tab === 'datos' && (
+          <div className="od-pane">
+            <div className="od-card">
+              <h4>Cliente</h4>
+              <div className="od-grid">
+                <Field label="Nombre"><input value={d.customer_name} onChange={sd('customer_name', onlyLetters)} /></Field>
+                <Field label="DNI"><input inputMode="numeric" value={d.customer_dni} onChange={sd('customer_dni', (v) => v.replace(/\D/g, ''))} /></Field>
+                <Field label="Celular"><input inputMode="tel" value={d.customer_phone} onChange={sd('customer_phone', (v) => v.replace(/[^\d+\s]/g, ''))} /></Field>
+                <Field label="Correo"><input type="email" value={d.customer_email} onChange={sd('customer_email')} /></Field>
+              </div>
+            </div>
+
+            <div className="od-card">
+              <h4>Envío con Shalom</h4>
+              <div className="od-grid">
+                <Field label="N.º de orden"><input value={d.shalom_order} onChange={sd('shalom_order')} /></Field>
+                <Field label="Serie"><input value={d.shalom_serial} onChange={sd('shalom_serial')} /></Field>
+                <Field label="Código"><input value={d.shalom_code} onChange={sd('shalom_code')} /></Field>
+                <Field label="Clave de recojo" hint="Se muestra al cliente solo con el pago completo"><input value={d.pickup_key} onChange={sd('pickup_key')} /></Field>
+              </div>
+              <Field label="Destino" hint="Ej. SHALOM PIURA / PIURA / 26 DE OCTUBRE"><input value={d.shalom_destination} onChange={sd('shalom_destination')} /></Field>
+            </div>
+
+            <div className="od-card">
+              <h4>Certificado de garantía</h4>
+              <div className="od-grid">
+                <Field label="N.º de serie del equipo"><input value={d.product_serial} onChange={sd('product_serial')} /></Field>
+                <Field label="Comprobante" hint="Ej. Boleta EB01-10"><input value={d.receipt_ref} onChange={sd('receipt_ref')} /></Field>
+                <Field label="Fecha de compra" hint="Vacío = fecha del pedido"><input type="date" value={d.purchase_date} onChange={sd('purchase_date')} /></Field>
+                <Field label="Garantía hasta"><input type="date" value={d.warranty_until} onChange={sd('warranty_until')} /></Field>
+              </div>
+            </div>
+
+            <div className="od-card">
+              <h4>Documentos</h4>
+              <div className="od-docs">
+                <div><span>Boleta de compra</span><OrderDoc orderId={o.id} value={d.receipt_url} onChange={(u) => setD({ ...d, receipt_url: u })} /></div>
+                <div><span>Rótulo</span><OrderDoc orderId={o.id} value={d.shalom_label_url} onChange={(u) => setD({ ...d, shalom_label_url: u })} /></div>
+                <div><span>Ticket</span><OrderDoc orderId={o.id} value={d.shalom_ticket_url} onChange={(u) => setD({ ...d, shalom_ticket_url: u })} /></div>
+              </div>
+              <small className="muted">Después de subir un archivo pulsa «Guardar datos».</small>
+            </div>
+
+            <div className="od-card">
+              <Field label="Nota interna" hint="El cliente no la ve"><textarea value={d.notes} onChange={sd('notes')} /></Field>
+            </div>
+            <div className="od-save"><button type="button" className="btn primary big" disabled={busy} onClick={saveData}>Guardar datos</button></div>
+          </div>
+        )}
       </div>
     </Modal>
   )
@@ -445,7 +686,7 @@ function OrderDoc({ orderId, value, onChange }) {
     setBusy(false)
   }
   return (
-    <div className="row" style={{ margin: 0 }}>
+    <div className="od-doc">
       {value && <a className="link" href={value} target="_blank" rel="noreferrer">Ver archivo</a>}
       <label className="btn sm">{busy ? 'Subiendo…' : value ? 'Cambiar' : 'Subir imagen o PDF'}
         <input type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => pick(e.target.files[0])} />
