@@ -28,10 +28,19 @@ function Copy1({ value }) {
   const go = async () => {
     try { await navigator.clipboard.writeText(value); setOk(true); setTimeout(() => setOk(false), 1600) } catch {}
   }
-  return <button type="button" className="pm-cp" onClick={go} aria-label="Copiar">{ok ? <Check size={12} /> : <Copy size={12} />}{ok ? 'Copiado' : 'Copiar'}</button>
+  return <button type="button" className="pm-cp" onClick={go} aria-label="Copiar">{ok ? <Check size={12} /> : <Copy size={12} />}<span>{ok ? 'Copiado' : 'Copiar'}</span></button>
 }
 
 const hasData = (m) => !!(m.account_number || m.cci || m.qr_url || m.holder)
+
+function Fld({ label, value }) {
+  return (
+    <div className="pm-f">
+      <small>{label}</small>
+      <div><b>{value}</b><Copy1 value={value} /></div>
+    </div>
+  )
+}
 
 function Details({ g }) {
   const items = g.items.filter(hasData)
@@ -40,11 +49,11 @@ function Details({ g }) {
     <div className="pm-det">
       {items.map((m) => (
         <div className="pm-acc" key={m.id}>
-          <div>
+          <div className="pm-info">
             <h4>{m.label}</h4>
-            {m.holder && <div className="pm-row">Titular: <b>{m.holder}</b></div>}
-            {m.account_number && <div className="pm-row">{m.kind === 'transferencia' ? 'Cuenta' : 'Número'}: <b>{m.account_number}</b><Copy1 value={m.account_number} /></div>}
-            {m.cci && <div className="pm-row">CCI: <b>{m.cci}</b><Copy1 value={m.cci} /></div>}
+            {m.holder && <div className="pm-f plain"><small>Titular</small><div><b>{m.holder}</b></div></div>}
+            {m.account_number && <Fld label={m.kind === 'transferencia' ? 'Número de cuenta' : 'Número'} value={m.account_number} />}
+            {m.cci && <Fld label="CCI" value={m.cci} />}
           </div>
           {m.qr_url && <img className="pm-qr" src={m.qr_url} alt={`QR de ${m.label}`} loading="lazy" />}
         </div>

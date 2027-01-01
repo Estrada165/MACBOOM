@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, CircleAlert, CircleCheck, Copy, FileText, MessageCircle, MessageSquareReply, RefreshCw, Sparkles, Zap } from 'lucide-react'
+import { BarChart3, Check, CircleAlert, CircleCheck, Copy, FileText, MessageCircle, MessageSquareReply, RefreshCw, Sparkles, Zap } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { money } from '../../lib/format'
 import { friendly, ok } from './ui'
@@ -8,13 +8,38 @@ const TASKS = [
   { id: 'descripcion', title: 'Mejorar la descripción', sub: 'Texto para la ficha del equipo', Icon: FileText, product: true, apply: true },
   { id: 'whatsapp', title: 'Publicación para WhatsApp o redes', sub: 'Para anunciar un equipo', Icon: MessageCircle, product: true, emoji: true },
   { id: 'responder', title: 'Responder a un cliente', sub: 'Pega su mensaje y recibe una propuesta', Icon: MessageSquareReply, message: true, emoji: true },
+  { id: 'analisis', title: 'Analizar mi negocio', sub: 'Pregunta por ventas, pedidos o stock', Icon: BarChart3, question: true },
 ]
+const IDEAS = ['¿Cómo van mis ventas por mes?', '¿Qué equipo se pide más?', '¿Cuántos pedidos hay por estado?', '¿Cuánto stock tengo por categoría?', '¿Qué me conviene publicar esta semana?']
 const TONES = [['cercano', 'Cercano'], ['formal', 'Formal'], ['corto', 'Corto'], ['detallado', 'Detallado'], ['vendedor', 'Vendedor']]
 
 const describe = (p) => {
   const specs = Array.isArray(p.specs) ? p.specs.map((s) => (Array.isArray(s) ? s.join(': ') : String(s))).join(', ') : Object.values(p.specs || {}).join(', ')
   const batt = p.battery_health != null ? `, batería ${p.battery_health}%${p.battery_cycles != null ? ` con ${p.battery_cycles} ciclos` : ''}` : ''
   return `${p.title}. Precio ${money(p.price)}. ${specs}${batt}. ${p.description ? `Descripción actual: ${p.description}` : ''}`.trim()
+}
+
+function Chart({ c }) {
+  const W = 560, H = 230, L = 44, B = 42, T = 14, R = 10
+  const max = Math.max(...c.values, 1)
+  const n = c.values.length
+  const bw = (W - L - R) / n
+  const x = (i) => L + bw * i + bw / 2
+  const y = (v) => T + (H - T - B) * (1 - v / max)
+  const fmt = (v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 100) / 10}k` : String(Math.round(v * 100) / 100))
+  const ticks = [0, 0.5, 1].map((k) => max * k)
+  return (
+    <figure className="an-chart">
+      <figcaption>{c.title}{c.unit ? ` · ${c.unit}` : ''}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={c.title}>
+        {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="gl" /><text x={L - 6} y={y(t) + 4} textAnchor="end" className="ax">{fmt(t)}</text></g>)}
+        {c.type === 'line'
+          ? <><polyline className="ln" fill="none" points={c.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />{c.values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="4" className="dt"><title>{`${c.labels[i]}: ${fmt(v)}`}</title></circle>)}</>
+          : c.values.map((v, i) => <g key={i}><rect x={x(i) - Math.min(bw * 0.36, 26)} y={y(v)} width={Math.min(bw * 0.72, 52)} height={Math.max(2, H - B - y(v))} rx="6" className="bar"><title>{`${c.labels[i]}: ${fmt(v)}`}</title></rect><text x={x(i)} y={y(v) - 5} textAnchor="middle" className="vl">{fmt(v)}</text></g>)}
+        {c.labels.map((l, i) => <text key={i} x={x(i)} y={H - B + 16} textAnchor="middle" className="ax">{l.length > 9 && n > 6 ? `${l.slice(0, 8)}…` : l}</text>)}
+      </svg>
+    </figure>
+  )
 }
 
 function GeminiCheck() {
@@ -65,6 +90,8 @@ export default function AssistantTab({ flash }) {
   const [message, setMessage] = useState('')
   const [extra, setExtra] = useState('')
   const [out, setOut] = useState('')
+  const [chart, setChart] = useState(null)
+  const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [copied, setCopied] = useState(false)
@@ -73,21 +100,21 @@ export default function AssistantTab({ flash }) {
     supabase.from('products').select('id,title,price,specs,description,battery_health,battery_cycles').order('created_at', { ascending: false }).then(({ data }) => setProducts(data || []))
   }, [])
   const prod = useMemo(() => products.find((p) => p.id === pid), [products, pid])
-  const pick = (t) => { setTask(t); setOut(''); setErr(''); setTone(t.id === 'whatsapp' ? 'vendedor' : 'cercano') }
-  const ready = (!task.product || prod) && (!task.message || message.trim().length > 2)
+  const pick = (t) => { setTask(t); setOut(''); setChart(null); setErr(''); setTone(t.id === 'whatsapp' ? 'vendedor' : 'cercano') }
+  const ready = (!task.product || prod) && (!task.message || message.trim().length > 2) && (!task.question || question.trim().length > 2)
 
   const run = async () => {
-    setBusy(true); setErr(''); setOut('')
+    setBusy(true); setErr(''); setOut(''); setChart(null)
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const r = await fetch('/api/admin-assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
-        body: JSON.stringify({ action: task.id, tone, emojis: task.emoji ? emojis : false, product: prod ? describe(prod) : '', message, extra }),
+        body: JSON.stringify({ action: task.id, tone, emojis: task.emoji ? emojis : false, product: prod ? describe(prod) : '', message, extra, question }),
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(j.error === 'sin_clave' ? 'Falta GEMINI_API_KEY en Vercel (sin VITE_) y volver a desplegar.' : j.error || 'No se pudo generar el texto')
-      setOut(j.text)
+      setOut(j.text); setChart(j.chart || null)
     } catch (e) { setErr(e.message) }
     setBusy(false)
   }
@@ -126,20 +153,33 @@ export default function AssistantTab({ flash }) {
             </label>
           </>
         )}
-        <div className="fld"><span>Tono</span>
+        {task.question && (
+          <>
+            <label className="fld"><span>Tu pregunta</span><textarea rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ej.: ¿Cómo van mis ventas por mes?" maxLength={400} /></label>
+            <div className="an-ideas">{IDEAS.map((i) => <button key={i} type="button" className="pill" onClick={() => setQuestion(i)}>{i}</button>)}</div>
+            <p className="adm-hint">El asistente lee un resumen de tus pedidos, pagos, equipos y usuarios. No recibe nombres, DNI, teléfonos ni correos de clientes. Puede mostrarte gráficas, pero no genera fotos.</p>
+          </>
+        )}
+        {!task.question && <div className="fld"><span>Tono</span>
           <div className="pills adm-seg" role="radiogroup" aria-label="Tono">
             {TONES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tone === k} className={`pill ${tone === k ? 'on' : ''}`} onClick={() => setTone(k)}>{l}</button>)}
           </div>
-        </div>
+        </div>}
         {task.emoji && (
           <button type="button" className={`adm-switch ${emojis ? 'on' : ''}`} role="switch" aria-checked={emojis} onClick={() => setEmojis(!emojis)}><i /><span>{emojis ? 'Con emojis' : 'Sin emojis'}</span></button>
         )}
-        <label className="fld"><span>Indicaciones extra (opcional)</span><input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Ej.: menciona que incluye mouse de regalo" maxLength={300} /></label>
+        {!task.question && <label className="fld"><span>Indicaciones extra (opcional)</span><input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Ej.: menciona que incluye mouse de regalo" maxLength={300} /></label>}
         <div className="row adm-actions">
-          <button type="button" className="btn primary" disabled={busy || !ready} onClick={run}><Sparkles size={16} /> {busy ? 'Escribiendo…' : out ? 'Generar de nuevo' : 'Generar texto'}</button>
+          <button type="button" className="btn primary" disabled={busy || !ready} onClick={run}><Sparkles size={16} /> {busy ? (task.question ? 'Analizando…' : 'Escribiendo…') : task.question ? (out ? 'Preguntar de nuevo' : 'Analizar') : out ? 'Generar de nuevo' : 'Generar texto'}</button>
         </div>
         {err && <p className="notice" role="alert">{err}</p>}
-        {out && (
+        {out && task.question && (
+          <div className="adm-result an-res">
+            <p className="an-txt">{out}</p>
+            {chart && <Chart c={chart} />}
+          </div>
+        )}
+        {out && !task.question && (
           <div className="adm-result">
             <textarea rows={9} value={out} onChange={(e) => setOut(e.target.value)} aria-label="Texto generado (puedes editarlo)" />
             <div className="row adm-actions">

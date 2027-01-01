@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ImagePlus } from 'lucide-react'
 import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { useSite } from '../../lib/site'
@@ -33,7 +34,7 @@ export default function SettingsTab({ flash, gifts, methods, categories, tags = 
 
       <section className="glass panel span2">
         <h2>Medios de pago</h2>
-        <p className="muted">Los activos se muestran con su logo en el pie de página. El número de cuenta y el QR solo los ve el cliente dentro de su seguimiento, cuando le queda saldo por pagar.</p>
+        <p className="muted">Los activos se muestran con su logo en el pie de página. Al tocar un medio en el pedido, el cliente ve su titular, número, CCI y QR (requiere el SQL 012). Dos cuentas del mismo banco (soles y dólares) se agrupan bajo un solo nombre.</p>
         <div className="rows">
           {methods.map((m) => <MethodRow key={m.id} m={m} run={run} />)}
         </div>
@@ -68,8 +69,13 @@ function MethodRow({ m, run }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const dirty = JSON.stringify(f) !== JSON.stringify(m)
   return (
-    <div className="item mrow" style={{ display: 'block' }}>
-      <div className="cols mr-a">
+    <div className={`item mrow2 ${f.active ? '' : 'off'}`}>
+      <header className="mr-h">
+        <span className="mr-logo">{f.logo_url ? <img src={f.logo_url} alt="" /> : <ImagePlus size={18} />}</span>
+        <div className="mr-t"><b>{f.label || 'Medio de pago'}</b><small>{KINDS[f.kind] || f.kind}{f.active ? '' : ' · oculto para clientes'}</small></div>
+        <label className="chk mr-act"><input type="checkbox" checked={f.active} onChange={set('active')} /> Activo</label>
+      </header>
+      <div className="mr-grid">
         <Field label="Tipo"><Select value={f.kind} onChange={set('kind')}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Nombre visible"><input value={f.label} onChange={set('label')} /></Field>
         <Field label="Titular"><input value={f.holder || ''} onChange={set('holder')} /></Field>
@@ -77,20 +83,17 @@ function MethodRow({ m, run }) {
         <Field label="CCI"><input value={f.cci || ''} onChange={set('cci')} /></Field>
         <Field label="Orden"><input type="number" value={f.sort} onChange={set('sort')} /></Field>
       </div>
-      <div className="cols mr-b" style={{ marginTop: '.6rem' }}>
-        <Field label="Logo"><ImageField value={f.logo_url} onChange={(v) => setF({ ...f, logo_url: v })} folder="pagos" label="Subir logo" spec={{ w: 256, h: 256, min: 128, note: 'PNG con fondo transparente, cuadrado. Se ve pequeño (30 px).' }} /></Field>
-        <Field label="Código QR"><ImageField value={f.qr_url} onChange={(v) => setF({ ...f, qr_url: v })} folder="pagos" label="Subir QR" spec={{ w: 600, h: 600, min: 400, note: 'Cuadrado, fondo blanco, sin bordes extra.' }} /></Field>
+      <div className="mr-media">
+        <Field label="Logo"><ImageField compact value={f.logo_url} onChange={(v) => setF({ ...f, logo_url: v })} folder="pagos" label="Subir logo" spec={{ w: 256, h: 256, min: 128, note: 'PNG transparente' }} /></Field>
+        <Field label="Código QR"><ImageField compact value={f.qr_url} onChange={(v) => setF({ ...f, qr_url: v })} folder="pagos" label="Subir QR" spec={{ w: 600, h: 600, min: 400, note: 'cuadrado, fondo blanco' }} /></Field>
       </div>
-      <div className="row" style={{ marginTop: '.7rem', justifyContent: 'space-between' }}>
-        <label className="chk"><input type="checkbox" checked={f.active} onChange={set('active')} /> Activo (visible para clientes)</label>
-        <span className="row">
-          <button className="btn sm primary" disabled={!dirty} onClick={() => run(async () => ok(await supabase.from('payment_methods').update({
-            kind: f.kind, label: f.label.trim(), holder: txt(f.holder), account_number: txt(f.account_number), cci: txt(f.cci),
-            logo_url: f.logo_url || null, qr_url: f.qr_url || null, sort: Number(f.sort) || 0, active: f.active,
-          }).eq('id', m.id)), 'Medio de pago guardado')}>Guardar</button>
-          <button className="btn sm ghost" onClick={() => confirm('¿Eliminar este medio de pago?') && run(async () => ok(await supabase.from('payment_methods').delete().eq('id', m.id)), 'Medio eliminado')}>Eliminar</button>
-        </span>
-      </div>
+      <footer className="mr-f">
+        <button className="btn sm primary" disabled={!dirty} onClick={() => run(async () => ok(await supabase.from('payment_methods').update({
+          kind: f.kind, label: f.label.trim(), holder: txt(f.holder), account_number: txt(f.account_number), cci: txt(f.cci),
+          logo_url: f.logo_url || null, qr_url: f.qr_url || null, sort: Number(f.sort) || 0, active: f.active,
+        }).eq('id', m.id)), 'Medio de pago guardado')}>Guardar</button>
+        <button className="btn sm ghost" onClick={() => confirm('¿Eliminar este medio de pago?') && run(async () => ok(await supabase.from('payment_methods').delete().eq('id', m.id)), 'Medio eliminado')}>Eliminar</button>
+      </footer>
     </div>
   )
 }
@@ -119,14 +122,16 @@ function CategoryRow({ c, run }) {
   const [f, setF] = useState(c)
   const dirty = f.name !== c.name || Number(f.sort) !== c.sort || f.active !== c.active || (f.image_url || null) !== (c.image_url || null)
   return (
-    <div className="item rowcard cat-row">
-      <div className="cols" style={{ flex: 1 }}>
+    <div className="item catr">
+      <div className="catr-img"><ImageField compact value={f.image_url} onChange={(v) => setF({ ...f, image_url: v })} folder="categorias" label="Subir foto" spec={{ w: 1400, h: 1000, min: 1000, note: 'sujeto al centro' }} /></div>
+      <div className="catr-f">
         <Field label="Nombre"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Orden"><input type="number" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} /></Field>
-        <Field label="Foto de portada"><ImageField value={f.image_url} onChange={(v) => setF({ ...f, image_url: v })} folder="categorias" label="Subir foto" spec={{ w: 1400, h: 1000, min: 1000, note: 'Se muestra como mosaico (PC 603×480 la grande). Sujeto al centro; el nombre va sobre la foto.' }} /></Field>
-        <label className="chk" style={{ alignSelf: 'end', minHeight: 44 }}><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Visible</label>
+        <div className="catr-a">
+          <label className="chk"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Visible</label>
+          <button className="btn sm primary" disabled={!dirty} onClick={() => run(async () => ok(await supabase.from('categories').update({ name: f.name.trim(), sort: Number(f.sort) || 0, active: f.active, image_url: f.image_url || null }).eq('id', c.id)), 'Categoría guardada')}>Guardar</button>
+        </div>
       </div>
-      <button className="btn sm primary" disabled={!dirty} onClick={() => run(async () => ok(await supabase.from('categories').update({ name: f.name.trim(), sort: Number(f.sort) || 0, active: f.active, image_url: f.image_url || null }).eq('id', c.id)), 'Categoría guardada')}>Guardar</button>
     </div>
   )
 }
@@ -208,18 +213,22 @@ function TagRow({ t, run }) {
   const [f, setF] = useState(t)
   const dirty = f.name !== t.name || f.color !== t.color
   return (
-    <div className="item tag-row">
-      <span className={`tag c-${f.color} on`}>{f.name || 'Etiqueta'}</span>
-      <input value={f.name} maxLength={30} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Nombre" />
-      <Select value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })}>
-        {Object.entries(TAG_COLORS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-      </Select>
+    <div className="item tagr">
+      <div className="tagr-p"><span className={`tag c-${f.color} on`}>{f.name || 'Etiqueta'}</span></div>
+      <div className="tagr-f">
+        <input value={f.name} maxLength={30} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Nombre" />
+        <Select value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })}>
+          {Object.entries(TAG_COLORS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Select>
+      </div>
+      <div className="tagr-a">
       <button className="btn sm" disabled={!dirty || !f.name.trim()} onClick={() => run(async () => ok(await supabase.from('tags').update({ name: f.name.trim(), color: f.color }).eq('id', t.id)), 'Etiqueta guardada')}>Guardar</button>
       <button className="btn sm ghost" onClick={() => confirm('¿Eliminar esta etiqueta? Se quitará de los equipos que la usen.') && run(async () => {
         ok(await supabase.from('tags').delete().eq('id', t.id))
         const { data } = await supabase.from('products').select('id,tag_ids').contains('tag_ids', [t.id])
         for (const p of data || []) await supabase.from('products').update({ tag_ids: p.tag_ids.filter((x) => x !== t.id) }).eq('id', p.id)
       }, 'Etiqueta eliminada')}>Quitar</button>
+      </div>
     </div>
   )
 }

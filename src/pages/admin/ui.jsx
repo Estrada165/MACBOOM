@@ -152,15 +152,14 @@ export function SizeGuide({ spec, dims }) {
   if (!spec) return null
   const small = dims && spec.min && dims[0] < spec.min
   return (
-    <div className={`sz ${small ? 'warn' : ''}`}>
-      <b>Medida ideal: {spec.w} × {spec.h} px</b>
-      {spec.note && <span>{spec.note}</span>}
-      {dims && <em>{small ? `Tu imagen mide ${dims[0]} × ${dims[1]} px: es pequeña y puede verse borrosa.` : `Tu imagen: ${dims[0]} × ${dims[1]} px · bien.`}</em>}
-    </div>
+    <p className={`sz ${small ? 'warn' : ''}`}>
+      <b>Ideal {spec.w}×{spec.h} px</b>{spec.note ? ` · ${spec.note}` : ''}
+      {dims && <em>{small ? ` · Tu imagen: ${dims[0]}×${dims[1]} px (pequeña, puede verse borrosa)` : ` · Tu imagen: ${dims[0]}×${dims[1]} px ✓`}</em>}
+    </p>
   )
 }
 
-export function ImageField({ value, onChange, folder, label = 'Subir imagen', spec }) {
+export function ImageField({ value, onChange, folder, label = 'Subir imagen', spec, compact }) {
   const [dims, setDims] = useState(null)
   const input = useRef(null)
   const [busy, setBusy] = useState(false)
@@ -178,7 +177,7 @@ export function ImageField({ value, onChange, folder, label = 'Subir imagen', sp
     if (input.current) input.current.value = ''
   }
   return (
-    <div className="imgf">
+    <div className={`imgf${compact ? ' compact' : ''}`}>
       <button type="button" className={`imgf-prev ${value ? 'has' : ''}`} onClick={() => input.current?.click()} disabled={busy} aria-label={value ? 'Cambiar imagen' : label}>
         {value ? <img src={value} alt="" onLoad={(e) => setDims([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])} /> : <ImagePlus size={22} />}
       </button>

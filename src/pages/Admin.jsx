@@ -25,7 +25,7 @@ const TABS = [
   ['ofertas', 'Ofertas', Percent, 'Campañas con fecha y hora'],
   ['resenas', 'Reseñas', Star, 'Opiniones de tus clientes'],
   ['usuarios', 'Usuarios', Users, 'Cuentas y compras'],
-  ['asistente', 'Asistente', Sparkles, 'Textos con IA'],
+  ['asistente', 'Asistente', Sparkles, 'Textos y análisis con IA'],
   ['contenido', 'Contenido', ListChecks, 'Plantillas y ejemplos'],
   ['compartir', 'Compartir', QrCode, 'Código QR del catálogo'],
   ['ajustes', 'Ajustes', Settings, 'Tienda, pagos y regalos'],
