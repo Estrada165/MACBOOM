@@ -3192,3 +3192,5 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
   .rows:has(.tag-row){grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:400px){.tag-row{display:flex;flex-wrap:wrap}.tag-row>*{flex:1 1 120px;min-width:0}.tag-row>:first-child{flex-basis:100%}}
+@media (max-width:400px){.adm-body .item.tag-row{display:flex;flex-wrap:wrap}.adm-body .item.tag-row>*{flex:1 1 110px;min-width:0}.adm-body .item.tag-row>:first-child{flex-basis:100%}.set-page .rows:has(.tag-row){grid-template-columns:minmax(0,1fr)}}
+@media (max-width:400px){.adm-body .item.tag-row .btn{flex:0 0 auto}.adm-body .item.tag-row .tagc{max-width:100%;overflow:hidden;text-overflow:ellipsis}.adm-body .item.tag-row>*{flex-basis:96px}}
