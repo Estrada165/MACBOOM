@@ -3180,3 +3180,15 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 .sz em{font-style:normal;color:#1d8a52;font-weight:600}
 .sz.warn{border-color:#e0a24a;background:color-mix(in srgb,#e0a24a 10%,var(--surface-2))}
 .sz.warn em{color:#b36a00}
+.set-grid>*,.imgf{min-width:0}
+.sz{overflow-wrap:anywhere}
+@media (max-width:520px){.set-grid.g4.imgs{grid-template-columns:1fr}.set-grid.imgs .imgf-prev{width:96px;height:96px}}
+@media (max-width:860px){.set-page{grid-template-columns:minmax(0,1fr)}.set-page>*{min-width:0}}
+@media (max-width:520px){.set-grid.g4,.set-grid.g4.imgs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){
+  .tag-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .tag-row>*{min-width:0}
+  .tag-row>:first-child{grid-column:1/-1}
+  .rows:has(.tag-row){grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:400px){.tag-row{display:flex;flex-wrap:wrap}.tag-row>*{flex:1 1 120px;min-width:0}.tag-row>:first-child{flex-basis:100%}}
