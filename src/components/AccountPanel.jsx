@@ -46,8 +46,12 @@ export default function AccountPanel({ session }) {
   const [isAdm, setIsAdm] = useState(false)
   useEffect(() => { supabase.from('profiles').select('role').eq('id', user.id).maybeSingle().then(({ data }) => setIsAdm(data?.role === 'admin')) }, [user.id])
   const qs = q.get('s') === 'notificaciones' ? 'app' : q.get('s')
-  const sec = FLAT.some(([k]) => k === qs) ? qs : 'seguimiento'
-  const go = (k) => setQ(k === 'seguimiento' ? {} : { s: k }, { replace: true })
+  // Un administrador no compra: su cuenta solo muestra datos, contraseña, app y el acceso al panel
+  const groups = isAdm ? GROUPS.filter(([g]) => g !== 'Compras') : GROUPS
+  const flat = groups.flatMap(([, l]) => l)
+  const home = isAdm ? 'datos' : 'seguimiento'
+  const sec = flat.some(([k]) => k === qs) ? qs : home
+  const go = (k) => setQ(k === home ? {} : { s: k }, { replace: true })
   const label = shownName || user.email.split('@')[0]
 
   useEffect(() => { const nav = document.querySelector('.acc-nav'); const on = nav?.querySelector('.on'); if (nav && on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }) }, [sec])
@@ -62,7 +66,7 @@ export default function AccountPanel({ session }) {
           <small>{user.email}</small>
         </div>
         <nav className="acc-nav" aria-label="Mi cuenta">
-          {GROUPS.map(([g, items]) => (
+          {groups.map(([g, items]) => (
             <div className="acc-grp" key={g} role="group" aria-label={g}>
               <p>{g}</p>
               {items.map(([k, name, sub, Icon]) => (
