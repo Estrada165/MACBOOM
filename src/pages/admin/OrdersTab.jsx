@@ -1,3 +1,4 @@
+import { onlyLetters } from '../../lib/input'
 import { trackingToCustomer } from '../../lib/waText'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Select from '../../components/ui/Select'
@@ -141,9 +142,9 @@ function NewOrder({ flash, onClose, onCreated }) {
           <input type="number" min="0" step="0.01" value={f.agreed_price} onChange={set('agreed_price')} />
         </Field>
         <div className="cols">
-          <Field label="Nombre del cliente"><input required value={f.customer_name} onChange={set('customer_name')} /></Field>
+          <Field label="Nombre del cliente"><input required value={f.customer_name} onChange={(e) => setF({ ...f, customer_name: onlyLetters(e.target.value) })} /></Field>
           <Field label="DNI" hint="Lo pedirá el cliente para ver su seguimiento"><input inputMode="numeric" required pattern="[0-9]{8,12}" value={f.customer_dni} onChange={(e) => setF({ ...f, customer_dni: e.target.value.replace(/\D/g, '') })} /></Field>
-          <Field label="Celular / WhatsApp"><input inputMode="tel" value={f.customer_phone} onChange={set('customer_phone')} /></Field>
+          <Field label="Celular / WhatsApp"><input inputMode="tel" value={f.customer_phone} onChange={(e) => setF({ ...f, customer_phone: e.target.value.replace(/[^\d+\s]/g, '') })} /></Field>
           <Field label="Correo" hint="Vincula el pedido a su cuenta cuando entre con ese correo"><input type="email" value={f.customer_email} onChange={set('customer_email')} /></Field>
         </div>
         <Field label="Nota interna (el cliente no la ve)"><textarea value={f.notes} onChange={set('notes')} /></Field>
@@ -344,9 +345,9 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
       <div className="sect">
         <h4>Datos del cliente, envío y notas</h4>
         <div className="cols">
-          <Field label="Nombre"><input value={d.customer_name} onChange={(e) => setD({ ...d, customer_name: e.target.value })} /></Field>
+          <Field label="Nombre"><input value={d.customer_name} onChange={(e) => setD({ ...d, customer_name: onlyLetters(e.target.value) })} /></Field>
           <Field label="DNI"><input inputMode="numeric" value={d.customer_dni} onChange={(e) => setD({ ...d, customer_dni: e.target.value.replace(/\D/g, '') })} /></Field>
-          <Field label="Celular"><input value={d.customer_phone} onChange={(e) => setD({ ...d, customer_phone: e.target.value })} /></Field>
+          <Field label="Celular"><input inputMode="tel" value={d.customer_phone} onChange={(e) => setD({ ...d, customer_phone: e.target.value.replace(/[^\d+\s]/g, '') })} /></Field>
           <Field label="Correo"><input type="email" value={d.customer_email} onChange={(e) => setD({ ...d, customer_email: e.target.value })} /></Field>
           <Field label="N.º de orden Shalom"><input value={d.shalom_order} onChange={(e) => setD({ ...d, shalom_order: e.target.value })} /></Field>
           <Field label="Serie Shalom"><input value={d.shalom_serial} onChange={(e) => setD({ ...d, shalom_serial: e.target.value })} /></Field>

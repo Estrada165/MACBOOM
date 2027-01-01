@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Landmark, Smartphone, CreditCard } from 'lucide-react'
+import { CreditCard, Smartphone } from 'lucide-react'
 
 // Medios de pago aceptados. Si pones el logo oficial en /public/pay/<id>.png (o .svg) se muestra;
 // si no, se usa un ícono neutro.
 const METHODS = [
   { id: 'yape', name: 'Yape', Icon: Smartphone },
   { id: 'plin', name: 'Plin', Icon: Smartphone },
-  { id: 'transferencia', name: 'Transferencia', Icon: Landmark },
+  { id: 'transferencia', name: 'Transferencia', Icon: CreditCard },
 ]
 
 function Logo({ m }) {
@@ -25,7 +25,6 @@ export default function PayMethods() {
       <small>Medios de pago</small>
       <ul>
         {METHODS.map((m) => <li key={m.id}><Logo m={m} /><span>{m.name}</span></li>)}
-        <li className="pm-more"><CreditCard size={15} /><span>Otros, con tu asesor</span></li>
       </ul>
     </div>
   )

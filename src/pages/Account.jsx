@@ -1,3 +1,4 @@
+import { onlyLetters } from '../lib/input'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
@@ -190,7 +191,7 @@ function AuthScreen({ s, methods, recovery, onRecovered }) {
                 {mode === 'up' && (
                   <label className="fld">
                     <span>Tu nombre</span>
-                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Como quieres que te llamemos" autoComplete="name" maxLength={60} />
+                    <input value={name} onChange={(e) => setName(onlyLetters(e.target.value))} placeholder="Como quieres que te llamemos" autoComplete="name" maxLength={60} />
                   </label>
                 )}
                 {showEmail && (

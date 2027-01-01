@@ -1,6 +1,6 @@
 // Asistente del panel: redacta textos para el administrador. Solo administradores.
 // Gemini tiene límites del plan gratis: se reintenta con otro modelo y se avisa con claridad si se agota.
-import { body, limited, requireAdmin } from './_admin.js'
+import { ANON, SB_URL, SERVICE, body, limited, requireAdmin } from './_admin.js'
 
 const MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean)
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models'
@@ -36,16 +36,46 @@ async function gen(key, prompt) {
   throw last || { status: 502 }
 }
 
+async function probe(key) {
+  const out = []
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`${GEMINI}/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Responde solo con la palabra: listo' }] }], generationConfig: { maxOutputTokens: 20 } }),
+        signal: AbortSignal.timeout(12000),
+      })
+      const d = await r.json().catch(() => ({}))
+      out.push({ model, ok: r.ok, status: r.status, message: r.ok ? '' : String(d?.error?.message || '').slice(0, 180) })
+    } catch (e) {
+      out.push({ model, ok: false, status: 0, message: 'Sin respuesta de Gemini (tiempo agotado o sin conexión).' })
+    }
+  }
+  return out
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' })
   const key = process.env.GEMINI_API_KEY
-  if (!key) return res.status(503).json({ error: 'sin_clave' })
+  let b = {}
+  try { b = body(req) } catch {}
   try {
+    // Prueba de conexión: solo administradores. Explica qué falta sin mostrar ninguna clave.
+    if (b.action === 'test') {
+      const env = { supabase_url: !!SB_URL, supabase_anon: !!ANON, gemini_key: !!key, service_role: !!SERVICE }
+      if (!SB_URL || !ANON) return res.status(200).json({ env, stage: 'env' })
+      const admin = await requireAdmin(req)
+      if (!admin) return res.status(403).json({ error: 'No autorizado' })
+      if (limited(`at:${admin.id}`, 6)) return res.status(429).json({ error: 'Espera un minuto para volver a probar.' })
+      if (!key) return res.status(200).json({ env, stage: 'key' })
+      return res.status(200).json({ env, stage: 'gemini', shape: key.startsWith('AIza') && key.length >= 35, models: await probe(key) })
+    }
+    if (!key) return res.status(503).json({ error: 'sin_clave' })
     const admin = await requireAdmin(req)
     if (!admin) return res.status(403).json({ error: 'No autorizado' })
     if (limited(`as:${admin.id}`, 12)) return res.status(429).json({ error: 'Vas muy rápido. Espera un minuto.' })
-    const b = body(req)
     const make = ACTIONS[b.action]
     if (!make) return res.status(400).json({ error: 'Acción inválida' })
     const clip = (v, n) => String(v || '').slice(0, n)

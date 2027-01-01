@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Copy, FileText, MessageCircle, MessageSquareReply, RefreshCw, Sparkles } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, Copy, FileText, MessageCircle, MessageSquareReply, RefreshCw, Sparkles, Zap } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { money } from '../../lib/format'
 import { friendly, ok } from './ui'
@@ -15,6 +15,45 @@ const describe = (p) => {
   const specs = Array.isArray(p.specs) ? p.specs.map((s) => (Array.isArray(s) ? s.join(': ') : String(s))).join(', ') : Object.values(p.specs || {}).join(', ')
   const batt = p.battery_health != null ? `, batería ${p.battery_health}%${p.battery_cycles != null ? ` con ${p.battery_cycles} ciclos` : ''}` : ''
   return `${p.title}. Precio ${money(p.price)}. ${specs}${batt}. ${p.description ? `Descripción actual: ${p.description}` : ''}`.trim()
+}
+
+function GeminiCheck() {
+  const [res, setRes] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const run = async () => {
+    setBusy(true); setErr(''); setRes(null)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const r = await fetch('/api/admin-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ action: 'test' }) })
+      const j = await r.json().catch(() => ({}))
+      if (r.status === 404) throw new Error('La función no existe en este despliegue. En local no corre: pruébalo en la web publicada.')
+      if (!r.ok) throw new Error(j.error || `Error ${r.status}`)
+      setRes(j)
+    } catch (e) { setErr(e.message) }
+    setBusy(false)
+  }
+  const Row = ({ good, children }) => <li className={good ? 'ok' : 'bad'}>{good ? <CircleCheck size={17} /> : <CircleAlert size={17} />}<span>{children}</span></li>
+  const env = res?.env
+  const anyOk = res?.models?.some((m) => m.ok)
+  return (
+    <section className="adm-box gem">
+      <div className="adm-box-h">
+        <div><h2>Conexión con Gemini</h2><p>Comprueba que la clave y las variables de Vercel funcionan. No muestra ninguna clave.</p></div>
+        <button type="button" className="btn" onClick={run} disabled={busy}><Zap size={16} /> {busy ? 'Probando…' : 'Probar conexión'}</button>
+      </div>
+      {err && <p className="adm-err">{err}</p>}
+      {res && (
+        <ul className="gem-list">
+          <Row good={env.supabase_url && env.supabase_anon}>Supabase (SUPABASE_URL y clave pública): {env.supabase_url && env.supabase_anon ? 'configurado' : 'faltan variables en Vercel (SUPABASE_URL y SUPABASE_ANON_KEY, sin VITE_, o las VITE_ equivalentes)'}</Row>
+          {res.stage !== 'env' && <Row good={env.gemini_key}>GEMINI_API_KEY: {env.gemini_key ? (res.shape === false ? 'existe, pero no parece una clave de Google (debe empezar con AIza)' : 'configurada') : 'no llega al servidor. Créala en Vercel → Settings → Environment Variables (sin VITE_, para Production) y haz Redeploy'}</Row>}
+          <Row good={env.service_role}>SUPABASE_SERVICE_ROLE_KEY: {env.service_role ? 'configurada (contraseña temporal disponible)' : 'falta (solo afecta "Generar contraseña temporal")'}</Row>
+          {res.models?.map((m) => <Row key={m.model} good={m.ok}>{m.model}: {m.ok ? 'responde bien' : `error ${m.status}${m.message ? ` · ${m.message}` : ''}`}</Row>)}
+          {res.models && <li className={`gem-sum ${anyOk ? 'ok' : 'bad'}`}>{anyOk ? 'Todo listo: el asistente y MacAI ya pueden usar Gemini.' : 'Ningún modelo respondió. Revisa el mensaje de arriba: "API key not valid" = clave mal copiada; 429 = límite gratuito agotado; 403 = la API no está habilitada para esa clave.'}</li>}
+        </ul>
+      )}
+    </section>
+  )
 }
 
 export default function AssistantTab({ flash }) {
@@ -60,6 +99,7 @@ export default function AssistantTab({ flash }) {
 
   return (
     <>
+      <GeminiCheck />
       <div className="adm-tasks" role="tablist" aria-label="Qué quieres hacer">
         {TASKS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={task.id === t.id} className={`adm-task ${task.id === t.id ? 'on' : ''}`} onClick={() => pick(t)}>

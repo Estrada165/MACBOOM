@@ -1,3 +1,4 @@
+import { onlyDigits } from '../lib/input'
 import { trackingLinkMessage } from '../lib/waText'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -132,7 +133,7 @@ export default function Tracking() {
             <form className="glass form" onSubmit={submit}>
               <label>
                 Ingresa tu DNI para ver tu pedido
-                <input inputMode="numeric" autoComplete="off" maxLength={12} value={dni} onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))} placeholder="DNI del titular" required />
+                <input inputMode="numeric" autoComplete="off" maxLength={12} value={dni} onChange={(e) => setDni(onlyDigits(e.target.value, 12))} placeholder="DNI del titular" required />
               </label>
               <button className="btn primary big" disabled={state === 'loading' || dni.length < 8}>
                 {state === 'loading' ? 'Buscando…' : <>Ver mi pedido <ArrowRight size={18} /></>}

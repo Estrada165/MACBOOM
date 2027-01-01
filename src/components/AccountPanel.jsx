@@ -10,6 +10,7 @@ import { canPrompt, onInstallChange, promptInstall } from '../lib/install'
 import { useCart } from '../lib/cart'
 import Price from './ui/Price'
 import Modal from './ui/Modal'
+import { onlyLetters } from '../lib/input'
 import Photo from './Photo'
 import { CategoryArt } from './art/Devices'
 import { openContact } from '../lib/contact'
@@ -264,7 +265,7 @@ function Data({ user, onName }) {
         <section className="acc-card">
           <h3>Perfil</h3>
           <div className="acc-grid">
-            <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(e.target.value)} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
+            <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(onlyLetters(e.target.value))} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
             <label className="fld"><span>Nombre de usuario <em>(opcional)</em></span><input value={uname} onChange={(e) => setUname(e.target.value)} maxLength={24} autoComplete="username" placeholder="ej. carlos_e" /><small className="muted">Es el que verás en tu cuenta.</small></label>
           </div>
         </section>
@@ -273,7 +274,7 @@ function Data({ user, onName }) {
           <div className="acc-grid">
             <label className="fld"><span>Correo</span><span className="acc-ro"><Lock size={15} /><input value={user.email} disabled readOnly /></span><small className="muted">Es tu acceso: no se puede cambiar aquí.</small></label>
             <PhoneField id="acc-phone" value={phone} onChange={setPhone} label="Celular (opcional)" hint="Para avisarte de tu pedido." />
-            <label className="fld"><span>Ciudad</span><input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /><small className="muted">Se rellena sola cuando envías un pedido por WhatsApp.</small></label>
+            <label className="fld"><span>Ciudad</span><input value={city} onChange={(e) => setCity(onlyLetters(e.target.value))} maxLength={60} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /><small className="muted">Se rellena sola cuando envías un pedido por WhatsApp.</small></label>
           </div>
         </section>
         <Msg m={msg} />

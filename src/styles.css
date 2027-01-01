@@ -2772,3 +2772,75 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 .acc-tabs{justify-self:start;width:fit-content}
 .paym small{text-align:left}
 @media (max-width:520px){.paym li{font-size:.8rem;padding:4px 10px 4px 4px;gap:6px}.pm-logo{width:26px;height:26px}.paym ul{gap:6px}}
+
+/* Ronda 18 */
+:root{--line-3:rgba(15,20,35,.3)}
+:root[data-theme='dark']{--line-3:rgba(255,255,255,.38)}
+.cmp-heads,.cmp-sec,.cmp-slot,.cmp-ask,.cf-sum,.acc-lines li,.more-bar,.adm-box,.gem-list{border-color:var(--line-3)}
+
+/* medios de pago: una sola fila */
+.paym{gap:8px;padding:10px 12px}
+.paym ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.paym li{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;text-align:center;font-size:.78rem}
+.pm-logo{width:30px;height:30px}
+
+/* resumen del pedido: cantidad y total bien visibles */
+.cf-sum{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line-3)}
+.cf-sum span{display:grid;gap:1px}
+.cf-sum b{font-size:1.05rem}
+.cf-sum small{color:var(--muted)}
+.cf-sum strong{font-size:1.75rem;letter-spacing:-.02em;line-height:1}
+.drawer footer .total{align-items:baseline}
+.drawer footer .total .price{font-size:2rem}
+.acc-total .price{font-size:2rem}
+.acc-total{align-items:baseline}
+
+/* cerrar sesión (móvil) en rojo */
+.acc-out-m{color:#d93025;border-color:color-mix(in srgb,#d93025 55%,transparent);background:color-mix(in srgb,#d93025 9%,var(--surface))}
+
+/* catálogo: ver más / ver menos */
+.more-bar{display:grid;justify-items:center;gap:12px;margin-top:22px;padding:16px;border:1px solid var(--line-3);border-radius:20px;background:var(--surface)}
+.more-bar small{color:var(--muted)}
+.more-bar > div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* comparador como tabla delimitada */
+.cmp-vals{gap:0;align-items:stretch}
+.cmp-val{padding:.7rem .85rem;border-radius:0}
+.cmp-val + .cmp-val{border-left:1px solid var(--line-3)}
+.cmp-val.top{box-shadow:none}
+.cmp-row{padding:0 1.1rem;gap:0;align-items:stretch}
+.cmp-row + .cmp-row{border-top:1px solid var(--line-3)}
+.cmp-row h3{padding:.7rem .9rem .7rem 0;margin-right:.2rem;justify-content:center;border-right:1px solid var(--line-3)}
+.cmp-vals .cmp-val{align-content:center}
+.cmp-heads{gap:0;padding:0}
+.cmp-heads::before{display:block}
+.cmp-head{padding:1rem .9rem;border-left:1px solid var(--line-3)}
+.cmp-sec{border-top:1px solid var(--line-3)}
+.cmp-sec h2{border-bottom:1px solid var(--line-3)}
+@media (max-width:640px){
+  .cmp-heads::before{display:none}
+  .cmp-head{padding:.8rem .6rem}
+  .cmp-head:first-child{border-left:0}
+  .cmp-row{padding:0;border-top:1px solid var(--line-3)}
+  .cmp-row h3{padding:.45rem .8rem;margin:0;border-right:0;border-bottom:1px solid var(--line-3);background:var(--surface-2)}
+  .cmp-val{padding:.6rem .7rem;font-size:.84rem}
+  .cmp-val.top em{margin-left:0}
+}
+
+/* mis compras: filtro ajustado en móvil */
+@media (max-width:900px){
+  .acc-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;justify-self:stretch;gap:2px;padding:3px}
+  .acc-tabs button{justify-content:center;padding:0 4px;gap:5px;font-size:.84rem;min-height:40px}
+  .acc-tabs button em{min-width:18px;padding:1px 5px;font-size:.72rem}
+}
+
+/* prueba de Gemini */
+.gem .adm-box-h{align-items:center}
+.gem-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.gem-list li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.9rem}
+.gem-list li svg{flex:none;margin-top:2px}
+.gem-list li.ok svg{color:#1a9d55}
+.gem-list li.bad svg{color:#d93025}
+.gem-list .gem-sum{font-weight:600}
+.gem-list .gem-sum.ok{background:color-mix(in srgb,#1a9d55 14%,transparent)}
+.gem-list .gem-sum.bad{background:color-mix(in srgb,#d93025 12%,transparent)}

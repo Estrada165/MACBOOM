@@ -8,6 +8,7 @@ import { useCatalog } from '../lib/hooks'
 import { FALLBACK_CATEGORIES, wa } from '../config'
 import { money } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { onlyLetters } from '../lib/input'
 import PayMethods from './ui/PayMethods'
 import { consultaMessage, orderMessage } from '../lib/waText'
 
@@ -38,6 +39,7 @@ export default function ContactModal() {
   }, [])
 
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const setL = (k) => (e) => setF((x) => ({ ...x, [k]: onlyLetters(e.target.value) }))
   const close = () => setState(null)
   const order = state?.mode === 'order'
 
@@ -71,8 +73,8 @@ export default function ContactModal() {
       )}
       <form className="contact-form" onSubmit={submit}>
         <div className="cf-grid">
-          <label className="fld"><span><User size={13} /> Tu nombre</span><input value={f.name} onChange={set('name')} autoComplete="name" placeholder="Ej. Carlos Pérez" /></label>
-          <label className="fld"><span><MapPin size={13} /> Ciudad</span><input value={f.city} onChange={set('city')} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /></label>
+          <label className="fld"><span><User size={13} /> Tu nombre</span><input value={f.name} onChange={setL('name')} maxLength={60} autoComplete="name" placeholder="Ej. Carlos Pérez" /></label>
+          <label className="fld"><span><MapPin size={13} /> Ciudad</span><input value={f.city} onChange={setL('city')} maxLength={40} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /></label>
         </div>
         {!order && (
           <>
@@ -92,7 +94,7 @@ export default function ContactModal() {
             <label className="fld"><span>Algo más que debamos saber (opcional)</span><textarea value={f.notes} onChange={set('notes')} rows={3} placeholder="Para qué lo usarás, color, si lo necesitas con urgencia…" /></label>
           </>
         )}
-        {order && <p className="cf-sum">{cart.items.length} equipo{cart.items.length === 1 ? '' : 's'} · Total referencial <b>{money(cart.total)}</b></p>}
+        {order && <div className="cf-sum"><span><b>{cart.items.length} equipo{cart.items.length === 1 ? '' : 's'}</b><small>Total referencial</small></span><strong>{money(cart.total)}</strong></div>}
         {order && <PayMethods />}
         {err && <p className="cf-err" role="alert">{err}</p>}
         <button className="btn wa big" type="submit"><WhatsAppIcon size={19} /> {order ? 'Enviar pedido por WhatsApp' : 'Enviar consulta por WhatsApp'}</button>

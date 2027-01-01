@@ -1,8 +1,8 @@
 import Tour from '../components/Tour'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react'
 import ProductCard from '../components/ProductCard'
 import Select from '../components/ui/Select'
 import { openContact } from '../lib/contact'
@@ -32,6 +32,10 @@ export default function Catalog() {
     return l
   }, [inCat, mod, sort])
 
+  const STEP = 12
+  const [vis, setVis] = useState(STEP)
+  useEffect(() => setVis(STEP), [cat, mod, sort])
+  const shown = list.slice(0, vis)
   const current = categories.find((c) => c.slug === cat)
   const countBy = (m) => inCat.filter((p) => p.modality === m).length
 
@@ -84,13 +88,23 @@ export default function Catalog() {
         <div className="skeleton-grid">{[1, 2, 3].map((n) => <div key={n} className="skeleton" />)}</div>
       ) : list.length ? (
         <motion.div className="grid" key={`${cat}-${mod}-${sort}`} initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.05 } } }}>
-          {list.map((p) => (
+          {shown.map((p) => (
             <motion.div key={p.id} variants={{ h: { opacity: 0, y: 18 }, s: { opacity: 1, y: 0 } }} transition={{ duration: 0.4 }} className="cell">
               <ProductCard p={p} />
             </motion.div>
           ))}
         </motion.div>
-      ) : (
+      ) : null}
+      {!loading && list.length > STEP && (
+        <div className="more-bar">
+          <small>Mostrando {shown.length} de {list.length} equipos</small>
+          <div>
+            {vis < list.length && <button type="button" className="btn" onClick={() => setVis((v) => v + STEP)}>Ver más <ChevronDown size={16} /></button>}
+            {vis > STEP && <button type="button" className="btn ghost" onClick={() => { setVis(STEP); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Ver menos <ChevronUp size={16} /></button>}
+          </div>
+        </div>
+      )}
+      {!loading && !list.length && (
         <div className="empty-block">
           <h3>No hay equipos con ese filtro</h3>
           <p>Si no lo tenemos en stock, lo cotizamos y lo traemos desde Estados Unidos.</p>
