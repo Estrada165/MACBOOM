@@ -55,6 +55,13 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
         <input type="search" placeholder="Buscar por nombre o código" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn primary" onClick={() => setEdit(blank())}>+ Nuevo equipo</button>
       </div>
+      <div className="st-strip" role="group" aria-label="Resumen por estado">
+        {[['all', 'Todos', rows.length], ...Object.entries(STATUS).map(([k, l]) => [k, l, countBy((p) => p.status === k)])].map(([k, l, n]) => (
+          <button type="button" key={k} className={`st-box s-${k} ${st === k ? 'on' : ''}`} aria-pressed={st === k} onClick={() => setSt(st === k ? 'all' : k)}>
+            <b>{n}</b><span>{l}</span>
+          </button>
+        ))}
+      </div>
       <div className="flt" role="group" aria-label="Filtrar por categoría">
         <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>Todas <em>{rows.length}</em></button>
         {categories.map((c) => <button type="button" key={c.id} className={`chip ${cat === String(c.id) ? 'on' : ''}`} onClick={() => setCat(String(c.id))}>{c.name} <em>{countBy((p) => p.category_id === c.id)}</em></button>)}

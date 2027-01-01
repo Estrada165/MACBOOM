@@ -3,7 +3,7 @@ import { trackingLinkMessage } from '../lib/waText'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, FileText, Gift, KeyRound, MapPin, PackageCheck, QrCode, Receipt, ShieldCheck, ExternalLink, Tag, Truck, Wallet, Wand2 } from 'lucide-react'
 import ImageViewer from '../components/ImageViewer'
 import Stepper from '../components/Stepper'
 import Certificate from '../components/Certificate'
@@ -50,6 +50,17 @@ export default function Tracking() {
     setOrder(null)
     setState('idle')
   }, [token])
+
+  // Enlace enviado por la tienda con el DNI del titular: abre directo y limpia la barra de direcciones
+  useEffect(() => {
+    const d = (params.get('d') || '').replace(/\D/g, '')
+    if (noDb || !token || !d) return
+    setDni(d)
+    getTracking(token, d).then((res) => { if (res) setOrder(res) }).catch(() => {})
+    const u = new URL(window.location.href)
+    u.searchParams.delete('d')
+    window.history.replaceState(null, '', u.pathname + u.search)
+  }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Con sesión iniciada y el pedido vinculado a la cuenta no hace falta el DNI
   useEffect(() => {
@@ -140,7 +151,7 @@ export default function Tracking() {
               </button>
               {state === 'notfound' && <p className="error">No encontramos un pedido con esos datos. Revisa el enlace y tu DNI.</p>}
               {state === 'error' && <p className="error">Hubo un problema de conexión. Intenta de nuevo.</p>}
-              <small className="muted"><ShieldCheck size={14} style={{ verticalAlign: '-2px' }} /> Tu DNI se verifica en el servidor y nunca aparece en el enlace.</small>
+              <small className="muted"><ShieldCheck size={14} style={{ verticalAlign: '-2px' }} /> Tu DNI se verifica en el servidor y solo lo ve el titular del pedido.</small>
             </form>
       </div>
     )
@@ -257,8 +268,13 @@ export default function Tracking() {
           )}
 
           {left > 0 && order.pay_methods?.length > 0 && (
-            <>
-              <h3 className="t-sub">Cómo pagar tu saldo · <Price value={left} size="sm" /></h3>
+            <details className="sg-acc pay-acc">
+              <summary>
+                <span className="ic"><Wallet size={16} /></span>
+                <span className="pa-t"><b>Cómo pagar tu saldo</b><small>{[...new Set(order.pay_methods.map((m) => m.label))].slice(0, 4).join(' · ')}</small></span>
+                <Price value={left} size="sm" />
+                <ChevronDown size={18} className="chev" />
+              </summary>
               <div className="pay-info">
                 {order.pay_methods.map((m, i) => {
                   const Icon = payIcon(m.kind)
@@ -270,7 +286,6 @@ export default function Tracking() {
                         {m.holder && <small>A nombre de {m.holder}</small>}
                         {m.account_number && <code>{m.account_number}</code>}
                         {m.cci && <small>CCI <code>{m.cci}</code></small>}
-                        <small>Después de pagar, envíanos la captura por WhatsApp.</small>
                       </div>
                       <div className="row" style={{ margin: 0 }}>
                         {m.account_number && (
@@ -283,8 +298,9 @@ export default function Tracking() {
                     </div>
                   )
                 })}
+                <small className="muted pa-note">Después de pagar, envíanos la captura por WhatsApp.</small>
               </div>
-            </>
+            </details>
           )}
         </section>
 

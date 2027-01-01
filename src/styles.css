@@ -3450,3 +3450,67 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 .od-kpis b{white-space:nowrap}
 .od-pay>.btn{margin-left:auto}
 @media (max-width:720px){.od-kpis b{font-size:.95rem}.od-draft .btn{justify-self:start}}
+
+/* ───── Seguimiento: cómo pagar plegable, vistas de boleta/ticket completas ───── */
+.pay-acc{margin:14px 0 0}
+.pay-acc summary{gap:.7rem}
+.pay-acc .pa-t{display:grid;gap:1px;min-width:0;flex:1}
+.pay-acc .pa-t b{font-size:.93rem}
+.pay-acc .pa-t small{color:var(--muted);font-weight:450;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pay-acc summary .chev{margin-left:0}
+.pay-acc[open] summary .chev{transform:rotate(180deg)}
+.pay-acc .pay-info{padding:0 .8rem .8rem;display:grid;gap:.6rem}
+.pay-acc .pa-note{display:block;padding:0 .2rem}
+.doc-prev{height:230px;padding:8px;background:var(--surface-2)}
+.doc-prev img{width:100%;height:100%;object-fit:contain;object-position:center;border-radius:10px;background:#fff}
+.doc-card.empty .doc-prev{padding:1rem}
+
+/* ───── Admin: pedidos en tarjetas, contadores de equipos, barra inferior Liquid Glass ───── */
+.ord-cards{display:none}
+.od-thumb{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line-3);background:var(--surface);color:var(--muted);font-weight:700;font-size:.8rem}
+.od-thumb img{width:100%;height:100%;object-fit:contain;background:#fff}
+.st-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.st-box{display:grid;gap:2px;justify-items:start;padding:12px 14px;border:1px solid var(--line-3);border-radius:16px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;position:relative;overflow:hidden}
+.st-box::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line-3)}
+.st-box.s-disponible::before{background:#17a35a}.st-box.s-separado::before{background:#d9822b}.st-box.s-vendido::before{background:#3b82f6}.st-box.s-oculto::before{background:#8a8f98}.st-box.s-all::before{background:var(--ink)}
+.st-box b{font-size:1.45rem;line-height:1;font-variant-numeric:tabular-nums}
+.st-box span{font-size:.78rem;font-weight:600;color:var(--muted)}
+.st-box.on{border-color:var(--ink);background:var(--surface-2)}
+@media (max-width:860px){
+  .ord-table{display:none}
+  .ord-cards{display:grid;gap:10px}
+  .oc{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;width:100%;padding:12px;border:1px solid var(--line-3);border-radius:18px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .oc-img{width:64px;height:64px;border-radius:14px;background:var(--surface-2);overflow:hidden;display:block}
+  .oc-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .oc-main{display:grid;gap:3px;min-width:0;align-content:start}
+  .oc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .oc-t{font-weight:600;font-size:.92rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .oc-pay{display:grid;gap:4px;margin-top:4px}
+  .oc-pay .mini-progress{display:block;width:100%}
+  .oc-empty{padding:18px;text-align:center}
+  .st-strip{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}
+  .st-box{padding:10px 10px 10px 14px}.st-box b{font-size:1.25rem}
+
+  .adm-main{padding-bottom:7rem}
+  .adm-bottom{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;gap:4px;border:1px solid rgba(255,255,255,.55);border-radius:28px;
+    background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.34));backdrop-filter:blur(22px) saturate(190%);-webkit-backdrop-filter:blur(22px) saturate(190%);
+    box-shadow:0 12px 34px rgba(16,24,40,.22),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(255,255,255,.25)}
+  :root[data-theme='dark'] .adm-bottom{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(40,44,56,.66),rgba(20,22,30,.5));box-shadow:0 14px 36px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16)}
+  .adm-bottom .adm-item{min-height:52px;border-radius:22px;color:var(--muted);font-weight:600}
+  .adm-bottom .adm-item.on{background:rgba(255,255,255,.7);color:var(--ink);box-shadow:0 2px 10px rgba(16,24,40,.16),inset 0 1px 0 #fff}
+  :root[data-theme='dark'] .adm-bottom .adm-item.on{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+  .adm-more{max-height:none;overflow:visible;padding-bottom:calc(16px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;
+    background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.78));backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}
+  :root[data-theme='dark'] .adm-more{background:linear-gradient(180deg,rgba(32,35,46,.94),rgba(18,20,28,.9))}
+  .adm-more-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .adm-more-grid>*{justify-items:center;text-align:center;padding:12px 6px;gap:4px;border-radius:18px;align-content:center;min-height:86px}
+  .adm-more-grid svg{margin:0}
+  .adm-more-grid b{font-size:.8rem;line-height:1.15}
+  .adm-more-grid small{display:none}
+}
+@media (max-width:860px) and (max-height:700px){.adm-more-grid>*{min-height:74px;padding:8px 4px}}
+@media (max-width:860px){
+  .ord-table,.glass.panel.table-wrap.ord-table{display:none !important}
+  .st-strip{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .st-box{padding:8px 4px 8px 10px}.st-box b{font-size:1.15rem}.st-box span{font-size:.66rem;letter-spacing:-.01em}
+}

@@ -14,7 +14,7 @@ import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
 const SELECT =
   'id,code,customer_name,customer_dni,customer_phone,customer_email,status,list_price,agreed_price,pickup_key,' +
   'shalom_order,shalom_serial,shalom_code,shalom_destination,shalom_label_url,shalom_ticket_url,receipt_url,product_serial,receipt_ref,purchase_date,warranty_until,notes,gift_delivered,tracking_token,created_at,' +
-  'products(id,title,gifts(name)),' +
+  'products(id,title,category_id,images,gifts(name)),' +
   'order_payments(id,amount,paid_at,reference,method_id,payment_methods(label)),' +
   'order_events(id,stage,label,note,attachment,created_at,done,eta),' +
   'price_history(id,old_price,new_price,reason,changed_at)'
@@ -26,11 +26,12 @@ const phoneWa = (p) => {
   return d.length === 9 ? `51${d}` : d
 }
 
-export default function OrdersTab({ flash, methods }) {
+export default function OrdersTab({ flash, methods, categories = [] }) {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(true)
+  const [cat, setCat] = useState('all')
   const [openId, setOpenId] = useState(null)
   const [creating, setCreating] = useState(false)
 
@@ -49,10 +50,12 @@ export default function OrdersTab({ flash, methods }) {
     const t = q.trim().toLowerCase()
     return orders.filter((o) => {
       if (onlyOpen && ['entregado', 'cancelado'].includes(o.status)) return false
+      if (cat !== 'all' && String(o.products?.category_id) !== cat) return false
       if (!t) return true
       return [o.code, o.customer_name, o.customer_dni, o.customer_phone, o.products?.title].some((v) => String(v || '').toLowerCase().includes(t))
     })
-  }, [orders, q, onlyOpen])
+  }, [orders, q, onlyOpen, cat])
+  const base = useMemo(() => orders.filter((o) => !onlyOpen || !['entregado', 'cancelado'].includes(o.status)), [orders, onlyOpen])
 
   const open = orders.find((o) => o.id === openId)
 
@@ -63,8 +66,17 @@ export default function OrdersTab({ flash, methods }) {
         <label className="chk"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Solo abiertos</label>
         <button className="btn primary" onClick={() => setCreating(true)}>+ Nuevo pedido</button>
       </div>
+      {categories.length > 0 && (
+        <div className="flt" role="group" aria-label="Filtrar por categoría">
+          <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>Todas <em>{base.length}</em></button>
+          {categories.map((c) => {
+            const n = base.filter((o) => o.products?.category_id === c.id).length
+            return <button type="button" key={c.id} className={`chip ${cat === String(c.id) ? 'on' : ''}`} onClick={() => setCat(String(c.id))}>{c.name} <em>{n}</em></button>
+          })}
+        </div>
+      )}
 
-      <div className="glass panel table-wrap">
+      <div className="glass panel table-wrap ord-table">
         <table className="table adm-tbl">
           <thead><tr><th>Código</th><th>Cliente</th><th>Equipo</th><th>Pagado</th><th>Estado</th></tr></thead>
           <tbody>
@@ -84,6 +96,25 @@ export default function OrdersTab({ flash, methods }) {
             {!loading && list.length === 0 && <tr><td colSpan="5" className="muted">No hay pedidos con ese filtro.</td></tr>}
           </tbody>
         </table>
+      </div>
+
+      <div className="ord-cards">
+        {list.map((o) => {
+          const paid = paidOf(o)
+          const pct = Math.min(100, Math.round((paid / (o.agreed_price || 1)) * 100))
+          return (
+            <button type="button" className="oc" key={o.id} onClick={() => setOpenId(o.id)}>
+              <span className="oc-img">{o.products?.images?.[0] ? <img src={thumbOf(o.products.images[0])} alt="" loading="lazy" /> : null}</span>
+              <span className="oc-main">
+                <span className="oc-top"><b>{o.code}</b><StatusPill value={o.status} labels={ORDER_STATUS} /></span>
+                <span className="oc-t">{o.products?.title}</span>
+                <small className="muted">{o.customer_name} · {dateTime(o.created_at)}</small>
+                <span className="oc-pay"><span className="mini-progress"><i style={{ width: `${pct}%` }} /></span><small><b>{money(paid)}</b> de {money(o.agreed_price)}</small></span>
+              </span>
+            </button>
+          )
+        })}
+        {!loading && list.length === 0 && <p className="muted oc-empty">No hay pedidos con ese filtro.</p>}
       </div>
 
       {creating && (
@@ -162,7 +193,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
               <div className="no-img">{prod.images?.[0] ? <img src={thumbOf(prod.images[0])} alt="" /> : null}</div>
               <div className="no-t"><b>{prod.title}</b><small>{prod.categories?.name} · {MODS[prod.modality] || prod.modality}</small></div>
               <strong>{money(prod.price)}</strong>
-              <button type="button" className="btn sm" onClick={() => setF({ ...f, product_id: '' })}>Cambiar</button>
+              <button type="button" className="btn sm" onClick={() => setF({ ...f, product_id: '', agreed_price: '' })}>Cambiar</button>
             </div>
           ) : (
             <>
@@ -170,7 +201,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
               <ul className="no-list" role="listbox" aria-label="Equipos disponibles">
                 {found.map((p) => (
                   <li key={p.id}>
-                    <button type="button" role="option" aria-selected="false" onClick={() => setF({ ...f, product_id: p.id })}>
+                    <button type="button" role="option" aria-selected="false" onClick={() => setF({ ...f, product_id: p.id, agreed_price: String(p.price) })}>
                       <span className="no-img">{p.images?.[0] ? <img src={thumbOf(p.images[0])} alt="" loading="lazy" /> : null}</span>
                       <span className="no-t"><b>{p.title}</b><small>{p.categories?.name} · {MODS[p.modality] || p.modality}</small></span>
                       <strong>{money(p.price)}</strong>
@@ -211,7 +242,7 @@ function NewOrder({ flash, methods, onClose, onCreated }) {
         <section className="no-sec">
           <h4 className="no-h"><span>{prod ? 4 : 3}</span> Precio y pagos</h4>
           <div className="no-grid">
-            <Field label="Precio acordado (opcional)" hint={prod ? `Vacío = ${money(prod.price)} del catálogo. No lo cambia.` : 'Vacío = precio del catálogo.'}><input type="number" min="0" step="0.01" inputMode="decimal" value={f.agreed_price} onChange={set('agreed_price')} /></Field>
+            <Field label="Precio acordado (S/)" hint={prod ? `Catálogo: ${money(prod.price)}. Si lo cambias aquí, el catálogo no cambia.` : 'Elige un equipo para traer su precio.'}><input type="number" min="0" step="0.01" inputMode="decimal" value={f.agreed_price} onChange={set('agreed_price')} /></Field>
             <Field label="Nota interna" hint="El cliente no la ve"><input value={f.notes} onChange={set('notes')} /></Field>
           </div>
           <div className="no-plan">
@@ -414,7 +445,7 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
   const total = Number(o.agreed_price)
   const left = Math.max(0, total - paid)
   const pct = Math.min(100, Math.round((paid / (total || 1)) * 100))
-  const link = `${window.location.origin}/seguimiento?t=${o.tracking_token}`
+  const link = `${window.location.origin}/seguimiento?t=${o.tracking_token}${o.customer_dni ? `&d=${o.customer_dni}` : ''}`
   const events = [...(o.order_events || [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
   const nextCuota = plan.ok ? coverage(schedule(plan.rows, total), paid).find((r) => r.next) : null
 
@@ -687,7 +718,11 @@ function OrderDoc({ orderId, value, onChange }) {
   }
   return (
     <div className="od-doc">
-      {value && <a className="link" href={value} target="_blank" rel="noreferrer">Ver archivo</a>}
+      {value && (
+        <a className="od-thumb" href={value} target="_blank" rel="noreferrer" aria-label="Abrir archivo">
+          {/\.pdf($|\?)/i.test(value) ? <span>PDF</span> : <img src={value} alt="" loading="lazy" />}
+        </a>
+      )}
       <label className="btn sm">{busy ? 'Subiendo…' : value ? 'Cambiar' : 'Subir imagen o PDF'}
         <input type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => pick(e.target.files[0])} />
       </label>

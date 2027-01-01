@@ -3,9 +3,9 @@
 const r2 = (n) => Math.round(Number(n) * 100) / 100
 
 export const PRESETS = [
-  { id: '30-20-50', name: '30 · 20 · 50', parts: [30, 20, 50] },
-  { id: '50-50', name: '50 · 50', parts: [50, 50] },
-  { id: '30-70', name: '30 · 70', parts: [30, 70] },
+  { id: '30-20-50', name: '30% · 20% · 50%', parts: [30, 20, 50] },
+  { id: '50-50', name: '50% · 50%', parts: [50, 50] },
+  { id: '30-70', name: '30% · 70%', parts: [30, 70] },
 ]
 
 export const labelFor = (i, n) => (i === 0 ? 'Separación' : i === n - 1 ? 'Pago final' : `Cuota ${i + 1}`)

@@ -134,7 +134,7 @@ export default function Admin() {
         </header>
         <div className="adm-body" key={tab}>
           {tab === 'resumen' && <OverviewTab go={go} />}
-          {tab === 'pedidos' && <OrdersTab flash={flash} methods={refs.methods} />}
+          {tab === 'pedidos' && <OrdersTab flash={flash} methods={refs.methods} categories={refs.categories} />}
           {tab === 'equipos' && <ProductsTab flash={flash} categories={refs.categories} gifts={refs.gifts} tags={refs.tags} />}
           {tab === 'ofertas' && <CampaignsTab flash={flash} />}
           {tab === 'resenas' && <ReviewsTab flash={flash} />}
