@@ -2921,3 +2921,22 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
 @media (max-width:640px){
   .cmp-val .old-line,.cmp-val small,.cmp-val em{flex:0 0 auto;flex-basis:auto}
 }
+
+/* Comparador · tabla v5: líneas más marcadas y etiqueta de fila como banda */
+.cmp-sec,.cmp-heads{--line-3:rgba(15,20,35,.5)}
+:root[data-theme='dark'] .cmp-sec,:root[data-theme='dark'] .cmp-heads{--line-3:rgba(255,255,255,.55)}
+.cmp-sec{border:1.5px solid var(--line-3)}
+.cmp-sec h2{border-bottom:1.5px solid var(--line-3)}
+.cmp-row{border-top:1px solid var(--line-3)}
+.cmp-sec h2 + .cmp-row,.cmp-sec .cmp-mini + .cmp-row{border-top:0}
+@media (max-width:640px){
+  .cmp-row h3{background:var(--surface-2);border-top:0;border-bottom:1px solid var(--line-3);padding:.55rem .8rem;font-size:.74rem;letter-spacing:.09em}
+  .cmp-row h3 small{margin-top:.05rem}
+  .cmp-row{border-top:1.5px solid var(--line-3)}
+  .cmp-sec h2 + .cmp-row{border-top:0}
+  .cmp-val{padding-top:.7rem}
+  .cmp-val:not(:last-child),.cmp-val.top:not(:last-child){box-shadow:inset -1.5px 0 0 var(--line-3)}
+}
+@media (min-width:641px){
+  .cmp-row h3{border-right:1.5px solid var(--line-3)}
+}
