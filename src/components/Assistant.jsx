@@ -5,10 +5,9 @@ import { ArrowUp, ChevronRight, MessageSquareQuote, PackageSearch, Sparkles, Use
 import { AnimatePresence, motion } from 'motion/react'
 import { supabase, noDb } from '../lib/supabase'
 import { getMyOrders } from '../lib/data'
-import { ORDER_STATUS } from '../config'
+import { ORDER_STATUS, wa } from '../config'
 import { useCatalog } from '../lib/hooks'
 import { localAnswer } from '../lib/assistantLocal'
-import { openContact } from '../lib/contact'
 import { money } from '../lib/format'
 import { splitTitle } from './ProductCard'
 
@@ -52,6 +51,7 @@ export default function Assistant() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [session, setSession] = useState(false)
+  const [myName, setMyName] = useState('')
   const [hint, setHint] = useState(false)
   useEffect(() => {
     const a = setTimeout(() => setHint(true), 3500), b = setTimeout(() => setHint(false), 9500)
@@ -68,8 +68,15 @@ export default function Assistant() {
   }, [open])
   useEffect(() => {
     if (noDb) return
-    supabase.auth.getSession().then(({ data }) => setSession(!!data.session))
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, sn) => setSession(!!sn))
+    const nameOf = async (sn) => {
+      if (!sn?.user) return setMyName('')
+      const m = sn.user.user_metadata || {}
+      let n = m.full_name || m.name || ''
+      if (!n) { try { const { data } = await supabase.from('profiles').select('full_name').eq('id', sn.user.id).maybeSingle(); n = data?.full_name || '' } catch {} }
+      setMyName(String(n).trim().split(/\s+/)[0] || '')
+    }
+    supabase.auth.getSession().then(({ data }) => { setSession(!!data.session); nameOf(data.session) })
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, sn) => { setSession(!!sn); nameOf(sn) })
     return () => sub.subscription.unsubscribe()
   }, [])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, busy])
@@ -188,9 +195,9 @@ export default function Assistant() {
                     <Link className="btn sm primary" to="/cuenta" onClick={() => setOpen(false)}><UserRound size={15} /> {m.action === 'login' ? 'Iniciar sesión' : 'Ir a mi cuenta'}</Link>
                   )}
                   {m.cotizar && (
-                    <button className="btn sm primary" onClick={() => openContact({ mode: 'consulta', title: 'Cotiza tu equipo', subject: 'cotización desde el asistente' })}>
+                    <a className="btn sm primary" href={wa(myName ? `Hola, soy ${myName}. Tengo una duda, ¿me podrían orientar?` : 'Hola, tengo una duda, ¿me podrían orientar?')} target="_blank" rel="noreferrer">
                       <MessageSquareQuote size={15} /> Pedir cotización
-                    </button>
+                    </a>
                   )}
                 </div>
               ))}
