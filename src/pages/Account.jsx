@@ -49,7 +49,7 @@ export default function Account() {
     )
 
   if (!session || recovery)
-    return <AuthScreen s={s} methods={methods} recovery={recovery} onRecovered={() => setRecovery(false)} />
+    return <AuthScreen s={s} siteReady={siteReady} methods={methods} recovery={recovery} onRecovered={() => setRecovery(false)} />
 
   return <AccountPanel session={session} />
 }
@@ -60,7 +60,7 @@ const POINTS = [
   [ShieldCheck, 'Tus datos se ven solo con tu cuenta'],
 ]
 
-function AuthScreen({ s, methods, recovery, onRecovered }) {
+function AuthScreen({ s, siteReady, methods, recovery, onRecovered }) {
   const [mode, setMode] = useState(recovery ? 'new' : new URLSearchParams(window.location.search).get('modo') === 'enlace' ? 'magic' : 'in') // in | up | magic | forgot | new
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
