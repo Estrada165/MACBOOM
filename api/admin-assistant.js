@@ -70,7 +70,7 @@ export default async function handler(req, res) {
       if (!admin) return res.status(403).json({ error: 'No autorizado' })
       if (limited(`at:${admin.id}`, 6)) return res.status(429).json({ error: 'Espera un minuto para volver a probar.' })
       if (!key) return res.status(200).json({ env, stage: 'key' })
-      return res.status(200).json({ env, stage: 'gemini', shape: key.startsWith('AIza') && key.length >= 35, models: await probe(key) })
+      return res.status(200).json({ env, stage: 'gemini', shape: key.length >= 20, models: await probe(key) })
     }
     if (!key) return res.status(503).json({ error: 'sin_clave' })
     const admin = await requireAdmin(req)

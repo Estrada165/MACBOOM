@@ -27,6 +27,9 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
   const [edit, setEdit] = useState(null)
+  const [cat, setCat] = useState('all')
+  const [st, setSt] = useState('all')
+  const [mod, setMod] = useState('all')
 
   const load = useCallback(async () => {
     try {
@@ -40,14 +43,37 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return rows.filter((p) => !t || [p.title, p.code].some((v) => String(v || '').toLowerCase().includes(t)))
-  }, [rows, q])
+    return rows.filter((p) =>
+      (!t || [p.title, p.code].some((v) => String(v || '').toLowerCase().includes(t))) &&
+      (cat === 'all' || String(p.category_id) === cat) && (st === 'all' || p.status === st) && (mod === 'all' || p.modality === mod))
+  }, [rows, q, cat, st, mod])
+  const countBy = (fn) => rows.filter(fn).length
 
   return (
     <>
       <div className="tools">
         <input type="search" placeholder="Buscar por nombre o código" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn primary" onClick={() => setEdit(blank())}>+ Nuevo equipo</button>
+      </div>
+      <div className="flt" role="group" aria-label="Filtrar por categoría">
+        <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>Todas <em>{rows.length}</em></button>
+        {categories.map((c) => <button type="button" key={c.id} className={`chip ${cat === String(c.id) ? 'on' : ''}`} onClick={() => setCat(String(c.id))}>{c.name} <em>{countBy((p) => p.category_id === c.id)}</em></button>)}
+      </div>
+      <div className="flt flt2">
+        <label>Estado
+          <Select value={st} onChange={(e) => setSt(e.target.value)}>
+            <option value="all">Todos</option>
+            {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v} ({countBy((p) => p.status === k)})</option>)}
+          </Select>
+        </label>
+        <label>Modalidad
+          <Select value={mod} onChange={(e) => setMod(e.target.value)}>
+            <option value="all">Todas</option>
+            {Object.entries(MODALITIES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+          </Select>
+        </label>
+        {(cat !== 'all' || st !== 'all' || mod !== 'all' || q) && <button type="button" className="btn sm ghost" onClick={() => { setCat('all'); setSt('all'); setMod('all'); setQ('') }}>Limpiar filtros</button>}
+        <span className="muted flt-n">{list.length} de {rows.length} equipos</span>
       </div>
       <div className="glass panel table-wrap">
         <table className="table adm-tbl">
@@ -63,7 +89,7 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
                 <td data-label="Estado"><StatusPill value={p.status} labels={STATUS} /></td>
               </tr>
             ))}
-            {!loading && list.length === 0 && <tr><td colSpan="6" className="muted">Todavía no hay equipos. Crea el primero con “Nuevo equipo”.</td></tr>}
+            {!loading && list.length === 0 && <tr><td colSpan="6" className="muted">{rows.length ? "Ningún equipo coincide con estos filtros." : "Todavía no hay equipos. Crea el primero con “Nuevo equipo”."}</td></tr>}
           </tbody>
         </table>
       </div>
