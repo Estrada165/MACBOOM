@@ -53,15 +53,17 @@ export default function CartDrawer() {
                   {cart.items.map((i) => (
                     <motion.div className="line" key={i.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: 0.2 }}>
                       <div className="thumb">{i.image ? <Photo src={i.image} thumb alt="" /> : <CategoryArt slug={i.category} />}</div>
-                      <div>
+                      <div className="li-info">
                         <strong>{i.title.split('|')[0].trim()}</strong>
                         {i.title.includes('|') && <small className="ci-spec">{i.title.split('|').slice(1).map((x) => x.trim()).join(' · ')}</small>}
-                        <Price value={i.price} size="sm" />
-                        {i.modality && <small> · {modalityLabel(i.modality)}</small>}
+                        {i.modality && <span className="li-mod">{modalityLabel(i.modality)}</span>}
                       </div>
-                      <button className="icon-btn" onClick={() => cart.remove(i.id)} aria-label={`Quitar ${i.title}`}>
-                        <Trash2 size={17} />
-                      </button>
+                      <div className="li-side">
+                        <Price value={i.price} size="sm" />
+                        <button className="icon-btn" onClick={() => cart.remove(i.id)} aria-label={`Quitar ${i.title}`}>
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
                     </motion.div>
                   ))}
                 </AnimatePresence>

@@ -54,6 +54,7 @@ export default function AccountPanel({ session }) {
         <div className="acc-who">
           <span className="acc-av" aria-hidden="true">{initials(label)}</span>
           <b>{label}</b>
+          <button type="button" className="acc-out-m" onClick={() => setOut(true)} aria-label="Cerrar sesión"><LogOut size={18} /></button>
           <small>{user.email}</small>
         </div>
         <nav className="acc-nav" aria-label="Mi cuenta">
@@ -98,7 +99,7 @@ function OrderThumb({ o }) {
   return <div className="ord-img">{o.product_image ? <Photo src={o.product_image} thumb alt="" /> : <Package size={26} />}</div>
 }
 
-function OrderCard({ o, cta }) {
+function OrderCard({ o, onRate }) {
   const [name, spec] = splitName(o.product_title)
   const done = o.status === 'entregado', cancel = o.status === 'cancelado'
   return (
@@ -113,6 +114,7 @@ function OrderCard({ o, cta }) {
       </div>
       <div className="ord-act">
         <Link className="btn primary" to={`/seguimiento?t=${o.tracking_token}`}><PackageSearch size={16} /> {done ? 'Ver documentos' : 'Seguir pedido'}</Link>
+        {onRate && <button type="button" className="btn rate" onClick={() => onRate(o)}><Star size={16} /> Calificar este equipo</button>}
       </div>
     </article>
   )
@@ -164,24 +166,37 @@ function Orders() {
   const orders = useOrders()
   const rv = usePendingReviews()
   const [rate, setRate] = useState(null)
+  const [tab, setTab] = useState('todas')
+  const list = orders || []
+  const open = list.filter((o) => o.status !== 'entregado' && o.status !== 'cancelado')
+  const done = list.filter((o) => o.status === 'entregado' || o.status === 'cancelado')
+  const pend = new Set(rv.pending.map((o) => o.id))
+  const card = (o) => <OrderCard key={o.id} o={o} onRate={pend.has(o.id) ? setRate : null} />
+  const tabs = [['todas', 'Todas', list.length], ['curso', 'En curso', open.length], ['entregadas', 'Entregadas', done.length]]
   return (
     <>
-      <Head title="Mis compras" sub="Tu historial. Entra a cada compra para ver su recorrido, la boleta y el certificado de garantía." />
-      {rv.pending.length > 0 && (
-        <div className="acc-card rv-acc">
-          <h3><Star size={18} /> Califica tu compra</h3>
-          <p className="muted">Ya recibiste tu equipo. Cuéntanos cómo te fue.</p>
-          <div className="row">{rv.pending.map((o) => <button key={o.id} type="button" className="btn primary" onClick={() => setRate(o)}>Calificar {splitName(o.product_title)[0]}</button>)}</div>
-        </div>
-      )}
-      {orders === null ? <div className="skeleton tall" /> : orders.length === 0 ? (
+      <Head title="Mis compras" sub="Primero lo que está en camino, después lo que ya recibiste, con su boleta y certificado." />
+      {orders === null ? <div className="skeleton tall" /> : list.length === 0 ? (
         <div className="acc-empty">
           <span className="acc-empty-ic"><Package size={26} /></span>
           <h3>Todavía no tienes compras</h3>
           <p>Cuando reserves un equipo con este correo, aparecerá aquí con su seguimiento.</p>
           <Link className="btn primary" to="/catalogo">Ver catálogo <ArrowRight size={17} /></Link>
         </div>
-      ) : <div className="stack">{orders.map((o) => <OrderCard key={o.id} o={o} />)}</div>}
+      ) : (
+        <>
+          <div className="acc-tabs" role="tablist" aria-label="Filtrar compras">
+            {tabs.map(([k, n, c]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}<em>{c}</em></button>)}
+          </div>
+          {tab !== 'entregadas' && open.length > 0 && (
+            <section className="ord-grp"><h3 className="ord-h">En curso <em>{open.length}</em></h3><div className="stack">{open.map(card)}</div></section>
+          )}
+          {tab !== 'curso' && done.length > 0 && (
+            <section className="ord-grp"><h3 className="ord-h">Entregadas <em>{done.length}</em></h3><div className="stack">{done.map(card)}</div></section>
+          )}
+          {((tab === 'curso' && !open.length) || (tab === 'entregadas' && !done.length)) && <p className="muted acc-none">No hay compras en esta lista.</p>}
+        </>
+      )}
       {rate && <ReviewModal order={rate} user={rv.user} onClose={() => setRate(null)} onDone={rv.reload} />}
     </>
   )
@@ -228,6 +243,7 @@ function Data({ user, onName }) {
   const [full, setFull] = useState(meta.full_name || meta.name || '')
   const [uname, setUname] = useState(meta.username || '')
   const [phone, setPhone] = useState(phoneDigits(meta.phone))
+  const [city, setCity] = useState(meta.city || '')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const save = async (e) => {
@@ -236,7 +252,7 @@ function Data({ user, onName }) {
     if (u && !/^[\p{L}\p{N}_.-]{3,24}$/u.test(u)) return setMsg(['err', 'El nombre de usuario debe tener de 3 a 24 caracteres: letras, números, punto, guion o guion bajo.'])
     if (!phoneValid(phone)) return setMsg(['err', 'Revisa tu celular: 9 dígitos que empiecen con 9.'])
     setBusy(true)
-    const { error } = await supabase.auth.updateUser({ data: { full_name: full.trim(), username: u, phone: phoneFull(phone) } })
+    const { error } = await supabase.auth.updateUser({ data: { full_name: full.trim(), username: u, phone: phoneFull(phone), city: city.trim() } })
     if (!error) { await supabase.from('profiles').update({ full_name: full.trim() || null }).eq('id', user.id); onName(u || full.trim()) }
     setBusy(false)
     setMsg(error ? ['err', 'No se pudo guardar. Intenta de nuevo.'] : ['ok', 'Datos guardados'])
@@ -257,6 +273,7 @@ function Data({ user, onName }) {
           <div className="acc-grid">
             <label className="fld"><span>Correo</span><span className="acc-ro"><Lock size={15} /><input value={user.email} disabled readOnly /></span><small className="muted">Es tu acceso: no se puede cambiar aquí.</small></label>
             <PhoneField id="acc-phone" value={phone} onChange={setPhone} label="Celular (opcional)" hint="Para avisarte de tu pedido." />
+            <label className="fld"><span>Ciudad</span><input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /><small className="muted">Se rellena sola cuando envías un pedido por WhatsApp.</small></label>
           </div>
         </section>
         <Msg m={msg} />

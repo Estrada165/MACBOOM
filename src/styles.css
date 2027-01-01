@@ -2701,3 +2701,74 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
   .trk-land .trk-badge{margin-bottom:.6rem}
   .trk-land .trk-find{margin-bottom:.4rem}
 }
+
+/* Ronda 17 · cuenta compacta, compras por estado, móvil en mosaico, pedido y pagos */
+:root{--line-3:rgba(15,20,35,.22)}
+:root[data-theme='dark']{--line-3:rgba(255,255,255,.3)}
+.drawer .line,.drawer,.dlg,.ord,.acc-card,.acc-side,.acc-dev,.acc-empty,.paym,.rv-prompt,.pcard,.card,.trk-feats li,.trk-find{border-color:var(--line-3)}
+
+/* Menú lateral compacto: cabe completo sin barra */
+.acc-side{gap:2px;padding:14px 10px}
+.acc-who{padding:2px 4px 10px}
+.acc-grp p{margin:8px 10px 2px;font-size:11px}
+.acc-nav button{min-height:42px;padding:6px 10px;gap:10px}
+.acc-nav button small{display:none}
+.acc-nav button b{font-size:.95rem}
+.acc-nav .out{margin-top:6px}
+.acc-out-m{display:none}
+
+/* Compras por estado */
+.acc-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line-3);border-radius:999px;background:var(--surface);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.acc-tabs::-webkit-scrollbar{display:none}
+.acc-tabs button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:600;font-size:.92rem;cursor:pointer;white-space:nowrap}
+.acc-tabs button em{font-style:normal;font-size:.76rem;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--surface-2);color:var(--ink)}
+.acc-tabs button.on{background:var(--ink);color:var(--bg)}
+.acc-tabs button.on em{background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg)}
+.ord-grp{display:grid;gap:12px}
+.ord-h{margin:6px 0 0;display:flex;align-items:center;gap:8px;font-size:1rem}
+.ord-h em{font-style:normal;font-size:.78rem;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.ord-act{display:grid;gap:8px;justify-items:stretch}
+.ord-act .btn{justify-content:center;white-space:nowrap}
+.btn.rate{background:transparent;border:1px solid var(--line-3);color:var(--ink)}
+.btn.rate svg{color:#d98a00;fill:#f5b301}
+.acc-none{margin:0}
+
+/* Mi pedido (panel lateral): fila ordenada */
+.drawer .line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line-3);border-radius:18px;background:var(--surface)}
+.drawer .line .thumb{width:64px;height:64px;border-radius:14px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center}
+.drawer .line .thumb img{width:100%;height:100%;object-fit:cover}
+.li-info{display:grid;gap:3px;min-width:0;justify-items:start}
+.li-info strong{font-size:.95rem;line-height:1.25}
+.li-mod{display:inline-flex;align-items:center;margin-top:3px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);font-size:.74rem;font-weight:600;white-space:nowrap}
+.li-side{display:grid;justify-items:end;gap:6px}
+
+/* Medios de pago en el formulario */
+.paym{display:grid;gap:8px;padding:12px;border:1px solid var(--line-3);border-radius:16px;background:var(--surface-2)}
+.paym small{color:var(--muted);font-weight:600}
+.paym ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.paym li{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:1px solid var(--line-3);border-radius:12px;background:var(--surface);font-size:.85rem;font-weight:600}
+.pm-logo{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--surface-2);overflow:hidden;color:var(--muted)}
+.pm-logo img{width:100%;height:100%;object-fit:contain}
+.paym .pm-more{padding:5px 12px;color:var(--muted);font-weight:500}
+
+/* Aviso de calificar: entra suave, sin salto */
+.rv-prompt{animation:none}
+
+@media (max-width:900px){
+  .acc-side{padding:14px;gap:12px}
+  .acc-who{position:relative;padding:0;grid-template-columns:auto minmax(0,1fr) auto}
+  .acc-who small{grid-column:1 / -1}
+  .acc-out-m{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line-3);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer}
+  .acc-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible;padding:0}
+  .acc-grp{display:contents}
+  .acc-grp p,.acc-nav .out{display:none}
+  .acc-nav button{flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:68px;padding:10px 4px;border:1px solid var(--line-3);border-radius:16px;background:var(--surface);text-align:center}
+  .acc-nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .acc-nav button span{display:block}
+  .acc-nav button b{font-size:.8rem;line-height:1.15}
+  .ord-act{grid-column:1 / -1}
+  .rv-prompt{left:.6rem;right:4.9rem;bottom:.8rem}
+}
+.acc-tabs{justify-self:start;width:fit-content}
+.paym small{text-align:left}
+@media (max-width:520px){.paym li{font-size:.8rem;padding:4px 10px 4px 4px;gap:6px}.pm-logo{width:26px;height:26px}.paym ul{gap:6px}}

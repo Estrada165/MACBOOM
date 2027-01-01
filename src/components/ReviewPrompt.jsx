@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Star, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useLocation } from 'react-router-dom'
 import { ReviewModal, usePendingReviews } from './Reviews'
 
@@ -15,17 +16,19 @@ export default function ReviewPrompt() {
   const [late, setLate] = useState(false)
   useEffect(() => { const t = setTimeout(() => setLate(true), 2500); return () => clearTimeout(t) }, [])
   const order = pending.find((o) => !hidden.includes(o.id))
-  if (!order || !late || pathname.startsWith('/admin') || pathname === '/cuenta') return null
-  const dismiss = () => { const n = [...hidden, order.id]; setHidden(n); try { localStorage.setItem(KEY, JSON.stringify(n)) } catch {} }
+  const show = !!order && late && !pathname.startsWith('/admin') && pathname !== '/cuenta'
+  const dismiss = () => { if (!order) return; const n = [...hidden, order.id]; setHidden(n); try { localStorage.setItem(KEY, JSON.stringify(n)) } catch {} }
 
   return (
     <>
-      <aside className="rv-prompt" role="complementary" aria-label="Califica tu compra">
+      <AnimatePresence>
+      {show && <motion.aside key="rvp" className="rv-prompt" role="complementary" aria-label="Califica tu compra" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
         <span className="ic"><Star size={18} /></span>
         <div><b>¿Cómo te fue con tu equipo?</b><small>Tu opinión ayuda a otras personas a decidir.</small></div>
         <button type="button" className="btn sm primary" onClick={() => setOpen(true)}>Calificar</button>
         <button type="button" className="rv-x" onClick={dismiss} aria-label="Ahora no"><X size={16} /></button>
-      </aside>
+      </motion.aside>}
+      </AnimatePresence>
       {open && <ReviewModal order={order} user={user} onClose={() => setOpen(false)} onDone={reload} />}
     </>
   )

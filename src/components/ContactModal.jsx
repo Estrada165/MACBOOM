@@ -7,6 +7,8 @@ import { useCart } from '../lib/cart'
 import { useCatalog } from '../lib/hooks'
 import { FALLBACK_CATEGORIES, wa } from '../config'
 import { money } from '../lib/format'
+import { supabase } from '../lib/supabase'
+import PayMethods from './ui/PayMethods'
 import { consultaMessage, orderMessage } from '../lib/waText'
 
 const KEY = 'mb-contacto'
@@ -23,7 +25,14 @@ export default function ContactModal() {
   const [err, setErr] = useState('')
 
   useEffect(() => {
-    const on = (e) => { setErr(''); setState({ mode: 'consulta', ...e.detail }) }
+    const on = (e) => {
+      setErr(''); setState({ mode: 'consulta', ...e.detail })
+      supabase?.auth.getSession().then(({ data }) => {
+        const m = data?.session?.user?.user_metadata || {}
+        const name = m.full_name || m.name || '', city = m.city || ''
+        if (name || city) setF((x) => ({ ...x, name: name || x.name, city: city || x.city }))
+      }).catch(() => {})
+    }
     window.addEventListener('mb:contact', on)
     return () => window.removeEventListener('mb:contact', on)
   }, [])
@@ -84,6 +93,7 @@ export default function ContactModal() {
           </>
         )}
         {order && <p className="cf-sum">{cart.items.length} equipo{cart.items.length === 1 ? '' : 's'} · Total referencial <b>{money(cart.total)}</b></p>}
+        {order && <PayMethods />}
         {err && <p className="cf-err" role="alert">{err}</p>}
         <button className="btn wa big" type="submit"><WhatsAppIcon size={19} /> {order ? 'Enviar pedido por WhatsApp' : 'Enviar consulta por WhatsApp'}</button>
         <small className="muted">No pagas en línea. Se abre WhatsApp con tu mensaje listo para enviar.</small>
