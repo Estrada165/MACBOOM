@@ -3593,3 +3593,21 @@ html[data-theme="dark"] .ti-sun { opacity: 1; }
   .cell.c3 .tile.photo h3,.cell.c4 .tile.photo h3{font-size:.98rem;white-space:nowrap}
   .cell.c3 .tile.photo > div,.cell.c4 .tile.photo > div{padding:.5rem .7rem .55rem}
 }
+
+/* Móvil minimalista: etiqueta de categoría más discreta; QR del live solo en pantallas grandes */
+@media (max-width:640px){
+  .tile.photo{min-height:150px;padding:.8rem}
+  .cell.c1 .tile.photo,.cell.c2 .tile.photo{min-height:176px}
+  .tile.photo > div{padding:.42rem .7rem .48rem;border-radius:12px;gap:1px;background:rgba(10,12,18,.5)}
+  .tile.photo > div small{font-size:.54rem;letter-spacing:.05em;opacity:.72}
+  .tile.photo h3,.cell.c3 .tile.photo h3,.cell.c4 .tile.photo h3{font-size:.95rem;font-weight:600;letter-spacing:-.01em}
+  .cell.c1 .tile.photo h3,.cell.c2 .tile.photo h3{font-size:1.08rem}
+  .tile .go{width:30px;height:30px}
+  .tile .go svg{width:15px;height:15px}
+  .share-box{display:none}
+}
+@media (max-width:400px){
+  .cell.c3 .tile.photo h3,.cell.c4 .tile.photo h3{font-size:.86rem}
+  .cell.c3 .tile.photo > div,.cell.c4 .tile.photo > div{padding:.4rem .55rem .45rem;max-width:100%}
+  .cell.c3 .tile.photo,.cell.c4 .tile.photo{padding:.7rem}
+}
