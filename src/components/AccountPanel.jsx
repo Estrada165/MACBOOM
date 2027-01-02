@@ -286,49 +286,27 @@ function Data({ user, onName }) {
   return (
     <>
       <Head title="Mis datos" sub="Así te ve la tienda y así podemos contactarte." />
-      <form className="md" onSubmit={save} noValidate>
-        <aside className="md-id" aria-label="Resumen de tu perfil">
+      <form className="md2" onSubmit={save} noValidate>
+        <div className="md2-top">
           <span className="md-av" aria-hidden="true">{shown.slice(0, 1).toUpperCase()}</span>
-          <div className="md-who">
-            <b>{shown}</b>
-            <small>{uname.trim() ? `@${uname.trim().replace(/^@/, '')}` : 'Sin nombre de usuario'}</small>
-          </div>
-          <ul className="md-meta">
-            <li><Mail size={15} /><span>{user.email}</span></li>
-            <li><Phone size={15} /><span>{phone ? `+51 ${phone.replace(/(\d{3})(\d{3})(\d{0,3})/, '$1 $2 $3').trim()}` : 'Sin celular'}</span></li>
-            <li><MapPin size={15} /><span>{city.trim() || 'Sin ciudad'}</span></li>
-            {since && <li><CalendarDays size={15} /><span>Cliente desde {since}</span></li>}
-          </ul>
-          <div className="md-prog" role="img" aria-label={`Perfil completo al ${pct}%`}>
-            <div><span>Perfil completo</span><b>{pct}%</b></div>
-            <i><u style={{ width: `${pct}%` }} /></i>
-            {pct < 100 && <small>Con tus datos completos, pedir por WhatsApp es más rápido.</small>}
-          </div>
-        </aside>
-
-        <div className="md-fields">
-          <section className="acc-card">
-            <h3><User size={17} /> Perfil</h3>
-            <div className="acc-grid">
-              <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(onlyLetters(e.target.value))} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
-              <label className="fld"><span>Nombre de usuario <em>(opcional)</em></span><span className="acc-ro md-at"><AtSign size={15} /><input value={uname} onChange={(e) => setUname(e.target.value.replace(/^@/, ''))} maxLength={24} autoComplete="username" placeholder="ej. carlos_e" /></span><small className="muted">Es el que verás en tu cuenta.</small></label>
-            </div>
-          </section>
-          <section className="acc-card">
-            <h3><Phone size={17} /> Contacto</h3>
-            <div className="acc-grid">
-              <label className="fld"><span>Correo</span><span className="acc-ro"><Lock size={15} /><input value={user.email} disabled readOnly /></span><small className="muted">Es tu acceso: no se puede cambiar aquí.</small></label>
-              <PhoneField id="acc-phone" value={phone} onChange={setPhone} label="Celular (opcional)" hint="Para avisarte de tu pedido." />
-              <label className="fld md-wide"><span>Ciudad</span><input value={city} onChange={(e) => setCity(onlyLetters(e.target.value))} maxLength={60} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /><small className="muted">Se rellena sola cuando envías un pedido por WhatsApp.</small></label>
-            </div>
-          </section>
-          <Msg m={msg} />
-          <div className={`md-bar ${dirty ? 'on' : ''}`}>
-            <span className="md-state">{dirty ? 'Tienes cambios sin guardar' : 'Todo guardado'}</span>
-            <div className="md-btns">
-              {dirty && <button type="button" className="btn" onClick={discard} disabled={busy}>Descartar</button>}
-              <button className="btn primary" disabled={busy || !dirty}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
-            </div>
+          <div className="md-who"><b>{shown}</b><small>{uname.trim() ? `@${uname.trim().replace(/^@/, '')}` : 'Tu perfil'}</small></div>
+          <span className="md2-pct" title="Datos completados"><b>{pct}%</b><small>completo</small></span>
+        </div>
+        <div className="md2-grid">
+          <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(onlyLetters(e.target.value))} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
+          <label className="fld"><span>Usuario <em>(opcional)</em></span><span className="acc-ro md-at"><AtSign size={15} /><input value={uname} onChange={(e) => setUname(e.target.value.replace(/^@/, ''))} maxLength={24} autoComplete="username" placeholder="ej. carlos_e" /></span></label>
+          <label className="fld"><span>Correo</span><span className="acc-ro"><Lock size={15} /><input value={user.email} disabled readOnly /></span></label>
+          <PhoneField id="acc-phone" value={phone} onChange={setPhone} label="Celular (opcional)" />
+          <label className="fld"><span>Ciudad</span><input value={city} onChange={(e) => setCity(onlyLetters(e.target.value))} maxLength={60} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /></label>
+          <label className="fld"><span>Cliente desde</span><span className="acc-ro"><CalendarDays size={15} /><input value={since || '—'} disabled readOnly /></span></label>
+        </div>
+        <p className="md2-note">El correo es tu acceso y no se puede cambiar aquí. Tu celular y ciudad se usan para avisarte de tu pedido.</p>
+        <Msg m={msg} />
+        <div className={`md-bar ${dirty ? 'on' : ''}`}>
+          <span className="md-state">{dirty ? 'Tienes cambios sin guardar' : 'Todo guardado'}</span>
+          <div className="md-btns">
+            {dirty && <button type="button" className="btn" onClick={discard} disabled={busy}>Descartar</button>}
+            <button className="btn primary" disabled={busy || !dirty}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
           </div>
         </div>
       </form>

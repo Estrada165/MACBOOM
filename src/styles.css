@@ -3646,7 +3646,7 @@ td[data-label="Estado"] .dl-tag{display:flex;width:fit-content}
 .od-card{scroll-margin-top:64px}
 
 /* ───── Equipos: filtros y modal de equipo (reorganizado) ───── */
-.hide-sm{display:inline}
+
 .prod-form{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start;padding:0}
 .prod-form > *{min-width:0}
 .pf-side,.pf-main{display:grid;gap:1rem;min-width:0;align-content:start}
@@ -3926,3 +3926,26 @@ td[data-label="Estado"] .dl-tag{display:flex;width:fit-content}
 @media (min-width:1000px){.camp-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:start}.camp-form .cmf-sec:last-child{grid-column:1 / -1}.dlg-camp{max-width:920px}}
 .camp-form .cmf-sec:nth-child(2) .cmf-cols{grid-template-columns:minmax(0,1fr)}
 @media (min-width:1000px){.camp-form .cmf-sec:nth-child(3){grid-column:2;grid-row:1 / span 2}.camp-form .cmf-sec:nth-child(2){grid-column:1}}
+
+/* Mis datos v2: una sola tarjeta, todo a la vista */
+.md2{display:grid;gap:16px;max-width:760px;padding:20px;border:1px solid var(--line-3);border-radius:24px;background:var(--surface);margin-bottom:56px}
+.md2 > *{min-width:0}
+.md2-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line-3)}
+.md2-top .md-av{width:56px;height:56px;border-radius:18px;font-size:1.35rem}
+.md2-pct{display:grid;justify-items:center;padding:8px 14px;border-radius:14px;background:var(--surface-2);line-height:1.15}
+.md2-pct b{font-size:1.05rem}
+.md2-pct small{color:var(--muted);font-size:.72rem}
+.md2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-items:start}
+.md2-grid .fld{min-width:0;align-content:start}
+.md2-grid .fld input{height:46px}
+.md2-grid .acc-ro input:disabled{opacity:1;color:var(--muted)}
+.md2-note{margin:0;color:var(--muted);font-size:.82rem;line-height:1.45}
+.md2 .md-bar{border:0;padding:0;background:transparent}
+.md2 .md-bar.on{border:0}
+@media (max-width:640px){
+  .md2{padding:16px;border-radius:20px;gap:14px;margin-bottom:72px}
+  .md2-grid{grid-template-columns:minmax(0,1fr)}
+  .md2-top{grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+  .md2 .md-btns{width:100%}.md2 .md-btns .btn{flex:1;justify-content:center}
+  .md2 .md-state{width:100%}
+}
