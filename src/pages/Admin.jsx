@@ -34,6 +34,19 @@ const TABS = [
 ]
 const MAIN = ['resumen', 'pedidos', 'equipos']
 
+// Si la carga se alarga (mala señal, sesión por renovar) lo decimos en vez de dejar la pantalla en blanco.
+function SlowHint() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 6000); return () => clearTimeout(t) }, [])
+  if (!slow) return null
+  return (
+    <div className="adm-slow" role="status">
+      <p>Está tardando más de lo normal. Puede ser la señal o que tu sesión se esté renovando.</p>
+      <div className="row"><button type="button" className="btn" onClick={() => window.location.reload()}>Reintentar</button><Link className="btn ghost" to="/">Ir a la tienda</Link></div>
+    </div>
+  )
+}
+
 export default function Admin() {
   const [session, setSession] = useState(undefined)
   const [isAdmin, setIsAdmin] = useState(null)
@@ -41,7 +54,7 @@ export default function Admin() {
   const tab = TABS.some(([k]) => k === q.get('tab')) ? q.get('tab') : 'resumen'
   const [more, setMore] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
-  const alerts = useAdminAlerts(session?.user?.id || '')
+  const alerts = useAdminAlerts(isAdmin ? session?.user?.id || '' : '')
   const themeBtn = useRef(null)
   const themeBtn2 = useRef(null)
   const [msg, setMsg] = useState('')
@@ -75,7 +88,8 @@ export default function Admin() {
     ])
     setRefs({ gifts: g.data || [], methods: m.data || [], categories: c.data || [], tags: t.data || [] })
   }, [])
-  useEffect(() => { if (isAdmin) loadRefs() }, [isAdmin, loadRefs])
+  // Los datos de apoyo se piden a la vez que se verifica el rol (no uno detrás del otro)
+  useEffect(() => { if (session) loadRefs() }, [session, loadRefs])
 
   useEffect(() => { document.documentElement.classList.add('is-admin'); return () => document.documentElement.classList.remove('is-admin') }, [])
 
@@ -87,7 +101,7 @@ export default function Admin() {
       </div>
     )
 
-  if (session === undefined || (session && isAdmin === null)) return <div className="adm-gate"><div className="skeleton tall" /></div>
+  if (session === undefined || (session && isAdmin === null)) return <div className="adm-gate"><div className="skeleton tall" /><SlowHint /></div>
   if (!session) return <AdminLogin />
 
   if (!isAdmin)

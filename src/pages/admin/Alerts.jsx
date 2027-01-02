@@ -15,6 +15,7 @@ export function useAdminAlerts(uid) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const load = useCallback(async () => {
+    if (!uid) { setLoading(false); return }
     const COLS = 'id,code,customer_name,status,agreed_price,pickup_key,receipt_url,shalom_ticket_url,shalom_label_url,product_serial,created_at,order_payments(amount,paid_at)'
     const ordersQ = async () => {
       const r = await supabase.from('orders').select(`${COLS},delivery_type,meet_point,meet_at`).order('created_at', { ascending: false }).limit(200)

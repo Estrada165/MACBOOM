@@ -3636,3 +3636,11 @@ td[data-label="Estado"] .dl-tag{display:flex;width:fit-content}
 .meet-tips li{position:relative;padding-left:18px;line-height:1.45}
 .meet-tips li::before{content:'';position:absolute;left:3px;top:.55em;width:6px;height:6px;border-radius:99px;background:var(--brand,#4f6bff)}
 .no-sum{display:grid;gap:1px}
+.adm-slow{margin-top:14px;display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line-3);border-radius:14px;background:var(--surface-2);font-size:.9rem}
+.adm-slow p{margin:0;color:var(--muted);line-height:1.45}
+@media (max-width:900px){
+  .od-meet .od-actions{flex-direction:column;align-items:stretch;gap:10px}
+  .od-meet .od-actions .od-spacer{display:none}
+  .od-meet .od-actions .btn{width:100%;min-height:48px;justify-content:center}
+}
+.od-card{scroll-margin-top:64px}
