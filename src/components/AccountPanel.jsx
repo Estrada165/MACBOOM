@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ShieldCheck, ArrowRight, Bell, BellRing, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Package, PackageSearch, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
+import { ShieldCheck, ArrowRight, AtSign, Bell, BellRing, CalendarDays, Check, Eye, EyeOff, Download, KeyRound, Laptop, Lock, LogOut, Mail, MapPin, Package, PackageSearch, Phone, Receipt, ShoppingBag, Smartphone, Star, Trash2, User } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { statusLabels } from '../config'
 import { getMyOrders } from '../lib/data'
@@ -251,12 +251,22 @@ function CartSection() {
 
 function Data({ user, onName }) {
   const meta = user.user_metadata || {}
-  const [full, setFull] = useState(meta.full_name || meta.name || '')
-  const [uname, setUname] = useState(meta.username || '')
-  const [phone, setPhone] = useState(phoneDigits(meta.phone))
-  const [city, setCity] = useState(meta.city || '')
+  const init = {
+    full: meta.full_name || meta.name || '', uname: meta.username || '', phone: phoneDigits(meta.phone), city: meta.city || '',
+  }
+  const [saved, setSaved] = useState(init)
+  const [full, setFull] = useState(init.full)
+  const [uname, setUname] = useState(init.uname)
+  const [phone, setPhone] = useState(init.phone)
+  const [city, setCity] = useState(init.city)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
+  const dirty = full !== saved.full || uname !== saved.uname || phone !== saved.phone || city !== saved.city
+  const fields = [full.trim(), uname.trim(), phone, city.trim()]
+  const pct = Math.round((fields.filter(Boolean).length / fields.length) * 100)
+  const since = user.created_at ? new Date(user.created_at).toLocaleDateString('es-PE', { month: 'long', year: 'numeric' }) : ''
+  const shown = full.trim() || uname.trim() || user.email.split('@')[0]
+  const discard = () => { setFull(saved.full); setUname(saved.uname); setPhone(saved.phone); setCity(saved.city); setMsg(null) }
   const save = async (e) => {
     e.preventDefault(); setMsg(null)
     const u = uname.trim().replace(/^@/, '')
@@ -264,31 +274,63 @@ function Data({ user, onName }) {
     if (!phoneValid(phone)) return setMsg(['err', 'Revisa tu celular: 9 dígitos que empiecen con 9.'])
     setBusy(true)
     const { error } = await supabase.auth.updateUser({ data: { full_name: full.trim(), username: u, phone: phoneFull(phone), city: city.trim() } })
-    if (!error) { await supabase.from('profiles').update({ full_name: full.trim() || null }).eq('id', user.id); onName(u || full.trim()) }
+    if (!error) {
+      await supabase.from('profiles').update({ full_name: full.trim() || null }).eq('id', user.id)
+      onName(u || full.trim())
+      setUname(u)
+      setSaved({ full, uname: u, phone, city })
+    }
     setBusy(false)
     setMsg(error ? ['err', 'No se pudo guardar. Intenta de nuevo.'] : ['ok', 'Datos guardados'])
   }
   return (
     <>
       <Head title="Mis datos" sub="Así te ve la tienda y así podemos contactarte." />
-      <form className="acc-stack" onSubmit={save} noValidate>
-        <section className="acc-card">
-          <h3>Perfil</h3>
-          <div className="acc-grid">
-            <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(onlyLetters(e.target.value))} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
-            <label className="fld"><span>Nombre de usuario <em>(opcional)</em></span><input value={uname} onChange={(e) => setUname(e.target.value)} maxLength={24} autoComplete="username" placeholder="ej. carlos_e" /><small className="muted">Es el que verás en tu cuenta.</small></label>
+      <form className="md" onSubmit={save} noValidate>
+        <aside className="md-id" aria-label="Resumen de tu perfil">
+          <span className="md-av" aria-hidden="true">{shown.slice(0, 1).toUpperCase()}</span>
+          <div className="md-who">
+            <b>{shown}</b>
+            <small>{uname.trim() ? `@${uname.trim().replace(/^@/, '')}` : 'Sin nombre de usuario'}</small>
           </div>
-        </section>
-        <section className="acc-card">
-          <h3>Contacto</h3>
-          <div className="acc-grid">
-            <label className="fld"><span>Correo</span><span className="acc-ro"><Lock size={15} /><input value={user.email} disabled readOnly /></span><small className="muted">Es tu acceso: no se puede cambiar aquí.</small></label>
-            <PhoneField id="acc-phone" value={phone} onChange={setPhone} label="Celular (opcional)" hint="Para avisarte de tu pedido." />
-            <label className="fld"><span>Ciudad</span><input value={city} onChange={(e) => setCity(onlyLetters(e.target.value))} maxLength={60} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /><small className="muted">Se rellena sola cuando envías un pedido por WhatsApp.</small></label>
+          <ul className="md-meta">
+            <li><Mail size={15} /><span>{user.email}</span></li>
+            <li><Phone size={15} /><span>{phone ? `+51 ${phone.replace(/(\d{3})(\d{3})(\d{0,3})/, '$1 $2 $3').trim()}` : 'Sin celular'}</span></li>
+            <li><MapPin size={15} /><span>{city.trim() || 'Sin ciudad'}</span></li>
+            {since && <li><CalendarDays size={15} /><span>Cliente desde {since}</span></li>}
+          </ul>
+          <div className="md-prog" role="img" aria-label={`Perfil completo al ${pct}%`}>
+            <div><span>Perfil completo</span><b>{pct}%</b></div>
+            <i><u style={{ width: `${pct}%` }} /></i>
+            {pct < 100 && <small>Con tus datos completos, pedir por WhatsApp es más rápido.</small>}
           </div>
-        </section>
-        <Msg m={msg} />
-        <div><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button></div>
+        </aside>
+
+        <div className="md-fields">
+          <section className="acc-card">
+            <h3><User size={17} /> Perfil</h3>
+            <div className="acc-grid">
+              <label className="fld"><span>Nombre completo</span><input value={full} onChange={(e) => setFull(onlyLetters(e.target.value))} maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>
+              <label className="fld"><span>Nombre de usuario <em>(opcional)</em></span><span className="acc-ro md-at"><AtSign size={15} /><input value={uname} onChange={(e) => setUname(e.target.value.replace(/^@/, ''))} maxLength={24} autoComplete="username" placeholder="ej. carlos_e" /></span><small className="muted">Es el que verás en tu cuenta.</small></label>
+            </div>
+          </section>
+          <section className="acc-card">
+            <h3><Phone size={17} /> Contacto</h3>
+            <div className="acc-grid">
+              <label className="fld"><span>Correo</span><span className="acc-ro"><Lock size={15} /><input value={user.email} disabled readOnly /></span><small className="muted">Es tu acceso: no se puede cambiar aquí.</small></label>
+              <PhoneField id="acc-phone" value={phone} onChange={setPhone} label="Celular (opcional)" hint="Para avisarte de tu pedido." />
+              <label className="fld md-wide"><span>Ciudad</span><input value={city} onChange={(e) => setCity(onlyLetters(e.target.value))} maxLength={60} autoComplete="address-level2" placeholder="Ej. Ica, Lima, Piura" /><small className="muted">Se rellena sola cuando envías un pedido por WhatsApp.</small></label>
+            </div>
+          </section>
+          <Msg m={msg} />
+          <div className={`md-bar ${dirty ? 'on' : ''}`}>
+            <span className="md-state">{dirty ? 'Tienes cambios sin guardar' : 'Todo guardado'}</span>
+            <div className="md-btns">
+              {dirty && <button type="button" className="btn" onClick={discard} disabled={busy}>Descartar</button>}
+              <button className="btn primary" disabled={busy || !dirty}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
+            </div>
+          </div>
+        </div>
       </form>
     </>
   )

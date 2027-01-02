@@ -3644,3 +3644,137 @@ td[data-label="Estado"] .dl-tag{display:flex;width:fit-content}
   .od-meet .od-actions .btn{width:100%;min-height:48px;justify-content:center}
 }
 .od-card{scroll-margin-top:64px}
+
+/* ───── Equipos: filtros y modal de equipo (reorganizado) ───── */
+.hide-sm{display:inline}
+.prod-form{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start;padding:0}
+.prod-form > *{min-width:0}
+.pf-side,.pf-main{display:grid;gap:1rem;min-width:0;align-content:start}
+.prod-form .sect{display:grid;gap:.9rem;align-content:start;padding:1.1rem;border:1px solid var(--line-3);border-radius:18px;background:var(--surface);min-width:0}
+.prod-form .sect:first-child{padding-top:1.1rem;border-top:1px solid var(--line-3)}
+.prod-form .sect h4{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin:0;font-size:.98rem}
+.prod-form .sect h4 small{font-weight:500;font-size:.76rem;color:var(--muted)}
+.prod-form .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;align-items:start}
+.prod-form .cols .span-all{grid-column:1 / -1}
+.prod-form .fld{min-width:0}
+.prod-form .fld input,.prod-form .fld .sel,.prod-form .fld select{min-height:46px;width:100%;min-width:0}
+.prod-form textarea{min-height:120px;width:100%}
+.pf-tip{margin:0;font-size:.8rem;line-height:1.45;color:var(--muted)}
+.pf-guide{border:1px solid var(--line-3);border-radius:12px;background:var(--surface-2);padding:0 .85rem}
+.pf-guide summary{cursor:pointer;min-height:42px;display:flex;align-items:center;font-size:.84rem;font-weight:650;list-style:none}
+.pf-guide summary::-webkit-details-marker{display:none}
+.pf-guide summary::after{content:'+';margin-left:auto;font-size:1.1rem;color:var(--muted)}
+.pf-guide[open] summary::after{content:'–'}
+.pf-guide .sz{margin:0 0 .6rem;font-size:.8rem;line-height:1.5}
+.pf-guide .pf-tip{margin-bottom:.8rem}
+.pf-checks{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem}
+.prod-form .kv-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:.5rem;align-items:center}
+.prod-form .kv-edit input{min-height:44px}
+.prod-form .photos{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.dlg-prod .dlg-foot{justify-content:flex-end}
+@media (min-width:1000px){
+  .dlg-prod{max-width:1120px}
+  .prod-form{grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:1.2rem}
+  .pf-side{position:sticky;top:0}
+}
+@media (max-width:640px){
+  .hide-sm{display:none}
+  .dlg-wrap:has(.dlg-prod){padding:0;place-items:stretch}
+  .dlg-prod{max-height:100dvh;height:100dvh;border-radius:0;border:0}
+  .dlg-prod .dlg-head{padding:.9rem 1rem .8rem}
+  .dlg-prod .dlg-head h3{font-size:1.15rem}
+  .dlg-prod .dlg-body{padding:.9rem .9rem 1rem;gap:.9rem}
+  .dlg-prod .dlg-foot{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:.6rem;padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom))}
+  .dlg-prod .dlg-foot .btn{min-height:48px;justify-content:center}
+  .prod-form .sect{padding:.95rem;border-radius:16px}
+  .prod-form .kv-edit{grid-template-columns:minmax(0,1fr) auto}
+  .prod-form .kv-edit input:nth-child(2){grid-column:1}
+  .prod-form .kv-edit .btn{grid-row:1 / span 2;grid-column:2;align-self:stretch}
+}
+@media (max-width:420px){
+  .prod-form .cols{grid-template-columns:minmax(0,1fr)}
+  .prod-form .sp-bat .cols,.prod-form .sp-pre .cols,.prod-form .sp-price .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Filtros del panel en móvil: se ajustan al ancho, nada queda cortado */
+@media (max-width:640px){
+  .adm-body .tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:center}
+  .adm-body .tools > input[type='search']{min-width:0;width:100%}
+  .adm-body .tools > .btn{min-height:46px;padding-inline:1rem;white-space:nowrap}
+  .adm-body .flt{flex-wrap:wrap;overflow:visible;margin-inline:0;padding:0;gap:.4rem}
+  .adm-body .flt .chip{flex:0 1 auto;min-height:36px;padding:.3rem .75rem;font-size:.8rem}
+  .adm-body .flt2{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem}
+  .adm-body .flt2 label{display:grid;gap:.3rem;flex:none;font-size:.76rem}
+  .adm-body .flt2 .sel,.adm-body .flt2 select{min-width:0;width:100%}
+  .adm-body .flt2 .flt-st{display:none}
+  .adm-body .flt2 .flt-n{grid-column:1 / -1;margin:0}
+  .st-strip{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .st-box:nth-child(-n+3){grid-column:span 2}
+  .st-box:nth-child(n+4){grid-column:span 3}
+  .st-box{padding:9px 10px 9px 13px;align-content:center}
+  .st-box b{font-size:1.2rem}
+  .st-box span{font-size:.72rem;letter-spacing:0;white-space:nowrap}
+}
+@media (max-width:640px){.prod-form .sp-price .cols .fld:nth-child(n+3){grid-column:1 / -1}}
+
+/* ───── Cuenta · Mis datos ───── */
+.md{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:18px;align-items:start;max-width:1040px}
+.md > *{min-width:0}
+.md-id{position:sticky;top:96px;display:grid;gap:16px;padding:20px;border:1px solid var(--line-3);border-radius:24px;background:var(--surface)}
+.md-av{display:grid;place-items:center;width:64px;height:64px;border-radius:20px;background:var(--ink);color:var(--bg);font-size:1.6rem;font-weight:700}
+.md-who{display:grid;gap:2px;min-width:0}
+.md-who b{font-size:1.15rem;line-height:1.2;overflow-wrap:anywhere}
+.md-who small{color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
+.md-meta{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line-3);display:grid;gap:10px}
+.md-meta li{display:flex;gap:10px;align-items:center;font-size:.88rem;min-width:0}
+.md-meta li svg{flex:none;color:var(--muted)}
+.md-meta li span{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.md-prog{display:grid;gap:8px;padding:14px;border-radius:16px;background:var(--surface-2)}
+.md-prog>div{display:flex;justify-content:space-between;align-items:baseline;font-size:.84rem;font-weight:650}
+.md-prog>div b{font-variant-numeric:tabular-nums}
+.md-prog i{display:block;height:7px;border-radius:99px;background:var(--line-3);overflow:hidden}
+.md-prog u{display:block;height:100%;border-radius:99px;background:var(--brand,#4f6bff);text-decoration:none;transition:width .35s ease}
+.md-prog small{color:var(--muted);font-size:.78rem;line-height:1.4}
+.md-fields{display:grid;gap:16px;min-width:0}
+.md-fields .acc-card h3 svg{color:var(--muted)}
+.md-at input{padding-left:38px;background:var(--bg);color:var(--ink)}
+.md-wide{grid-column:1 / -1}
+.md-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line-3);border-radius:18px;background:var(--surface)}
+.md-bar.on{border-color:var(--ink)}
+.md-state{font-size:.86rem;color:var(--muted);font-weight:600}
+.md-bar.on .md-state{color:var(--ink)}
+.md-btns{display:flex;gap:10px;margin-left:auto}
+.md-btns .btn{min-height:44px}
+@media (max-width:900px){
+  .md{grid-template-columns:minmax(0,1fr);gap:14px}
+  .md-id{position:static;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;padding:16px}
+  .md-av{width:56px;height:56px;border-radius:18px;font-size:1.4rem}
+  .md-meta,.md-prog{grid-column:1 / -1}
+  .md-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+}
+@media (max-width:560px){
+  .md-meta{grid-template-columns:minmax(0,1fr)}
+  .md-bar{padding:12px}
+  .md-btns{width:100%}
+  .md-btns .btn{flex:1;justify-content:center}
+  .md-state{width:100%}
+}
+
+/* Mis datos: una sola columna (la cuenta ya tiene menú lateral), resumen en banda */
+.md{grid-template-columns:minmax(0,1fr);max-width:860px;gap:16px;margin-bottom:56px}
+.md-id{position:static;grid-template-columns:auto minmax(0,1fr) minmax(210px,270px);align-items:center;gap:14px 18px;padding:18px 20px}
+.md-id .md-meta{grid-column:1 / -1;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+.md-id .md-prog{grid-column:auto}
+.md-bar{padding-right:84px}
+@media (max-width:700px){
+  .md-id{grid-template-columns:auto minmax(0,1fr);padding:16px}
+  .md-id .md-meta{grid-template-columns:minmax(0,1fr)}
+  .md-id .md-prog{grid-column:1 / -1}
+  .md-bar{padding:12px}
+  .md{margin-bottom:72px}
+}
+.md-id .md-av{grid-column:1;grid-row:1}
+.md-id .md-who{grid-column:2;grid-row:1}
+.md-id .md-prog{grid-column:3;grid-row:1}
+.md-id .md-meta{grid-row:2}
+@media (max-width:700px){.md-id .md-prog{grid-column:1 / -1;grid-row:3}.md-id .md-meta{grid-row:2}}

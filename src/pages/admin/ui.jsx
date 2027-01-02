@@ -35,9 +35,9 @@ export function Field({ label, hint, children, className = '' }) {
   )
 }
 
-export function Modal({ title, onClose, children, wide, xl, subtitle, footer }) {
+export function Modal({ title, onClose, children, wide, xl, subtitle, footer, className }) {
   return (
-    <BaseModal title={title} subtitle={subtitle} onClose={onClose} size={xl ? 'xl' : wide ? 'lg' : 'md'} footer={footer}>
+    <BaseModal title={title} subtitle={subtitle} onClose={onClose} size={xl ? 'xl' : wide ? 'lg' : 'md'} footer={footer} className={className}>
       {children}
     </BaseModal>
   )

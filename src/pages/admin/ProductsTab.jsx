@@ -55,9 +55,9 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
 
   return (
     <>
-      <div className="tools">
-        <input type="search" placeholder="Buscar por nombre o código" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn primary" onClick={() => setEdit(blank())}>+ Nuevo equipo</button>
+      <div className="tools tools-eq">
+        <input type="search" placeholder="Buscar equipo o código" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn primary" onClick={() => setEdit(blank())}>+ Nuevo<span className="hide-sm"> equipo</span></button>
       </div>
       <div className="st-strip" role="group" aria-label="Resumen por estado">
         {[['all', 'Todos', rows.length], ...Object.entries(STATUS).map(([k, l]) => [k, l, countBy((p) => p.status === k)])].map(([k, l, n]) => (
@@ -77,13 +77,13 @@ export default function ProductsTab({ flash, categories, gifts, tags = [] }) {
         </div>
       )}
       <div className="flt flt2">
-        <label>Estado
+        <label className="flt-st">Estado
           <Select value={st} onChange={(e) => setSt(e.target.value)}>
             <option value="all">Todos</option>
             {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v} ({countBy((p) => p.status === k)})</option>)}
           </Select>
         </label>
-        <label>Modalidad
+        <label className="flt-mod">Modalidad
           <Select value={mod} onChange={(e) => setMod(e.target.value)}>
             <option value="all">Todas</option>
             {Object.entries(MODALITIES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
@@ -154,117 +154,134 @@ function ProductForm({ initial, kinds = [], categories, gifts, tags = [], flash,
     }
   }
 
+  const isAccCat = /accesorio/i.test(categories.find((c) => String(c.id) === String(f.category_id))?.name || '')
+  const footer = (
+    <>
+      <button type="button" className="btn" onClick={onClose}>Cancelar</button>
+      <button type="submit" form="prod-form" className="btn primary" disabled={busy}>{busy ? 'Guardando…' : isNew ? 'Crear equipo' : 'Guardar cambios'}</button>
+    </>
+  )
+
   return (
-    <Modal xl title={isNew ? 'Nuevo equipo' : 'Editar equipo'} onClose={onClose}>
-      <form className="admin-modal-body prod-form" style={{ padding: 0 }} onSubmit={save}>
-        <div className="sect sp-photos">
-          <h4>Fotos</h4>
-          <Field label="" hint="Arrastra una foto para cambiar su orden (en el celular, mantenla presionada). La primera es la portada. Súbelas en buena resolución: se guarda el original para el zoom y una miniatura liviana para el catálogo.">
-            <SizeGuide spec={{ w: 1600, h: 1600, min: 1000, note: 'Cuadrada (1:1). Pon el equipo al centro, ocupando ~60% del ancho, con fondo liso: así se ve completo en el catálogo de PC y de celular (donde se recorta a los lados).' }} />
+    <Modal xl className="dlg-prod" title={isNew ? 'Nuevo equipo' : 'Editar equipo'} subtitle={isNew ? 'Sube las fotos y completa lo básico. Luego puedes ajustarlo.' : f.code} onClose={onClose} footer={footer}>
+      <form id="prod-form" className="prod-form" onSubmit={save}>
+        <div className="pf-side">
+          <section className="sect sp-photos">
+            <h4>Fotos <small>{f.images.length ? `${f.images.length} subida${f.images.length === 1 ? '' : 's'}` : 'La primera es la portada'}</small></h4>
             <PhotoList value={f.images} onChange={(images) => setF({ ...f, images })} />
-          </Field>
+            <p className="pf-tip">Arrastra una foto para cambiar su orden. En el celular, mantenla presionada.</p>
+            <details className="pf-guide">
+              <summary>Medidas y consejos para las fotos</summary>
+              <SizeGuide spec={{ w: 1600, h: 1600, min: 1000, note: 'Cuadrada (1:1). Equipo al centro, ocupando ~60% del ancho, con fondo liso: así se ve completo en el catálogo de PC y de celular (donde se recorta a los lados).' }} />
+              <p className="pf-tip">Súbelas en buena resolución: se guarda el original para el zoom y una miniatura liviana para el catálogo.</p>
+            </details>
+          </section>
         </div>
 
-        <div className="sect sp-main">
-          <h4>Datos del equipo</h4>
-          <Field label="Nombre del equipo"><input required value={f.title} onChange={set('title')} placeholder="MacBook Air M1 | 512GB | 16GB RAM | 13 pulgadas" /></Field>
-          <div className="cols">
-            <Field label="Categoría">
-              <Select required value={f.category_id} onChange={set('category_id')}>
-                <option value="">Elige…</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Select>
-            </Field>
-            {/accesorio/i.test(categories.find((c) => String(c.id) === String(f.category_id))?.name || '') && (
-              <Field label="Tipo de accesorio" hint="Cargador, mouse, funda… escribe uno nuevo si hace falta">
-                <input list="kinds-list" value={f.kind || ''} onChange={set('kind')} placeholder="Ej. Cargador" />
-                <datalist id="kinds-list">{kinds.map((k) => <option key={k} value={k} />)}</datalist>
+        <div className="pf-main">
+          <section className="sect sp-main">
+            <h4>Información</h4>
+            <Field label="Nombre del equipo"><input required value={f.title} onChange={set('title')} placeholder="MacBook Air M1 | 512GB | 16GB RAM | 13 pulgadas" /></Field>
+            <div className="cols">
+              <Field label="Categoría">
+                <Select required value={f.category_id} onChange={set('category_id')}>
+                  <option value="">Elige…</option>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
+              </Field>
+              <Field label="Modalidad">
+                <Select value={f.modality} onChange={set('modality')}>
+                  {Object.entries(MODALITIES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+                </Select>
+              </Field>
+              {isAccCat && (
+                <Field label="Tipo de accesorio" hint="Cargador, mouse, funda… o uno nuevo" className="span-all">
+                  <input list="kinds-list" value={f.kind || ''} onChange={set('kind')} placeholder="Ej. Cargador" />
+                  <datalist id="kinds-list">{kinds.map((k) => <option key={k} value={k} />)}</datalist>
+                </Field>
+              )}
+              <Field label="Estado del equipo">
+                <Select value={f.condition} onChange={set('condition')}>
+                  <option value="">Sin indicar</option>
+                  {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </Select>
+              </Field>
+              <Field label="Regalo incluido" hint="Solo se anuncia si hay stock">
+                <Select value={f.gift_id} onChange={set('gift_id')}>
+                  <option value="">Sin regalo</option>
+                  {gifts.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.stock})</option>)}
+                </Select>
+              </Field>
+            </div>
+          </section>
+
+          <section className="sect sp-price">
+            <h4>Precio y publicación</h4>
+            <div className="cols">
+              <Field label="Precio (S/)"><input required type="number" inputMode="decimal" min="0" step="0.01" value={f.price} onChange={set('price')} /></Field>
+              <Field label="Visibilidad">
+                <Select value={f.status} onChange={set('status')}>
+                  {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </Select>
+              </Field>
+              <Field label="Código"><input required value={f.code} onChange={set('code')} /></Field>
+              <Field label="Ubicación"><input value={f.location} onChange={set('location')} /></Field>
+            </div>
+            <div className="pf-checks">
+              <label className="chk"><input type="checkbox" checked={f.issues_receipt} onChange={set('issues_receipt')} /> Incluye boleta o factura</label>
+              <label className="chk"><input type="checkbox" checked={f.price_includes_igv} onChange={set('price_includes_igv')} /> El precio incluye IGV</label>
+            </div>
+            {tags.length > 0 && (
+              <Field label="Etiquetas" hint="Se muestran sobre la foto del equipo. Créalas en Ajustes.">
+                <div className="tag-pick">
+                  {tags.map((t) => {
+                    const on = (f.tag_ids || []).includes(t.id)
+                    return (
+                      <button type="button" key={t.id} className={`tag c-${t.color} ${on ? 'on' : ''}`} aria-pressed={on}
+                        onClick={() => setF({ ...f, tag_ids: on ? f.tag_ids.filter((x) => x !== t.id) : [...(f.tag_ids || []), t.id] })}>{t.name}</button>
+                    )
+                  })}
+                </div>
               </Field>
             )}
-            <Field label="Modalidad">
-              <Select value={f.modality} onChange={set('modality')}>
-                {Object.entries(MODALITIES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
-              </Select>
-            </Field>
-            <Field label="Estado del equipo">
-              <Select value={f.condition} onChange={set('condition')}>
-                <option value="">Sin indicar</option>
-                {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </Select>
-            </Field>
-            <Field label="Visibilidad">
-              <Select value={f.status} onChange={set('status')}>
-                {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </Select>
-            </Field>
-          </div>
-          <div className="cols">
-            <Field label="Precio (S/)"><input required type="number" min="0" step="0.01" value={f.price} onChange={set('price')} /></Field>
-            <Field label="Código"><input required value={f.code} onChange={set('code')} /></Field>
-            <Field label="Ubicación"><input value={f.location} onChange={set('location')} /></Field>
-            <Field label="Regalo incluido" hint="Solo se anuncia si hay stock">
-              <Select value={f.gift_id} onChange={set('gift_id')}>
-                <option value="">Sin regalo</option>
-                {gifts.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.stock})</option>)}
-              </Select>
-            </Field>
-          </div>
-          {tags.length > 0 && (
-            <Field label="Etiquetas" hint="Se muestran sobre la foto del equipo. Créalas en Ajustes.">
-              <div className="tag-pick">
-                {tags.map((t) => {
-                  const on = (f.tag_ids || []).includes(t.id)
-                  return (
-                    <button type="button" key={t.id} className={`tag c-${t.color} ${on ? 'on' : ''}`} aria-pressed={on}
-                      onClick={() => setF({ ...f, tag_ids: on ? f.tag_ids.filter((x) => x !== t.id) : [...(f.tag_ids || []), t.id] })}>{t.name}</button>
-                  )
-                })}
+          </section>
+
+          {f.modality === 'preventa' && (
+            <section className="sect sp-pre">
+              <h4>Preventa</h4>
+              <div className="cols">
+                <Field label="Llegada referencial"><input type="date" value={f.eta_date} onChange={set('eta_date')} /></Field>
+                <Field label="Reserva (%)"><input type="number" inputMode="numeric" min="0" max="100" value={f.reserve_pct} onChange={set('reserve_pct')} /></Field>
               </div>
-            </Field>
+            </section>
           )}
-          <div className="row">
-            <label className="chk"><input type="checkbox" checked={f.issues_receipt} onChange={set('issues_receipt')} /> Incluye boleta o factura</label>
-            <label className="chk"><input type="checkbox" checked={f.price_includes_igv} onChange={set('price_includes_igv')} /> El precio incluye IGV</label>
-          </div>
-        </div>
 
-        {f.modality === 'preventa' && (
-          <div className="sect sp-pre">
-            <h4>Preventa</h4>
+          <section className="sect sp-bat">
+            <h4>Batería</h4>
             <div className="cols">
-              <Field label="Llegada referencial"><input type="date" value={f.eta_date} onChange={set('eta_date')} /></Field>
-              <Field label="Reserva (%)"><input type="number" min="0" max="100" value={f.reserve_pct} onChange={set('reserve_pct')} /></Field>
+              <Field label="Salud (%)"><input type="number" inputMode="numeric" min="0" max="100" value={f.battery_health} onChange={set('battery_health')} /></Field>
+              <Field label="Ciclos"><input type="number" inputMode="numeric" min="0" value={f.battery_cycles} onChange={set('battery_cycles')} /></Field>
             </div>
-          </div>
-        )}
+          </section>
 
-        <div className="sect sp-bat">
-          <h4>Batería</h4>
-          <div className="cols">
-            <Field label="Salud (%)"><input type="number" min="0" max="100" value={f.battery_health} onChange={set('battery_health')} /></Field>
-            <Field label="Ciclos"><input type="number" min="0" value={f.battery_cycles} onChange={set('battery_cycles')} /></Field>
-          </div>
+          <section className="sect sp-desc">
+            <h4>Descripción</h4>
+            <Field label=""><textarea value={f.description} onChange={set('description')} placeholder="Estado real, accesorios incluidos, detalles a destacar…" /></Field>
+          </section>
+
+          <section className="sect sp-specs">
+            <h4>Especificaciones</h4>
+            <datalist id="spec-hints">{SPEC_HINTS.map((h) => <option key={h} value={h} />)}</datalist>
+            {f.specs.map(([k, v], i) => (
+              <div className="kv-edit" key={i}>
+                <input list="spec-hints" placeholder="Pantalla" value={k} onChange={(e) => setSpec(i, 0, e.target.value)} />
+                <input placeholder='13.3" Retina' value={v} onChange={(e) => setSpec(i, 1, e.target.value)} />
+                <button type="button" className="btn sm ghost" onClick={() => setF({ ...f, specs: f.specs.filter((_, n) => n !== i) })} aria-label="Quitar dato"><X size={15} /></button>
+              </div>
+            ))}
+            <button type="button" className="btn sm" onClick={() => setF({ ...f, specs: [...f.specs, ['', '']] })}>+ Agregar dato</button>
+          </section>
         </div>
-
-        <div className="sect sp-desc">
-          <h4>Descripción</h4>
-          <Field label=""><textarea value={f.description} onChange={set('description')} /></Field>
-        </div>
-
-        <div className="sect sp-specs">
-          <h4>Especificaciones</h4>
-          <datalist id="spec-hints">{SPEC_HINTS.map((h) => <option key={h} value={h} />)}</datalist>
-          {f.specs.map(([k, v], i) => (
-            <div className="kv-edit" key={i}>
-              <input list="spec-hints" placeholder="Pantalla" value={k} onChange={(e) => setSpec(i, 0, e.target.value)} />
-              <input placeholder='13.3" Retina' value={v} onChange={(e) => setSpec(i, 1, e.target.value)} />
-              <button type="button" className="btn sm ghost" onClick={() => setF({ ...f, specs: f.specs.filter((_, n) => n !== i) })} aria-label="Quitar"><X size={15} /></button>
-            </div>
-          ))}
-          <button type="button" className="btn sm" onClick={() => setF({ ...f, specs: [...f.specs, ['', '']] })}>+ Agregar dato</button>
-        </div>
-
-        <button className="btn primary big" disabled={busy}>{busy ? 'Guardando…' : isNew ? 'Crear equipo' : 'Guardar cambios'}</button>
       </form>
     </Modal>
   )
