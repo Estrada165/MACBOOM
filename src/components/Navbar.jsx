@@ -8,6 +8,7 @@ import { useCart } from '../lib/cart'
 import { useGuide } from '../lib/guide'
 import { Wordmark, InstagramIcon, TikTokIcon, FacebookIcon, YouTubeIcon } from './ui/Brand'
 import { useSite } from '../lib/site'
+import { safeUrl } from '../lib/url'
 
 const links = [
   ['/catalogo?categoria=macbook-pro', 'MacBook Pro', 'macbook-pro'],
@@ -28,7 +29,7 @@ export default function Navbar() {
     [site.tiktok_url, 'TikTok', TikTokIcon],
     [site.facebook_url, 'Facebook', FacebookIcon],
     [site.youtube_url, 'YouTube', YouTubeIcon],
-  ].filter(([u]) => u).slice(0, 3)
+  ].map(([u, ...r]) => [safeUrl(u), ...r]).filter(([u]) => u).slice(0, 3)
   const [menu, setMenu] = useState(false)
   const { search, pathname } = useLocation()
   const current = pathname === '/catalogo' ? new URLSearchParams(search).get('categoria') : null

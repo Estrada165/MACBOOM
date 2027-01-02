@@ -1,4 +1,3 @@
-import Compare from './pages/Compare'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
@@ -15,12 +14,16 @@ import { GUIDE_KEY, useGuide } from './lib/guide'
 import Home from './pages/Home'
 import Catalog from './pages/Catalog'
 import Product from './pages/Product'
-import Tracking from './pages/Tracking'
-import Account from './pages/Account'
-import { HowToBuy, Shipping, Advice } from './pages/Info'
 
 // El panel se descarga solo cuando alguien entra a /admin (no pesa en la tienda pública)
 const Admin = lazy(() => import('./pages/Admin'))
+// Páginas menos frecuentes: se descargan al entrar, la tienda inicial pesa menos
+const Tracking = lazy(() => import('./pages/Tracking'))
+const Account = lazy(() => import('./pages/Account'))
+const Compare = lazy(() => import('./pages/Compare'))
+const HowToBuy = lazy(() => import('./pages/Info').then((m) => ({ default: m.HowToBuy })))
+const Shipping = lazy(() => import('./pages/Info').then((m) => ({ default: m.Shipping })))
+const Advice = lazy(() => import('./pages/Info').then((m) => ({ default: m.Advice })))
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -73,19 +76,21 @@ export default function App() {
       {!admin && <LiveBanner />}
       {!admin && <Navbar />}
       <main>
+        <Suspense fallback={<div className="wrap section"><div className="skeleton tall" /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/catalogo" element={<Catalog />} />
           <Route path="/producto/:slug" element={<Product />} />
           <Route path="/seguimiento" element={<Tracking />} />
           <Route path="/cuenta" element={<Account />} />
-          <Route path="/admin" element={<Suspense fallback={<div className="wrap section"><div className="skeleton tall" /></div>}><Admin /></Suspense>} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/como-comprar" element={<HowToBuy />} />
           <Route path="/envios" element={<Shipping />} />
           <Route path="/asesoria" element={<Advice />} />
           <Route path="/comparar" element={<Compare />} />
           <Route path="*" element={<div className="wrap page-head section"><h1>Página no encontrada</h1></div>} />
         </Routes>
+        </Suspense>
       </main>
       {!admin && <Footer />}
       {!admin && <CartDrawer />}

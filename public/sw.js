@@ -16,5 +16,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(self.clients.openWindow(event.notification.data.url))
+  // Solo se abren enlaces de este mismo sitio
+  let url = '/'
+  try { const u = new URL(event.notification.data.url, self.location.origin); if (u.origin === self.location.origin) url = u.href } catch (e) {}
+  event.waitUntil(self.clients.openWindow(url))
 })

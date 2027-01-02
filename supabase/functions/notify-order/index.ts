@@ -7,8 +7,16 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
+// Comparación en tiempo constante: no filtra el secreto por diferencias de tiempo
+const same = (a: string, b: string) => {
+  if (!a || !b || a.length !== b.length) return false
+  let d = 0
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return d === 0
+}
+
 Deno.serve(async (req) => {
-  if (req.headers.get('x-webhook-secret') !== Deno.env.get('WEBHOOK_SECRET')) return new Response('forbidden', { status: 403 })
+  if (!same(req.headers.get('x-webhook-secret') || '', Deno.env.get('WEBHOOK_SECRET') || '')) return new Response('forbidden', { status: 403 })
 
   const { record } = await req.json() // fila nueva de order_events
   if (!record?.order_id) return new Response('ignored')

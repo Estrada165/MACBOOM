@@ -84,3 +84,10 @@ Probado de punta a punta contra Postgres real (sin Google): crear equipo con fot
 ## Pendiente de la tienda
 
 Número oficial de WhatsApp (hay dos en el sitio actual), RUC y razón social, dirección en Ica (el pie del sitio actual dice Lima), política de garantía y devoluciones, Libro de Reclamaciones, y si se emite boleta o factura en todos los equipos. Shalom no tiene API pública conocida: las etapas se registran a mano. Al migrar, redirigir las direcciones antiguas (ver la auditoría).
+
+
+## Seguridad y rendimiento (enero 2027)
+
+- `supabase/017_endurecimiento.sql`: permisos mínimos, índices y políticas más rápidas. Es idempotente; ejecutarlo en el SQL Editor después de 016.
+- `vercel.json` define la política de seguridad de contenido (CSP). Si cambias el script de tema de `index.html`, recalcula su hash sha256 y actualízalo allí.
+- Las claves `SUPABASE_SERVICE_ROLE_KEY` y `GEMINI_API_KEY` viven solo como variables de Vercel (sin prefijo `VITE_`).

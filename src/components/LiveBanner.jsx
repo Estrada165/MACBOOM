@@ -6,6 +6,7 @@ import { getLive } from '../lib/data'
 import { wa } from '../config'
 import Modal from './ui/Modal'
 import { WhatsAppIcon } from './ui/Brand'
+import { safeUrl } from '../lib/url'
 
 // Lo activa el administrador cuando empieza un live. Se apaga solo si tiene hora de fin.
 export default function LiveBanner() {
@@ -15,7 +16,7 @@ export default function LiveBanner() {
 
   useEffect(() => {
     let alive = true
-    const load = () => getLive().then((l) => alive && setLive(l)).catch(() => {})
+    const load = () => getLive().then((l) => alive && setLive(l ? { ...l, url: safeUrl(l.url) } : l)).catch(() => {})
     load()
     const id = setInterval(load, 60000)
     return () => {

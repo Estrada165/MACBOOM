@@ -11,6 +11,7 @@ import { Search, Check } from 'lucide-react'
 import { PRESETS, fromPreset, labelFor, schedule, coverage, sumPercent, dueText } from '../../lib/plan'
 import { IMPORT_STEPS, SHIP_STEPS } from '../../config'
 import { Field, Modal, StatusPill, friendly, num, ok, slugify, txt } from './ui'
+import { safeUrl } from '../../lib/url'
 
 const SELECT =
   'id,code,customer_name,customer_dni,customer_phone,customer_email,status,list_price,agreed_price,pickup_key,' +
@@ -53,12 +54,12 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
   const load = useCallback(async () => {
     try {
       let sel = SELECT
-      let r = await supabase.from('orders').select(sel).order('created_at', { ascending: false })
+      let r = await supabase.from('orders').select(sel).order('created_at', { ascending: false }).limit(400)
       for (let i = 0; i < 2 && r.error; i++) {
         const next = stripSel(sel, r.error.message || '')
         if (next === sel) break
         sel = next
-        r = await supabase.from('orders').select(sel).order('created_at', { ascending: false })
+        r = await supabase.from('orders').select(sel).order('created_at', { ascending: false }).limit(400)
       }
       const data = ok(r)
       setOrders(data || [])
@@ -714,7 +715,7 @@ function OrderDetail({ order: o, methods, reload, flash, onClose }) {
                     <div className="od-tl-t">
                       <b>{x.label}</b>
                       {x.note && <span>{x.note}</span>}
-                      <small>{x.done === false ? `Prevista: ${x.eta || 'sin fecha'}` : dateTime(x.created_at)}{x.attachment && <> · <a href={x.attachment} target="_blank" rel="noreferrer">documento</a></>}</small>
+                      <small>{x.done === false ? `Prevista: ${x.eta || 'sin fecha'}` : dateTime(x.created_at)}{x.attachment && <> · <a href={safeUrl(x.attachment) || undefined} target="_blank" rel="noreferrer">documento</a></>}</small>
                     </div>
                     <div className="od-actions">
                       {x.done === false && <button type="button" className="btn sm" disabled={busy} onClick={() => act(async () => ok(await supabase.from('order_events').update({ done: true, created_at: new Date().toISOString() }).eq('id', x.id)), 'Etapa marcada como cumplida')}>Ya ocurrió</button>}
@@ -864,7 +865,7 @@ function OrderDoc({ orderId, value, onChange }) {
   return (
     <div className="od-doc">
       {value && (
-        <a className="od-thumb" href={value} target="_blank" rel="noreferrer" aria-label="Abrir archivo">
+        <a className="od-thumb" href={safeUrl(value) || undefined} target="_blank" rel="noreferrer" aria-label="Abrir archivo">
           {/\.pdf($|\?)/i.test(value) ? <span>PDF</span> : <img src={value} alt="" loading="lazy" />}
         </a>
       )}

@@ -21,6 +21,7 @@ import { getMyTracking, getTracking } from '../lib/data'
 import { noDb, supabase } from '../lib/supabase'
 import { dateLong, dateShort, dateTime, money } from '../lib/format'
 import ProductCard from '../components/ProductCard'
+import { safeUrl } from '../lib/url'
 
 const LEARN = [
   ['usa', PackageCheck, 'Importación', 'Sigues tu equipo desde que lo compramos en Estados Unidos hasta que llega a nuestra tienda en Ica.'],
@@ -355,7 +356,7 @@ export default function Tracking() {
             {order.meet_note && <p className="notice">{order.meet_note}</p>}
             {order.receipt_url && (
               <div className="doc-grid n1">
-                <button className="doc-card" onClick={() => (isPdf(order.receipt_url) ? window.open(order.receipt_url, '_blank') : setFile({ src: order.receipt_url, title: 'Boleta de compra' }))}>
+                <button className="doc-card" onClick={() => (isPdf(order.receipt_url) ? window.open(order.receipt_url, '_blank', 'noopener,noreferrer') : setFile({ src: order.receipt_url, title: 'Boleta de compra' }))}>
                   <span className="doc-prev">{isPdf(order.receipt_url) ? <FileText size={38} /> : <img src={order.receipt_url} alt="Boleta de compra" loading="lazy" />}</span>
                   <span className="doc-foot"><span><Receipt size={15} /> Boleta de compra</span><em>Ver y ampliar</em></span>
                 </button>
@@ -391,7 +392,7 @@ export default function Tracking() {
             <div className={`doc-grid n${docs.length}`}>
               {docs.map(([label, url, Icon, empty]) =>
                 url ? (
-                  <button key={label} className="doc-card" onClick={() => (isPdf(url) ? window.open(url, '_blank') : setFile({ src: url, title: label }))}>
+                  <button key={label} className="doc-card" onClick={() => (isPdf(url) ? window.open(url, '_blank', 'noopener,noreferrer') : setFile({ src: url, title: label }))}>
                     <span className="doc-prev">{isPdf(url) ? <FileText size={38} /> : <img src={url} alt={label} loading="lazy" />}</span>
                     <span className="doc-foot"><span><Icon size={15} /> {label}</span><em>Ver y ampliar</em></span>
                   </button>
@@ -431,7 +432,7 @@ export default function Tracking() {
                   <small>{dateTime(ev.at)}</small>
                   {ev.note && <p>{ev.note}</p>}
                   {ev.attachment && (isPdf(ev.attachment)
-                    ? <a className="link" href={ev.attachment} target="_blank" rel="noreferrer"><FileText size={15} /> Ver documento (PDF)</a>
+                    ? <a className="link" href={safeUrl(ev.attachment) || undefined} target="_blank" rel="noreferrer"><FileText size={15} /> Ver documento (PDF)</a>
                     : <button className="link" onClick={() => setFile({ src: ev.attachment, title: ev.label })}><FileText size={15} /> Ver documento</button>)}
                 </li>
               ))}

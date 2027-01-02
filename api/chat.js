@@ -113,6 +113,7 @@ export default async function handler(req, res) {
 
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0] || 'x'
   const now = Date.now()
+  if (hits.size > 500) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > 60_000) hits.delete(k)
   const arr = (hits.get(ip) || []).filter((t) => now - t < 60_000)
   if (arr.length >= 15) return res.status(429).json({ error: 'Muchas preguntas seguidas. Espera un momento.' })
   arr.push(now); hits.set(ip, arr)

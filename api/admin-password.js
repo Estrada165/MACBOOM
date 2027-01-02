@@ -17,11 +17,11 @@ export default async function handler(req, res) {
     if (!/^[0-9a-f-]{36}$/i.test(String(userId || ''))) return res.status(400).json({ error: 'Usuario inválido' })
     const h = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }
     // No se cambia la clave de otro administrador
-    const pr = await fetch(`${SB_URL}/rest/v1/profiles?select=role&id=eq.${userId}`, { headers: h })
+    const pr = await fetch(`${SB_URL}/rest/v1/profiles?select=role&id=eq.${userId}`, { headers: h, signal: AbortSignal.timeout(6000) })
     const role = (await pr.json())?.[0]?.role
     if (role === 'admin' && userId !== admin.id) return res.status(403).json({ error: 'No se puede cambiar la clave de otro administrador' })
     const password = temp()
-    const r = await fetch(`${SB_URL}/auth/v1/admin/users/${userId}`, { method: 'PUT', headers: h, body: JSON.stringify({ password }) })
+    const r = await fetch(`${SB_URL}/auth/v1/admin/users/${userId}`, { method: 'PUT', headers: h, body: JSON.stringify({ password }), signal: AbortSignal.timeout(8000) })
     if (!r.ok) return res.status(502).json({ error: 'No se pudo cambiar la contraseña' })
     return res.status(200).json({ password })
   } catch {
