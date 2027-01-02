@@ -88,9 +88,9 @@ export default function OrdersTab({ flash, methods, categories = [] }) {
 
   return (
     <>
-      <div className="tools">
-        <input type="search" placeholder="Buscar por código, cliente, DNI o equipo" value={q} onChange={(e) => setQ(e.target.value)} />
-        <label className="chk"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Solo abiertos</label>
+      <div className="tools tools-ord">
+        <input type="search" placeholder="Buscar código, cliente, DNI o equipo" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className={`chk ord-open ${onlyOpen ? 'on' : ''}`}><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Solo abiertos</label>
         <button className="btn primary" onClick={() => setCreating(true)}>+ Nuevo pedido</button>
       </div>
       {hasMeet && (

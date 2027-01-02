@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Pause, Play, Plus, Trash2 } from 'lucide-react'
+import { CalendarClock, Pause, Play, Plus, Search, Trash2 } from 'lucide-react'
 import Select from '../../components/ui/Select'
 import { supabase } from '../../lib/supabase'
 import { money } from '../../lib/format'
@@ -57,17 +57,17 @@ export default function CampaignsTab({ flash }) {
 
   return (
     <>
-      <div className="row-between" style={{ marginBottom: '1rem' }}>
+      <div className="row-between camp-head">
         <div>
-          <h2 style={{ margin: 0 }}>Ofertas y campañas</h2>
-          <p className="muted" style={{ margin: '0.2rem 0 0' }}>Black Friday, Navidad, Fiestas Patrias… Eliges fechas y la web enciende y apaga el descuento sola.</p>
+          <h2>Ofertas y campañas</h2>
+          <p className="muted">Black Friday, Navidad, Fiestas Patrias… Eliges fechas y la web enciende y apaga el descuento sola.</p>
         </div>
-        <button className="btn primary" onClick={() => open(null)}><Plus size={16} /> Nueva campaña</button>
+        <button className="btn primary" onClick={() => open(null)}><Plus size={16} /> Nueva<span className="hide-sm"> campaña</span></button>
       </div>
 
       <div className="camp-list">
         {loading && <div className="skeleton tall" />}
-        {!loading && list.length === 0 && <p className="notice">Todavía no hay campañas. Crea la primera con “Nueva campaña”.</p>}
+        {!loading && list.length === 0 && <p className="notice">Todavía no hay campañas. Crea la primera con “Nueva”.</p>}
         {list.map((c) => {
           const [k, label] = state(c)
           const n = c.mode === 'todos' ? 'Todos los equipos' : `${c.items?.length || 0} equipo${c.items?.length === 1 ? '' : 's'}`
@@ -80,7 +80,7 @@ export default function CampaignsTab({ flash }) {
               </div>
               <div className="camp-meta"><b>{c.percent ? `${Number(c.percent)} %` : 'Precio manual'}</b><small>{n}</small></div>
               <div className="camp-act">
-                <button className="btn sm" onClick={() => open(c)}>Editar</button>
+                <button className="btn sm camp-edit" onClick={() => open(c)}>Editar</button>
                 <button className="icon-btn bordered" onClick={() => toggle(c)} aria-label={c.active ? 'Pausar' : 'Activar'} title={c.active ? 'Pausar' : 'Activar'}>{c.active ? <Pause size={16} /> : <Play size={16} />}</button>
                 <button className="icon-btn bordered" onClick={() => remove(c)} aria-label="Borrar" title="Borrar"><Trash2 size={16} /></button>
               </div>
@@ -101,6 +101,8 @@ function CampaignForm({ initial, products, flash, onClose, onSaved }) {
   const togglePick = (id) => { const it = { ...f.items }; picked(id) ? delete it[id] : (it[id] = ''); setF({ ...f, items: it }) }
   const setPrice = (id, v) => setF({ ...f, items: { ...f.items, [id]: v } })
   const avail = useMemo(() => products.filter((p) => p.status === 'disponible'), [products])
+  const [q, setQ] = useState('')
+  const shown = useMemo(() => avail.filter((p) => !q.trim() || p.title.toLowerCase().includes(q.trim().toLowerCase())), [avail, q])
 
   const preview = (p) => {
     const manual = f.items[p.id]
@@ -133,40 +135,56 @@ function CampaignForm({ initial, products, flash, onClose, onSaved }) {
   }
 
   return (
-    <Modal wide title={f.id ? 'Editar campaña' : 'Nueva campaña'} subtitle="El precio normal de cada equipo no se toca: al terminar la campaña todo vuelve solo." onClose={onClose}
+    <Modal wide className="dlg-camp" title={f.id ? 'Editar campaña' : 'Nueva campaña'} subtitle="El precio normal no se toca: al terminar la campaña todo vuelve solo." onClose={onClose}
       footer={<><button type="button" className="btn" onClick={onClose}>Cancelar</button><button form="camp-form" className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar campaña'}</button></>}>
-      <form id="camp-form" className="form-grid" onSubmit={save}>
-        <Field label="Nombre"><input required value={f.name} onChange={set('name')} placeholder="Black Friday 2027" /></Field>
-        <Field label="Etiqueta en la web" hint="Es lo que ve el cliente. Si la dejas vacía, se usa el nombre."><input value={f.label} onChange={set('label')} placeholder="Black Friday" /></Field>
-        <Field label="Empieza"><input required type="datetime-local" value={f.starts_at} onChange={set('starts_at')} /></Field>
-        <Field label="Termina"><input required type="datetime-local" value={f.ends_at} onChange={set('ends_at')} /></Field>
-        <Field label="Se aplica a">
-          <Select value={f.mode} onChange={set('mode')}>
-            <option value="todos">Todos los equipos disponibles</option>
-            <option value="elegidos">Solo los equipos que elija</option>
-          </Select>
-        </Field>
-        <Field label="Descuento (%)" hint="Automático. Déjalo vacío si solo pondrás precios manuales."><input type="number" min="1" max="90" step="0.5" value={f.percent} onChange={set('percent')} placeholder="Ej. 10" /></Field>
-        <label className="check wide-col"><input type="checkbox" checked={f.active} onChange={set('active')} /> Campaña activa (si la pausas, no se muestra aunque estén las fechas)</label>
-
-        <div className="wide-col">
-          <h3 style={{ margin: '0.4rem 0' }}>{f.mode === 'todos' ? 'Precios manuales (opcional)' : 'Equipos en la campaña'}</h3>
-          <p className="muted" style={{ margin: '0 0 0.6rem' }}>{f.mode === 'todos' ? 'Todos llevan el porcentaje. Si quieres un precio distinto en uno en particular, márcalo y escribe su precio de oferta.' : 'Marca los equipos. Con el casillero de precio vacío usan el porcentaje.'}</p>
+      <form id="camp-form" className="camp-form" onSubmit={save}>
+        <section className="cmf-sec">
+          <h4>Nombre</h4>
+          <div className="cmf-cols">
+            <Field label="Nombre interno"><input required value={f.name} onChange={set('name')} placeholder="Black Friday 2027" /></Field>
+            <Field label="Etiqueta en la web" hint="Lo que ve el cliente. Vacía = se usa el nombre."><input value={f.label} onChange={set('label')} placeholder="Black Friday" /></Field>
+          </div>
+        </section>
+        <section className="cmf-sec">
+          <h4>Fechas</h4>
+          <div className="cmf-cols">
+            <Field label="Empieza"><input required type="datetime-local" value={f.starts_at} onChange={set('starts_at')} /></Field>
+            <Field label="Termina"><input required type="datetime-local" value={f.ends_at} onChange={set('ends_at')} /></Field>
+          </div>
+        </section>
+        <section className="cmf-sec">
+          <h4>Descuento</h4>
+          <div className="cmf-cols">
+            <Field label="Se aplica a">
+              <Select value={f.mode} onChange={set('mode')}>
+                <option value="todos">Todos los equipos disponibles</option>
+                <option value="elegidos">Solo los que elija</option>
+              </Select>
+            </Field>
+            <Field label="Descuento (%)" hint="Automático. Vacío si solo pondrás precios manuales."><input type="number" min="1" max="90" step="0.5" value={f.percent} onChange={set('percent')} placeholder="Ej. 10" /></Field>
+          </div>
+          <button type="button" className={`adm-switch ${f.active ? 'on' : ''}`} role="switch" aria-checked={f.active} onClick={() => setF({ ...f, active: !f.active })}><i /><span>{f.active ? 'Campaña activa' : 'Campaña pausada'}</span></button>
+        </section>
+        <section className="cmf-sec">
+          <div className="cmf-h"><h4>{f.mode === 'todos' ? 'Precios manuales (opcional)' : 'Equipos en la campaña'}</h4>{f.mode === 'elegidos' && <em>{Object.keys(f.items).length} elegidos</em>}</div>
+          <p className="muted">{f.mode === 'todos' ? 'Todos llevan el porcentaje. Para un precio distinto en uno, márcalo y escribe su oferta.' : 'Marca los equipos. Sin precio manual usan el porcentaje.'}</p>
+          {avail.length > 6 && <label className="cmf-q"><Search size={16} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar equipo" aria-label="Buscar equipo" /></label>}
           <div className="camp-prods">
-            {avail.map((p) => {
+            {shown.map((p) => {
               const on = picked(p.id)
               const pv = on || f.mode === 'todos' ? preview(p) : null
               return (
                 <div key={p.id} className={`cp ${on ? 'on' : ''}`}>
-                  <label><input type="checkbox" checked={on} onChange={() => togglePick(p.id)} /> <span><b>{p.title.split('|')[0].trim()}</b><small>{p.title.split('|').slice(1).join(' · ').trim()}</small></span></label>
-                  <span className="cp-price"><s>{money(p.price)}</s>{pv != null && <b> → {money(pv)}</b>}</span>
+                  <label className="cp-l"><input type="checkbox" checked={on} onChange={() => togglePick(p.id)} /> <span><b>{p.title.split('|')[0].trim()}</b><small>{p.title.split('|').slice(1).join(' · ').trim()}</small></span></label>
+                  <span className="cp-price"><s>{money(p.price)}</s>{pv != null && <b>{money(pv)}</b>}</span>
                   {on && <input type="number" min="0" step="1" value={f.items[p.id]} onChange={(e) => setPrice(p.id, e.target.value)} placeholder="Precio oferta" aria-label="Precio de oferta manual" />}
                 </div>
               )
             })}
             {avail.length === 0 && <p className="muted">No hay equipos disponibles.</p>}
+            {avail.length > 0 && shown.length === 0 && <p className="muted">Ningún equipo coincide.</p>}
           </div>
-        </div>
+        </section>
       </form>
     </Modal>
   )
